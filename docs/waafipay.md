@@ -5,9 +5,9 @@ From your WaafiPay merchant account you get: Merchant UID, API User ID and API K
 Put them **only** in the server `.env` (never in git, the app, or chat):
 ```
 WAAFI_URL=https://api.waafipay.net/asm
-WAAFI_MERCHANT_UID=...
-WAAFI_API_USER_ID=...
-WAAFI_API_KEY=...
+WAAFI_MERCHANT_UID=       # from WaafiPay
+WAAFI_API_USER_ID=        # from WaafiPay
+WAAFI_API_KEY=            # from WaafiPay
 WAAFI_TIMEOUT=90
 ```
 For testing, use `WAAFI_URL=https://sandbox.waafipay.com/asm` with sandbox keys.
