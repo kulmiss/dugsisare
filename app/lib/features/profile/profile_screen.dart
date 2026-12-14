@@ -3,7 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:go_router/go_router.dart';
 
+import '../../core/api/api_client.dart';
+import '../../core/app_info.dart';
 import '../../core/content/content_repository.dart';
+import '../../core/external/external_actions.dart';
 import '../../core/content/models.dart';
 import '../../core/settings/theme_mode.dart';
 import '../../core/theme/app_theme.dart';
@@ -12,6 +15,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../auth/sign_in_screen.dart';
 import '../premium/premium_access.dart';
+import 'account_actions.dart';
 import '../shell/app_shell.dart';
 import '../../core/widgets/format.dart';
 
@@ -79,6 +83,7 @@ class ProfileScreen extends ConsumerWidget {
             ],
             SectionLabel(l.appearance),
             const ThemePicker(),
+            const HelpLinks(),
             if (auth is SignedIn) ...[
               const SizedBox(height: 16),
               const Divider(),
@@ -88,10 +93,115 @@ class ProfileScreen extends ConsumerWidget {
                 onTap: () =>
                     ref.read(authControllerProvider.notifier).signOut(),
               ),
+              const Divider(),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.deleteAccount, style: TextStyle(color: c.danger)),
+                onTap: () => _confirmDelete(context, ref),
+              ),
             ],
+            const SizedBox(height: 24),
+            if (ref.watch(appVersionProvider) case final v when v.isNotEmpty)
+              Center(
+                child: Text(
+                  l.appVersion(v),
+                  style: t.bodySmall!.copyWith(color: c.muted),
+                ),
+              ),
+            const SizedBox(height: 24),
           ],
         ),
       ),
+    );
+  }
+}
+
+Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
+  final l = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(l.deleteAccountTitle),
+      content: Text(l.deleteAccountBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: Text(l.cancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(true),
+          style: TextButton.styleFrom(foregroundColor: ctx.ds.danger),
+          child: Text(l.deleteAccountConfirm),
+        ),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  try {
+    await deleteAccount(ref);
+  } on ApiException {
+    messenger.showSnackBar(SnackBar(content: Text(l.deleteAccountFailed)));
+  }
+}
+
+/// Support, share, rating and the legal pages.
+class HelpLinks extends ConsumerWidget {
+  const HelpLinks({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final c = context.ds;
+    final ext = ref.read(externalActionsProvider);
+    final config = ref.watch(configProvider).value ?? AppConfig.fallback;
+    final wa = config.supportWhatsapp?.replaceAll(RegExp(r'\D'), '') ?? '';
+    final email = config.supportEmail?.trim() ?? '';
+    Widget row(String text, IconData icon, VoidCallback onTap) => ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(icon, size: 20, color: c.muted),
+      title: Text(text),
+      onTap: onTap,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionLabel(l.helpSection),
+        if (wa.isNotEmpty)
+          row(
+            l.supportWhatsapp,
+            Icons.chat_outlined,
+            () => ext.openUrl(Uri.parse('https://wa.me/$wa')),
+          ),
+        if (email.isNotEmpty)
+          row(
+            l.supportEmail,
+            Icons.mail_outline,
+            () => ext.openUrl(
+              Uri(
+                scheme: 'mailto',
+                path: email,
+                query: 'subject=${Uri.encodeComponent('Dugsi Sare')}',
+              ),
+            ),
+          ),
+        row(
+          l.shareApp,
+          Icons.share_outlined,
+          () => ext.share(l.shareText(playStoreUrl.toString())),
+        ),
+        row(l.rateApp, Icons.star_outline, () => ext.openUrl(playStoreUrl)),
+        row(
+          l.privacyPolicy,
+          Icons.shield_outlined,
+          () => ext.openUrl(webPage('/privacy')),
+        ),
+        row(
+          l.termsOfUse,
+          Icons.description_outlined,
+          () => ext.openUrl(webPage('/terms')),
+        ),
+      ],
     );
   }
 }

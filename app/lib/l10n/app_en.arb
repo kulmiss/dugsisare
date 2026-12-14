@@ -365,5 +365,28 @@
       }
     }
   },
-  "noPaymentsBody": "Your WaafiPay receipts will show here."
+  "noPaymentsBody": "Your WaafiPay receipts will show here.",
+  "updateTitle": "Please update Dugsi Sare",
+  "updateBody": "This version is too old. Update from the Play Store to keep using the app. Your downloads are safe.",
+  "updateButton": "Update",
+  "helpSection": "HELP",
+  "supportWhatsapp": "Chat on WhatsApp",
+  "supportEmail": "Email support",
+  "shareApp": "Share Dugsi Sare",
+  "shareText": "Past exams, textbooks and quizzes for Form 4. Get Dugsi Sare: {link}",
+  "@shareText": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "rateApp": "Rate the app",
+  "privacyPolicy": "Privacy policy",
+  "termsOfUse": "Terms of use",
+  "deleteAccount": "Delete account",
+  "deleteAccountTitle": "Delete your account?",
+  "deleteAccountBody": "Your account, Premium time and downloads on this phone will be deleted. This cannot be undone.",
+  "deleteAccountConfirm": "Delete",
+  "deleteAccountFailed": "Could not delete the account. Check your connection and try again."
 }

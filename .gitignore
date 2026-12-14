@@ -16,3 +16,6 @@ signing.key
 .idea/
 .vscode/
 *.iml
+
+# Golden test failure images (made by failing tests)
+**/test/**/failures/

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\FileController;
@@ -25,6 +26,7 @@ Route::prefix('v1')->group(function () {
     Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () {
         Route::get('me', [AuthController::class, 'me']);
         Route::post('auth/logout', [AuthController::class, 'logout']);
+        Route::delete('account', [AccountController::class, 'destroy'])->middleware('throttle:6,1');
 
         Route::get('premium', [PremiumController::class, 'show']);
         Route::get('payments', [PaymentController::class, 'index']);

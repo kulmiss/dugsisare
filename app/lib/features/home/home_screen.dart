@@ -98,6 +98,31 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 ),
               ],
+              if (config?.maintenance ?? false) ...[
+                const SizedBox(height: 18),
+                Hairline(
+                  child: Row(
+                    children: [
+                      Icon(Icons.build_outlined, size: 18, color: c.accent),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l.maintenanceTitle,
+                              style: t.bodyMedium!.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(l.maintenanceBody, style: t.bodySmall),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const PremiumReminder(),
               if (lastItem != null) ...[
                 SectionLabel(l.continueLabel),

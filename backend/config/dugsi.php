@@ -6,4 +6,8 @@ return [
 
     // Database backups kept on the server disk.
     'backup_days' => 7,
+
+    // Shows a "Draft" note on the privacy, terms and delete-account pages.
+    // Set LEGAL_PAGES_DRAFT=false after you have checked the text.
+    'legal_draft' => (bool) env('LEGAL_PAGES_DRAFT', true),
 ];

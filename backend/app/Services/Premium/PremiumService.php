@@ -18,8 +18,21 @@ class PremiumService
             if ($p->status === Payment::APPROVED || $p->status === Payment::MANUAL) {
                 return $p;
             }
-            $user = User::whereKey($p->user_id)->lockForUpdate()->first();
+            $user = $p->user_id ? User::whereKey($p->user_id)->lockForUpdate()->first() : null;
             $now = CarbonImmutable::now();
+            if (! $user) {
+                // The student deleted the account while WaafiPay was still deciding.
+                $p->fill([
+                    'status' => Payment::APPROVED,
+                    'transaction_id' => $transactionId ?: $p->transaction_id,
+                    'response_code' => $code ?? $p->response_code,
+                    'response_msg' => $message ?? $p->response_msg,
+                    'paid_at' => $now,
+                    'note' => 'Paid after the account was deleted. No Premium given.',
+                ])->save();
+
+                return $p;
+            }
             $start = $user->premium_until && $user->premium_until->isFuture() ? CarbonImmutable::parse($user->premium_until) : $now;
             $end = $p->plan === 'yearly' ? $start->addYearNoOverflow() : $start->addMonthNoOverflow();
 

@@ -12,6 +12,7 @@ import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
 import '../../core/widgets/format.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../rating/rating_prompt.dart';
 import 'quiz_engine.dart';
 import 'quiz_models.dart';
 
@@ -107,6 +108,7 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
         .read(quizScoresProvider)
         .record(widget.quizId, r.correct);
     HapticFeedback.mediumImpact();
+    ref.read(ratingPromptProvider).quizFinished();
     setState(() {
       _result = r;
       _newBest = best;

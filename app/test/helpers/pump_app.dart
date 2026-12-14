@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dugsisare/app.dart';
 import 'package:dugsisare/core/api/api_client.dart';
+import 'package:dugsisare/core/app_info.dart';
 import 'package:dugsisare/core/files/download_manager.dart';
 import 'package:dugsisare/core/router/router.dart';
 import 'package:dugsisare/core/storage/prefs.dart';
@@ -67,6 +68,7 @@ Future<(FakeApi, ProviderContainer)> pumpApp(
         clockProvider.overrideWithValue(() => fixedNow),
         googleAuthProvider.overrideWithValue(_NoGoogle()),
         deviceModelProvider.overrideWithValue(() async => 'Test Phone'),
+        appVersionProvider.overrideWithValue('1.0.0'),
         ...overrides,
       ],
       child: DugsiApp(themeModeOverride: themeMode),

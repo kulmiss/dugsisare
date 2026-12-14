@@ -1,21 +1,27 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'core/app_info.dart';
+import 'core/crash_reports.dart';
 import 'core/files/download_manager.dart';
 import 'core/storage/prefs.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await startCrashReports();
   final prefs = await SharedPreferences.getInstance();
   final filesDir = await getApplicationSupportDirectory(); // app-private, not visible to other apps
+  final info = await PackageInfo.fromPlatform();
   runApp(
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         filesDirProvider.overrideWithValue(filesDir),
+        appVersionProvider.overrideWithValue(info.version),
       ],
       child: const DugsiApp(),
     ),

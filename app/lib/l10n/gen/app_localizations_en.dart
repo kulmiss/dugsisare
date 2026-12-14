@@ -625,4 +625,57 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noPaymentsBody => 'Your WaafiPay receipts will show here.';
+
+  @override
+  String get updateTitle => 'Please update Dugsi Sare';
+
+  @override
+  String get updateBody =>
+      'This version is too old. Update from the Play Store to keep using the app. Your downloads are safe.';
+
+  @override
+  String get updateButton => 'Update';
+
+  @override
+  String get helpSection => 'HELP';
+
+  @override
+  String get supportWhatsapp => 'Chat on WhatsApp';
+
+  @override
+  String get supportEmail => 'Email support';
+
+  @override
+  String get shareApp => 'Share Dugsi Sare';
+
+  @override
+  String shareText(String link) {
+    return 'Past exams, textbooks and quizzes for Form 4. Get Dugsi Sare: $link';
+  }
+
+  @override
+  String get rateApp => 'Rate the app';
+
+  @override
+  String get privacyPolicy => 'Privacy policy';
+
+  @override
+  String get termsOfUse => 'Terms of use';
+
+  @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteAccountTitle => 'Delete your account?';
+
+  @override
+  String get deleteAccountBody =>
+      'Your account, Premium time and downloads on this phone will be deleted. This cannot be undone.';
+
+  @override
+  String get deleteAccountConfirm => 'Delete';
+
+  @override
+  String get deleteAccountFailed =>
+      'Could not delete the account. Check your connection and try again.';
 }
