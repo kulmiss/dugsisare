@@ -16,7 +16,7 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use SensitiveParameter;
 
-#[Fillable(['name', 'email', 'password', 'google_id', 'avatar_url', 'is_admin', 'banned_at', 'last_seen_at', 'app_authentication_secret'])]
+#[Fillable(['name', 'email', 'password', 'google_id', 'avatar_url', 'is_admin', 'banned_at', 'last_seen_at', 'app_authentication_secret', 'premium_until'])]
 #[Hidden(['password', 'remember_token', 'app_authentication_secret', 'app_authentication_recovery_codes'])]
 class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery
 {
@@ -31,6 +31,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'is_admin' => 'boolean',
             'banned_at' => 'datetime',
             'last_seen_at' => 'datetime',
+            'premium_until' => 'datetime',
             'app_authentication_secret' => 'encrypted',
             'app_authentication_recovery_codes' => 'encrypted:array',
         ];
@@ -39,6 +40,11 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     public function devices(): HasMany
     {
         return $this->hasMany(Device::class);
+    }
+
+    public function hasPremium(): bool
+    {
+        return $this->premium_until !== null && $this->premium_until->isFuture();
     }
 
     public function isBanned(): bool

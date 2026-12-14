@@ -1,0 +1,600 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/content/content_repository.dart';
+import '../../core/storage/prefs.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/ds_rows.dart';
+import '../../core/widgets/ds_widgets.dart';
+import '../../core/widgets/format.dart';
+import '../../l10n/gen/app_localizations.dart';
+import 'quiz_engine.dart';
+import 'quiz_models.dart';
+
+final quizProvider = FutureProvider.family<QuizData, int>(
+  (ref, id) => ref.watch(contentRepositoryProvider).quiz(id),
+);
+
+/// Best and last score per quiz, on this phone.
+class QuizScores {
+  QuizScores(this._ref);
+  final Ref _ref;
+  int? best(int id) =>
+      _ref.read(sharedPreferencesProvider).getInt('quiz_best:$id');
+  int? last(int id) =>
+      _ref.read(sharedPreferencesProvider).getInt('quiz_last:$id');
+
+  /// Saves and returns (isNewBest, previousLast).
+  Future<(bool, int?)> record(int id, int score) async {
+    final p = _ref.read(sharedPreferencesProvider);
+    final prevBest = best(id);
+    final prevLast = last(id);
+    await p.setInt('quiz_last:$id', score);
+    final isBest = prevBest == null || score > prevBest;
+    if (isBest) await p.setInt('quiz_best:$id', score);
+    return (isBest && prevBest != null, prevLast);
+  }
+}
+
+final quizScoresProvider = Provider<QuizScores>(QuizScores.new);
+
+/// Setup → questions → result, all in one screen so "Try again" is instant.
+class QuizFlowScreen extends ConsumerStatefulWidget {
+  const QuizFlowScreen({
+    super.key,
+    required this.quizId,
+    required this.subjectName,
+  });
+  final int quizId;
+  final String subjectName;
+
+  @override
+  ConsumerState<QuizFlowScreen> createState() => _QuizFlowScreenState();
+}
+
+class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
+  QuizMode _mode = QuizMode.practice;
+  bool _timer = true;
+  QuizSession? _session;
+  QuizResult? _result;
+  bool _newBest = false;
+  int? _prevLast;
+  final _watch = Stopwatch();
+  Timer? _tick;
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  void _start(QuizData quiz) {
+    HapticFeedback.lightImpact();
+    setState(() {
+      _session = QuizSession(
+        quiz,
+        mode: _mode,
+        timerOn: _timer && quiz.timeLimitMinutes != null,
+      );
+      _result = null;
+      _watch
+        ..reset()
+        ..start();
+    });
+    _tick?.cancel();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      final s = _session;
+      if (s == null || s.finished) return;
+      final left = s.timeLeft(_watch.elapsed);
+      if (left == Duration.zero) {
+        s.finishNow();
+        _finish();
+      } else {
+        setState(() {});
+      }
+    });
+  }
+
+  Future<void> _finish() async {
+    _watch.stop();
+    _tick?.cancel();
+    final r = _session!.result(elapsed: _watch.elapsed);
+    final (best, prev) = await ref
+        .read(quizScoresProvider)
+        .record(widget.quizId, r.correct);
+    HapticFeedback.mediumImpact();
+    setState(() {
+      _result = r;
+      _newBest = best;
+      _prevLast = prev;
+    });
+  }
+
+  Future<bool> _confirmLeave() async {
+    if (_session == null || _result != null) return true;
+    final l = AppLocalizations.of(context);
+    return await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: Text(l.quitQuizTitle),
+            content: Text(l.quitQuizBody),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(c, false),
+                child: Text(l.stay),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(c, true),
+                child: Text(l.leave),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final async = ref.watch(quizProvider(widget.quizId));
+    return PopScope(
+      canPop: _session == null || _result != null,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (!didPop && await _confirmLeave() && context.mounted) context.pop();
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: PhoneWidth(
+            child: switch (async) {
+              AsyncData(:final value) =>
+                _result != null
+                    ? _resultView(context, value, _result!)
+                    : _session != null
+                    ? _questionView(context, _session!)
+                    : _setupView(context, value),
+              AsyncError() => LoadError(
+                message: l.couldNotLoad,
+                retryLabel: l.tryAgain,
+                onRetry: () => ref.invalidate(quizProvider(widget.quizId)),
+              ),
+              _ => const Center(
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _setupView(BuildContext context, QuizData quiz) {
+    final l = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    final c = context.ds;
+    final best = ref.read(quizScoresProvider).best(quiz.id);
+    final meta = [
+      l.questionsCount(quiz.questions.length),
+      if (quiz.timeLimitMinutes != null) l.minutesCount(quiz.timeLimitMinutes!),
+      if (best != null) l.bestScore('$best/${quiz.questions.length}'),
+    ].join('   ');
+    Widget modeTile(QuizMode m, String title, String body) => InkWell(
+      onTap: () => setState(() => _mode = m),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              _mode == m ? Icons.radio_button_checked : Icons.radio_button_off,
+              size: 20,
+              color: _mode == m ? c.accent : c.muted,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: t.bodyMedium!.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(body, style: t.bodySmall),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SquareIconButton(
+            icon: Icons.chevron_left,
+            onTap: () => context.pop(),
+          ),
+          const SizedBox(height: 28),
+          Text(
+            widget.subjectName.isEmpty
+                ? l.quizLabelPlain
+                : l.quizLabel(widget.subjectName.toUpperCase()),
+            style: t.labelSmall,
+          ),
+          const SizedBox(height: 6),
+          Text(quiz.title, style: t.headlineMedium),
+          const SizedBox(height: 8),
+          Text(meta, style: t.bodySmall),
+          const SizedBox(height: 28),
+          Text(l.mode, style: t.labelSmall),
+          modeTile(QuizMode.practice, l.modePractice, l.modePracticeBody),
+          const Divider(),
+          modeTile(QuizMode.exam, l.modeExam, l.modeExamBody),
+          const Divider(),
+          if (quiz.timeLimitMinutes != null)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _timer,
+              onChanged: (v) => setState(() => _timer = v),
+              title: Text(
+                l.timer,
+                style: t.bodyMedium!.copyWith(fontWeight: FontWeight.w600),
+              ),
+              subtitle: Text(
+                l.minutesCount(quiz.timeLimitMinutes!),
+                style: t.bodySmall,
+              ),
+            ),
+          const Spacer(),
+          FilledButton(
+            onPressed: quiz.questions.isEmpty ? null : () => _start(quiz),
+            child: Text(l.startQuiz),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _questionView(BuildContext context, QuizSession s) {
+    final l = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    final c = context.ds;
+    final q = s.current;
+    final left = s.timeLeft(_watch.elapsed);
+    final chosen = s.answers[s.index];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              SquareIconButton(
+                icon: Icons.close,
+                onTap: () async {
+                  if (await _confirmLeave() && context.mounted) context.pop();
+                },
+              ),
+              Expanded(
+                child: Center(
+                  child: Text(
+                    '${s.index + 1} / ${s.quiz.questions.length}',
+                    style: t.bodyMedium!.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 40,
+                child: Text(
+                  left == null ? '' : formatClock(left),
+                  textAlign: TextAlign.right,
+                  style: t.bodyMedium!.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          LinearProgressIndicator(
+            value: (s.index + 1) / s.quiz.questions.length,
+            minHeight: 2,
+            color: c.accent,
+            backgroundColor: c.hairline,
+          ),
+          const SizedBox(height: 28),
+          Text(
+            '${s.quiz.title.toUpperCase()} · ${s.mode == QuizMode.practice ? l.practiceLabel : l.examLabel}',
+            style: t.labelSmall,
+          ),
+          const SizedBox(height: 8),
+          Text(q.prompt, style: t.headlineSmall),
+          const SizedBox(height: 24),
+          Expanded(
+            child: ListView(
+              children: [
+                for (final (i, option) in q.options.indexed) ...[
+                  _OptionTile(
+                    letter: String.fromCharCode(65 + i),
+                    text: option,
+                    state: switch ((
+                      s.revealed,
+                      chosen == i,
+                      i == q.correctIndex,
+                    )) {
+                      (true, true, true) ||
+                      (true, false, true) => _OptionState.right,
+                      (true, true, false) => _OptionState.wrong,
+                      (false, true, _) => _OptionState.chosen,
+                      _ => _OptionState.idle,
+                    },
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() => s.choose(i));
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                if (s.revealed) ...[
+                  const SizedBox(height: 8),
+                  const Divider(),
+                  const SizedBox(height: 12),
+                  Text(
+                    chosen == q.correctIndex ? l.correct : l.notQuite,
+                    style: t.bodyMedium!.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  if (q.explanation != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      q.explanation!,
+                      style: t.bodySmall!.copyWith(height: 1.5),
+                    ),
+                  ],
+                ],
+              ],
+            ),
+          ),
+          FilledButton(
+            onPressed: s.canGoNext
+                ? () {
+                    if (s.isLast) {
+                      s.next();
+                      _finish();
+                    } else {
+                      setState(s.next);
+                    }
+                  }
+                : null,
+            child: Text(s.isLast ? l.finish : l.nextQuestion),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _resultView(BuildContext context, QuizData quiz, QuizResult r) {
+    final l = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    final c = context.ds;
+    final message = _newBest
+        ? l.wellDoneBest
+        : (r.accuracyPercent >= 60 ? l.wellDone : l.keepGoing);
+    final delta = _prevLast == null
+        ? '–'
+        : '${r.correct - _prevLast! >= 0 ? '+' : ''}${r.correct - _prevLast!}';
+    Widget stat(String v, String label) => Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(v, style: t.titleLarge!.copyWith(fontWeight: FontWeight.w700)),
+            Text(label, style: t.bodySmall),
+          ],
+        ),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SquareIconButton(icon: Icons.close, onTap: () => context.pop()),
+          const SizedBox(height: 28),
+          Text(
+            '${quiz.title.toUpperCase()} · ${_session!.mode == QuizMode.practice ? l.practiceLabel : l.examLabel}',
+            style: t.labelSmall,
+          ),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                '${r.correct}',
+                style: t.displayLarge!.copyWith(
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -2,
+                ),
+              ),
+              Text(
+                ' / ${r.total}',
+                style: t.headlineSmall!.copyWith(color: c.muted),
+              ),
+            ],
+          ),
+          Text(message, style: t.bodyLarge),
+          const SizedBox(height: 18),
+          const Divider(),
+          IntrinsicHeight(
+            child: Row(
+              children: [
+                stat('${r.accuracyPercent}%', l.accuracy),
+                VerticalDivider(color: c.hairline, width: 24),
+                stat(formatClock(r.elapsed), l.time),
+                VerticalDivider(color: c.hairline, width: 24),
+                stat(delta, l.sinceLastTry),
+              ],
+            ),
+          ),
+          const Divider(),
+          const SizedBox(height: 16),
+          Text(l.answers, style: t.labelSmall),
+          Expanded(
+            child: ListView(
+              children: [
+                for (final item in r.items) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          item.isCorrect ? Icons.check : Icons.close,
+                          size: 16,
+                          color: item.isCorrect ? c.accent : c.danger,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(item.question.prompt, style: t.bodyMedium),
+                              const SizedBox(height: 2),
+                              Text(
+                                item.isCorrect
+                                    ? item.question.options[item
+                                          .question
+                                          .correctIndex]
+                                    : item.chosen == null
+                                    ? l.notAnswered(
+                                        item.question.options[item
+                                            .question
+                                            .correctIndex],
+                                      )
+                                    : l.youChose(
+                                        item.question.options[item.chosen!],
+                                        item.question.options[item
+                                            .question
+                                            .correctIndex],
+                                      ),
+                                style: t.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => context.pop(),
+                  child: Text(l.done),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton(
+                  onPressed: () => _start(quiz),
+                  child: Text(l.tryAgain),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+enum _OptionState { idle, chosen, right, wrong }
+
+class _OptionTile extends StatelessWidget {
+  const _OptionTile({
+    required this.letter,
+    required this.text,
+    required this.state,
+    required this.onTap,
+  });
+  final String letter;
+  final String text;
+  final _OptionState state;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ds;
+    final (bg, border, lead) = switch (state) {
+      _OptionState.right => (
+        c.accentSoft,
+        c.accent,
+        Icon(Icons.check, size: 16, color: c.accent),
+      ),
+      _OptionState.wrong => (
+        c.dangerSoft,
+        c.danger,
+        Icon(Icons.close, size: 16, color: c.danger),
+      ),
+      _OptionState.chosen => (
+        c.accentSoft,
+        c.accent,
+        Text(
+          letter,
+          style: TextStyle(
+            fontSize: 12,
+            color: c.accent,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      _OptionState.idle => (
+        c.surface,
+        c.hairline,
+        Text(letter, style: TextStyle(fontSize: 12, color: c.muted)),
+      ),
+    };
+    return Semantics(
+      button: true,
+      selected: state != _OptionState.idle,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: border),
+          ),
+          child: Row(
+            children: [
+              SizedBox(width: 22, child: lead),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  text,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

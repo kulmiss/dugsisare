@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/auth/auth_controller.dart';
 import '../config/env.dart';
 import '../storage/secure_store.dart';
 
@@ -14,6 +15,9 @@ class ApiException implements Exception {
   String toString() => 'ApiException($code, $status)';
 }
 
+/// Tests swap the network layer here and keep the real interceptors.
+final httpAdapterProvider = Provider<HttpClientAdapter?>((ref) => null);
+
 final dioProvider = Provider<Dio>((ref) {
   final store = ref.watch(secureStoreProvider);
   final dio = Dio(
@@ -24,12 +28,25 @@ final dioProvider = Provider<Dio>((ref) {
       headers: {'Accept': 'application/json'},
     ),
   );
+  final adapter = ref.watch(httpAdapterProvider);
+  if (adapter != null) dio.httpClientAdapter = adapter;
   dio.interceptors.add(
     InterceptorsWrapper(
       onRequest: (o, h) async {
         final token = await store.readToken();
         if (token != null) o.headers['Authorization'] = 'Bearer $token';
         h.next(o);
+      },
+      onError: (e, h) {
+        // Token removed by the admin, or the account was banned: sign out on this phone.
+        final status = e.response?.statusCode;
+        final data = e.response?.data;
+        final banned = status == 403 && data is Map && data['code'] == 'banned';
+        if ((status == 401 || banned) &&
+            e.requestOptions.headers.containsKey('Authorization')) {
+          ref.read(authControllerProvider.notifier).forceSignedOut();
+        }
+        h.next(e);
       },
     ),
   );

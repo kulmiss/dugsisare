@@ -112,4 +112,30 @@ void main() {
     expect(c.read(authControllerProvider), isA<SignedOut>());
     expect(await store.readToken(), isNull);
   });
+
+  test(
+    'a 401 from the server signs this phone out (token removed by admin)',
+    () async {
+      final (c, api, store) = await setup(
+        prefs: {'auth_user': '{"id":1,"name":"A","email":"a@x.com"}'},
+      );
+      await store.write('api_token', 'old');
+      api.on('GET', '/me', (_) => (401, {'message': 'Unauthenticated.'}));
+      final c2 = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(
+            c.read(sharedPreferencesProvider),
+          ),
+          secureStoreProvider.overrideWithValue(store),
+          httpAdapterProvider.overrideWithValue(api),
+        ],
+      );
+      addTearDown(c2.dispose);
+      expect(c2.read(authControllerProvider), isA<SignedIn>());
+      await expectLater(c2.read(dioProvider).get('/me'), throwsA(anything));
+      await Future<void>.delayed(Duration.zero);
+      expect(c2.read(authControllerProvider), isA<SignedOut>());
+      expect(await store.readToken(), isNull);
+    },
+  );
 }

@@ -3,6 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth/sign_in_screen.dart';
+import '../../features/premium/premium_screen.dart';
+import '../../features/quiz/quiz_screens.dart';
+import '../../features/reader/reader_screen.dart';
+import '../../features/subject/subject_screen.dart';
+import '../content/models.dart';
 import '../../features/downloads/downloads_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/library/library_screen.dart';
@@ -39,6 +44,32 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: rootNavigatorKey,
         pageBuilder: (context, state) =>
             const MaterialPage(fullscreenDialog: true, child: SignInScreen()),
+      ),
+      GoRoute(
+        path: '/premium',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (context, state) =>
+            const MaterialPage(fullscreenDialog: true, child: PremiumScreen()),
+      ),
+      GoRoute(
+        path: '/subject/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) =>
+            SubjectScreen(subjectId: int.parse(state.pathParameters['id']!)),
+      ),
+      GoRoute(
+        path: '/reader',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) =>
+            ReaderScreen(item: state.extra! as ContentItem),
+      ),
+      GoRoute(
+        path: '/quiz/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => QuizFlowScreen(
+          quizId: int.parse(state.pathParameters['id']!),
+          subjectName: (state.extra as String?) ?? '',
+        ),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(shell: shell),

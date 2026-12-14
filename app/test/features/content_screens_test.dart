@@ -1,0 +1,163 @@
+import 'package:dugsisare/l10n/gen/app_localizations_en.dart';
+import 'package:dugsisare/features/premium/premium_access.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../helpers/fake_api.dart';
+import '../helpers/pump_app.dart';
+import '../helpers/sample_data.dart';
+
+final l = AppLocalizationsEn();
+
+FakeApi apiWithContent() => FakeApi()
+  ..on('GET', '/catalog', (_) => (200, catalogJson))
+  ..on('GET', '/config', (_) => (200, configJson))
+  ..on('GET', '/subjects/1', (_) => (200, subjectJson));
+
+void main() {
+  testWidgets('home lists subjects from the server', (t) async {
+    await pumpApp(t, prefs: signedInPrefs, api: apiWithContent());
+    expect(find.text('Good morning, Amina'), findsOneWidget);
+    expect(find.text('Mathematics'), findsOneWidget);
+    expect(find.text('Physics'), findsOneWidget);
+  });
+
+  testWidgets('home still works offline from the saved lists', (t) async {
+    final (api, _) = await pumpApp(
+      t,
+      prefs: signedInPrefs,
+      api: apiWithContent(),
+    );
+    api.handlers.clear();
+    await pumpApp(
+      t,
+      prefs: {
+        ...signedInPrefs,
+        'cache:/catalog': '{"grades":[{"id":1,"name":"Form 4","subjects":[{"id":2,"name":"Physics","icon":"physics","exam_count":1,"book_count":0,"quiz_count":0}]}]}',
+      },
+      api: FakeApi(),
+    );
+    expect(find.text('Physics'), findsOneWidget);
+  });
+
+  testWidgets('subject shows exams newest first, with Free, Premium and New', (
+    t,
+  ) async {
+    await pumpApp(
+      t,
+      prefs: signedInPrefs,
+      api: apiWithContent(),
+      location: '/subject/1',
+    );
+    expect(find.text('Mathematics 2024 Paper 1'), findsOneWidget);
+    expect(find.text(l.newTag), findsWidgets);
+    expect(find.text(l.premium), findsWidgets);
+  });
+
+  testWidgets('tapping a file when signed out opens sign-in', (t) async {
+    await pumpApp(
+      t,
+      prefs: {'onboarding_done': true},
+      api: apiWithContent(),
+      location: '/subject/1',
+    );
+    await t.tap(find.text('Mathematics 2024 Paper 1'));
+    await settle(t);
+    expect(find.text(l.continueWithGoogle), findsOneWidget);
+  });
+
+  testWidgets(
+    'tapping a Premium file without Premium opens the Premium screen',
+    (t) async {
+      await pumpApp(
+        t,
+        prefs: signedInPrefs,
+        api: apiWithContent(),
+        location: '/subject/1',
+      );
+      await t.tap(find.text('Mathematics 2023 Paper 2'));
+      await settle(t);
+      expect(find.byKey(const Key('premium-screen')), findsOneWidget);
+    },
+  );
+
+  testWidgets('with Premium the lock is gone and the file downloads', (
+    t,
+  ) async {
+    final api = apiWithContent()
+      ..on('GET', '/files/exam/14', (_) => (200, List<int>.filled(2000, 7)));
+    await pumpApp(
+      t,
+      prefs: signedInPrefs,
+      api: api,
+      location: '/subject/1',
+      overrides: [premiumActiveProvider.overrideWithValue(true)],
+    );
+    await t.tap(find.text('Mathematics 2023 Paper 2'));
+    await settle(t, rounds: 40);
+    expect(api.requests.any((r) => r.path == '/files/exam/14'), isTrue);
+    expect(find.byKey(const Key('status-done-exam:14')), findsOneWidget);
+  });
+
+  testWidgets(
+    'quiz: practice mode, wrong answer explained, score at the end, retry',
+    (t) async {
+      final api = apiWithContent()
+        ..on(
+          'GET',
+          '/quizzes/31',
+          (_) => (
+            200,
+            {
+              'id': 31,
+              'subject_id': 1,
+              'title': 'Algebra quick check',
+              'is_premium': false,
+              'time_limit_minutes': 5,
+              'questions': [
+                {
+                  'id': 1,
+                  'prompt': 'Solve for x: 2x + 3 = 11',
+                  'options': ['x = 3', 'x = 4'],
+                  'correct_index': 1,
+                  'explanation': 'Take 3 from both sides.',
+                },
+                {
+                  'id': 2,
+                  'prompt': 'What is 25% of 80?',
+                  'options': ['16', '20'],
+                  'correct_index': 1,
+                  'explanation': 'One quarter.',
+                },
+              ],
+            },
+          ),
+        );
+      await pumpApp(t, prefs: signedInPrefs, api: api, location: '/subject/1');
+      await t.tap(find.text(l.tabQuizzes));
+      await settle(t);
+      await t.tap(find.text('Algebra quick check'));
+      await settle(t);
+      await t.tap(find.text(l.startQuiz));
+      await settle(t);
+
+      await t.tap(find.text('x = 3'));
+      await settle(t);
+      expect(find.text(l.notQuite), findsOneWidget);
+      expect(find.text('Take 3 from both sides.'), findsOneWidget);
+      await t.tap(find.text(l.nextQuestion));
+      await settle(t);
+      await t.tap(find.text('20'));
+      await settle(t);
+      expect(find.text(l.correct), findsOneWidget);
+      await t.tap(find.text(l.finish));
+      await settle(t);
+
+      expect(find.text('1'), findsWidgets);
+      expect(find.text('50%'), findsOneWidget);
+      await t.tap(find.text(l.tryAgain));
+      await settle(t);
+      expect(find.text('Solve for x: 2x + 3 = 11'), findsOneWidget);
+    },
+  );
+}

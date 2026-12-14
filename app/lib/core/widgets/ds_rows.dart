@@ -1,0 +1,246 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/app_theme.dart';
+
+/// Hairline-bordered surface with no shadow.
+class Hairline extends StatelessWidget {
+  const Hairline({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.onTap,
+  });
+  final Widget child;
+  final EdgeInsets padding;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ds;
+    final box = Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: c.hairline),
+      ),
+      child: child,
+    );
+    return onTap == null
+        ? box
+        : GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: box,
+          );
+  }
+}
+
+/// Small square on the left of a row: "EXAM / 2024" or an icon.
+class LeadBox extends StatelessWidget {
+  const LeadBox({
+    super.key,
+    this.top,
+    this.bottom,
+    this.icon,
+    this.accentBar = false,
+  });
+  final String? top;
+  final String? bottom;
+  final IconData? icon;
+  final bool accentBar;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ds;
+    return Container(
+      width: 44,
+      height: 48,
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border(
+          left: BorderSide(
+            color: accentBar ? c.accent : c.hairline,
+            width: accentBar ? 2 : 1,
+          ),
+          top: BorderSide(color: c.hairline),
+          right: BorderSide(color: c.hairline),
+          bottom: BorderSide(color: c.hairline),
+        ),
+      ),
+      padding: const EdgeInsets.all(5),
+      child: icon != null
+          ? Icon(icon, size: 18, color: c.muted)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  top ?? '',
+                  style: TextStyle(
+                    fontSize: 7,
+                    letterSpacing: 0.6,
+                    color: c.muted,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  bottom ?? '',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+/// Uppercase small tag like "NEW".
+class Tag extends StatelessWidget {
+  const Tag(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ds;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        color: c.accentSoft,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: c.accent,
+        ),
+      ),
+    );
+  }
+}
+
+/// Text tabs with a thin underline, like the design.
+class TextTabs extends StatelessWidget {
+  const TextTabs({
+    super.key,
+    required this.labels,
+    required this.index,
+    required this.onChanged,
+  });
+  final List<String> labels;
+  final int index;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ds;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: c.hairline)),
+      ),
+      child: Row(
+        children: [
+          for (final (i, label) in labels.indexed)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onChanged(i),
+              child: Container(
+                padding: const EdgeInsets.only(top: 10, bottom: 10, right: 20),
+                child: IntrinsicWidth(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: i == index
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                          color: i == index ? c.text : c.muted,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Container(
+                        height: 1.5,
+                        color: i == index ? c.text : Colors.transparent,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Square icon button with a hairline border (back, close).
+class SquareIconButton extends StatelessWidget {
+  const SquareIconButton({
+    super.key,
+    required this.icon,
+    required this.onTap,
+    this.tooltip,
+  });
+  final IconData icon;
+  final VoidCallback onTap;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ds;
+    return Semantics(
+      button: true,
+      label: tooltip,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: c.hairline),
+            color: c.surface,
+          ),
+          child: Icon(icon, size: 18, color: c.text),
+        ),
+      ),
+    );
+  }
+}
+
+/// Retry view for a failed first load.
+class LoadError extends StatelessWidget {
+  const LoadError({
+    super.key,
+    required this.message,
+    required this.retryLabel,
+    required this.onRetry,
+  });
+  final String message;
+  final String retryLabel;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(24),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(Icons.wifi_off_outlined, color: context.ds.muted),
+        const SizedBox(height: 12),
+        Text(message, style: TextStyle(color: context.ds.muted)),
+        const SizedBox(height: 12),
+        OutlinedButton(onPressed: onRetry, child: Text(retryLabel)),
+      ],
+    ),
+  );
+}

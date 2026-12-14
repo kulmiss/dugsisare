@@ -34,7 +34,16 @@
   "goodAfternoon": "Good afternoon",
   "goodEvening": "Good evening",
   "greetingName": "{greeting}, {name}",
-  "@greetingName": {"placeholders": {"greeting": {"type": "String"}, "name": {"type": "String"}}},
+  "@greetingName": {
+    "placeholders": {
+      "greeting": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "subjects": "SUBJECTS",
   "nothingYet": "Nothing here yet",
   "nothingYetBody": "New papers and books will appear here soon.",
@@ -44,5 +53,212 @@
   "themeLight": "Light",
   "themeDark": "Dark",
   "appVersion": "Version {version}",
-  "@appVersion": {"placeholders": {"version": {"type": "String"}}}
+  "@appVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "subjectMeta": "{exams, plural, =1{1 exam} other{{exams} exams}} · {books, plural, =1{1 book} other{{books} books}} · {quizzes, plural, =1{1 quiz} other{{quizzes} quizzes}}",
+  "@subjectMeta": {
+    "placeholders": {
+      "exams": {
+        "type": "int"
+      },
+      "books": {
+        "type": "int"
+      },
+      "quizzes": {
+        "type": "int"
+      }
+    }
+  },
+  "subjectCardMeta": "{exams, plural, =1{1 paper} other{{exams} papers}} · {books, plural, =1{1 book} other{{books} books}}",
+  "@subjectCardMeta": {
+    "placeholders": {
+      "exams": {
+        "type": "int"
+      },
+      "books": {
+        "type": "int"
+      }
+    }
+  },
+  "tabExams": "Exams",
+  "tabTextbooks": "Textbooks",
+  "tabQuizzes": "Quizzes",
+  "tabAll": "All",
+  "free": "Free",
+  "premium": "Premium",
+  "newTag": "New",
+  "downloadAll": "Download all · {size}",
+  "@downloadAll": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "allDownloaded": "All downloaded",
+  "downloadingPercent": "Downloading {percent}%",
+  "@downloadingPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadingOf": "Downloading · {done} of {total}",
+  "@downloadingOf": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "waiting": "Waiting…",
+  "downloadFailed": "Download stopped. Tap to try again.",
+  "premiumRequired": "This is a Premium file.",
+  "examYearLabel": "EXAM",
+  "continueLabel": "CONTINUE",
+  "pageOf": "Page {page} of {total}",
+  "@pageOf": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "page": "Page {page}",
+  "@page": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "ofPages": "of {total}",
+  "@ofPages": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "offline": "Offline",
+  "encrypted": "Encrypted",
+  "fileDamaged": "This file could not be opened. Delete it and download it again.",
+  "signInToOpen": "Sign in to open files",
+  "signInToOpenBody": "Your downloads stay on this phone. Sign in again to open them.",
+  "downloadsSummary": "{count} files · {size}",
+  "@downloadsSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsNote": "Encrypted. They open only in this app, with or without internet.",
+  "nothingSaved": "Nothing saved yet",
+  "nothingSavedBody": "Download an exam or textbook to read it later without internet.",
+  "browseSubjects": "Browse subjects",
+  "deleteFileTitle": "Delete this file?",
+  "deleteFileBody": "You can download it again later.",
+  "delete": "Delete",
+  "cancel": "Cancel",
+  "couldNotLoad": "Could not load. Check your internet and try again.",
+  "tryAgain": "Try again",
+  "quizLabel": "{subject} · QUIZ",
+  "@quizLabel": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "questionsCount": "{count, plural, =1{1 question} other{{count} questions}}",
+  "@questionsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "minutesCount": "{count, plural, =1{1 minute} other{{count} minutes}}",
+  "@minutesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bestScore": "Best {score}",
+  "@bestScore": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "mode": "MODE",
+  "modePractice": "Practice",
+  "modePracticeBody": "See the answer and a short explanation after each question.",
+  "modeExam": "Exam",
+  "modeExamBody": "Answer all questions first. Your score and review come at the end.",
+  "timer": "Timer",
+  "startQuiz": "Start quiz",
+  "nextQuestion": "Next question",
+  "finish": "Finish",
+  "practiceLabel": "PRACTICE",
+  "examLabel": "EXAM MODE",
+  "correct": "Correct",
+  "notQuite": "Not quite",
+  "wellDoneBest": "Well done. A new best score.",
+  "wellDone": "Well done.",
+  "keepGoing": "Keep practising. You are getting there.",
+  "accuracy": "Accuracy",
+  "time": "Time",
+  "sinceLastTry": "Since last try",
+  "answers": "ANSWERS",
+  "youChose": "You chose {chosen}. Answer: {answer}",
+  "@youChose": {
+    "placeholders": {
+      "chosen": {
+        "type": "String"
+      },
+      "answer": {
+        "type": "String"
+      }
+    }
+  },
+  "notAnswered": "Not answered. Answer: {answer}",
+  "@notAnswered": {
+    "placeholders": {
+      "answer": {
+        "type": "String"
+      }
+    }
+  },
+  "done": "Done",
+  "timeUp": "Time is up",
+  "quitQuizTitle": "Leave this quiz?",
+  "quitQuizBody": "Your answers will not be saved.",
+  "leave": "Leave",
+  "stay": "Stay",
+  "premiumTitle": "Premium",
+  "maintenanceTitle": "Back soon",
+  "maintenanceBody": "Dugsi Sare is being updated. Your downloads still open.",
+  "subjectsEmpty": "No subjects yet",
+  "itemsEmpty": "Nothing here yet",
+  "quizLabelPlain": "QUIZ"
 }

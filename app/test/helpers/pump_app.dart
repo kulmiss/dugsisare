@@ -1,12 +1,31 @@
+import 'dart:io';
+
 import 'package:dugsisare/app.dart';
+import 'package:dugsisare/core/api/api_client.dart';
+import 'package:dugsisare/core/files/download_manager.dart';
+import 'package:dugsisare/core/router/router.dart';
 import 'package:dugsisare/core/storage/prefs.dart';
+import 'package:dugsisare/core/storage/secure_store.dart';
+import 'package:dugsisare/core/widgets/format.dart';
+import 'package:dugsisare/features/auth/auth_controller.dart';
+import 'package:dugsisare/features/auth/google_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fake_api.dart';
+
 /// Phone size used by every golden: 390 x 844 logical pixels.
 const phoneSize = Size(390, 844);
+
+/// Fixed "now" so greetings and dates never change: Monday 14 Dec 2026, 09:00.
+final fixedNow = DateTime(2026, 12, 14, 9);
+
+const signedInPrefs = <String, Object>{
+  'onboarding_done': true,
+  'auth_user': '{"id":1,"name":"Amina Hassan","email":"amina@example.com"}',
+};
 
 void setPhoneSize(WidgetTester tester) {
   tester.view.physicalSize = phoneSize * 3;
@@ -14,27 +33,76 @@ void setPhoneSize(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
-Future<void> pumpApp(
+class _NoGoogle implements GoogleAuth {
+  @override
+  Future<String> getIdToken() async => 'test-id-token';
+  @override
+  Future<void> signOut() async {}
+}
+
+/// Pumps the whole app with fakes: no network, no keystore, fixed clock.
+Future<(FakeApi, ProviderContainer)> pumpApp(
   WidgetTester tester, {
   Map<String, Object> prefs = const {},
   ThemeMode themeMode = ThemeMode.light,
   List overrides = const [],
+  String? location,
+  FakeApi? api,
 }) async {
   setPhoneSize(tester);
   SharedPreferences.setMockInitialValues(prefs);
   final sp = await SharedPreferences.getInstance();
+  final fake = api ?? FakeApi();
+  final dir = Directory.systemTemp.createTempSync('app');
+  addTearDown(() => dir.deleteSync(recursive: true));
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(sp),
+        dioProvider.overrideWithValue(fake.dio()),
+        secureStoreProvider.overrideWithValue(
+          MemorySecureStore({'api_token': 't'}),
+        ),
+        filesDirProvider.overrideWithValue(dir),
+        clockProvider.overrideWithValue(() => fixedNow),
+        googleAuthProvider.overrideWithValue(_NoGoogle()),
+        deviceModelProvider.overrideWithValue(() async => 'Test Phone'),
         ...overrides,
       ],
       child: DugsiApp(themeModeOverride: themeMode),
     ),
   );
-  await tester.pumpAndSettle();
+  final container = ProviderScope.containerOf(
+    tester.element(find.byType(DugsiApp)),
+  );
+  if (location != null) container.read(routerProvider).go(location);
+  await settle(tester);
+  return (fake, container);
+}
+
+/// pumpAndSettle that also lets fake network futures finish.
+/// Real file and crypto work needs real time, so this mixes real waits with frames.
+/// It does not wait for spinners (a running download keeps one going).
+Future<void> settle(WidgetTester tester, {int rounds = 8}) async {
+  for (var i = 0; i < rounds; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  for (var i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
 }
 
 /// Wraps one screen in the real theme, for golden tests of a single screen.
 Widget themed(Widget child, {Brightness brightness = Brightness.light}) =>
     DugsiTestShell(brightness: brightness, child: child);
+
+/// A download manager with preset states, for goldens.
+class PresetDownloads extends DownloadManager {
+  PresetDownloads(this.preset);
+  final Map<String, DownloadState> preset;
+  @override
+  Map<String, DownloadState> build() => preset;
+}

@@ -1,0 +1,81 @@
+<?php
+
+namespace Tests\Feature\Api;
+
+use App\Models\Exam;
+use App\Models\Grade;
+use App\Models\Quiz;
+use App\Models\Subject;
+use App\Models\Textbook;
+use App\Support\Settings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class CatalogTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_catalog_lists_only_subjects_with_content_in_admin_order(): void
+    {
+        $g = Grade::factory()->create();
+        $bio = Subject::factory()->for($g)->create(['name' => 'Biology', 'sort_order' => 2, 'icon' => 'biology']);
+        $math = Subject::factory()->for($g)->create(['name' => 'Mathematics', 'sort_order' => 1, 'icon' => 'math']);
+        Subject::factory()->for($g)->create(['name' => 'Empty', 'sort_order' => 0]);
+        $hiddenQuizOnly = Subject::factory()->for($g)->create(['name' => 'Draft quiz only']);
+        Quiz::factory()->for($hiddenQuizOnly)->create(); // needs review => hidden
+
+        Exam::factory()->for($math)->count(2)->sequence(['year' => 2023], ['year' => 2022])->create();
+        Textbook::factory()->for($bio)->create();
+
+        $res = $this->getJson('/api/v1/catalog')->assertOk();
+
+        $subjects = $res->json('grades.0.subjects');
+        $this->assertSame(['Mathematics', 'Biology'], array_column($subjects, 'name'));
+        $this->assertSame(2, $subjects[0]['exam_count']);
+        $this->assertSame(1, $subjects[1]['book_count']);
+        $this->assertSame('math', $subjects[0]['icon']);
+        $this->assertSame('Form 4', $res->json('grades.0.name'));
+    }
+
+    public function test_subject_detail_lists_exams_newest_first_with_paper_order(): void
+    {
+        $s = Subject::factory()->create(['name' => 'Physics']);
+        Exam::factory()->for($s)->create(['year' => 2021, 'paper' => 1]);
+        Exam::factory()->for($s)->create(['year' => 2023, 'paper' => 2, 'is_premium' => true]);
+        Exam::factory()->for($s)->create(['year' => 2023, 'paper' => 1, 'created_at' => now()->subDays(10)]);
+
+        $exams = $this->getJson("/api/v1/subjects/{$s->id}")->assertOk()->json('exams');
+
+        $this->assertSame([[2023, 1], [2023, 2], [2021, 1]], array_map(fn ($e) => [$e['year'], $e['paper']], $exams));
+        $this->assertTrue($exams[1]['is_premium']);
+        $this->assertFalse($exams[0]['is_new']);
+        $this->assertTrue($exams[1]['is_new']);
+        $this->assertSame('Physics 2023 Paper 1', $exams[0]['title']);
+        $this->assertArrayHasKey('size', $exams[0]);
+        $this->assertArrayHasKey('sha256', $exams[0]);
+        $this->assertArrayNotHasKey('file_path', $exams[0]);
+    }
+
+    public function test_subject_detail_shows_only_approved_quizzes(): void
+    {
+        $s = Subject::factory()->create();
+        Quiz::factory()->for($s)->approved()->create(['title' => 'Live']);
+        Quiz::factory()->for($s)->create(['title' => 'Draft']);
+
+        $quizzes = $this->getJson("/api/v1/subjects/{$s->id}")->json('quizzes');
+        $this->assertSame(['Live'], array_column($quizzes, 'title'));
+    }
+
+    public function test_app_config_has_prices_switches_and_support(): void
+    {
+        app(Settings::class)->set(['announcement' => 'Hello', 'min_app_version' => '1.1.0', 'price_yearly' => '9']);
+
+        $this->getJson('/api/v1/config')->assertOk()
+            ->assertJsonPath('announcement', 'Hello')
+            ->assertJsonPath('min_app_version', '1.1.0')
+            ->assertJsonPath('maintenance', false)
+            ->assertJsonPath('prices.monthly', '1.00')
+            ->assertJsonPath('prices.yearly', '9.00')
+            ->assertJsonPath('prices.currency', 'USD');
+    }
+}

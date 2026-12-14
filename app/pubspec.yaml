@@ -54,6 +54,8 @@ dependencies:
     sdk: flutter
   device_info_plus: ^13.3.0
   uuid: ^4.7.0
+  cryptography_flutter: ^2.3.4
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:
