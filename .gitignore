@@ -1,0 +1,18 @@
+# ---- Secrets: never commit these ----
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+key.properties
+google-services.json
+GoogleService-Info.plist
+*.p12
+*.pem
+signing.key
+
+# ---- OS / editors ----
+.DS_Store
+.idea/
+.vscode/
+*.iml
