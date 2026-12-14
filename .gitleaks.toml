@@ -1,0 +1,8 @@
+# Gitleaks settings: use the normal rules, but skip the test file that
+# holds fake keys on purpose (it checks that our own secret scan catches them).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake keys used only to test scripts/check-secrets.sh"
+paths = ['''scripts/tests/check-secrets\.test\.sh''']
