@@ -1,13 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:go_router/go_router.dart';
+
+import '../../core/content/content_repository.dart';
+import '../../core/content/models.dart';
 import '../../core/settings/theme_mode.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../auth/sign_in_screen.dart';
+import '../premium/premium_access.dart';
 import '../shell/app_shell.dart';
+import '../../core/widgets/format.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -54,6 +60,17 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                 ],
               ),
+              const SizedBox(height: 20),
+              const Divider(),
+              const PremiumRow(),
+              const Divider(),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.paymentHistory),
+                trailing: Icon(Icons.chevron_right, color: c.muted),
+                onTap: () => context.push('/payments'),
+              ),
+              const Divider(),
             ] else ...[
               PageTitle(l.profileTitle),
               Text(l.signInBody, style: t.bodyMedium!.copyWith(color: c.muted)),
@@ -127,6 +144,45 @@ class ThemePicker extends ConsumerWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// "Premium · Ends 14 Dec 2027", or an offer to get Premium.
+class PremiumRow extends ConsumerWidget {
+  const PremiumRow({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final c = context.ds;
+    final t = Theme.of(context).textTheme;
+    final active = ref.watch(premiumActiveProvider);
+    final until = ref.watch(premiumControllerProvider)?.until;
+    final config = ref.watch(configProvider).value ?? AppConfig.fallback;
+    String usd(String v) => formatUsd(double.tryParse(v) ?? 0);
+    return ListTile(
+      key: const Key('premium-row'),
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(
+        active ? Icons.workspace_premium : Icons.workspace_premium_outlined,
+        color: c.accent,
+      ),
+      title: Text(
+        active ? l.premiumActive : l.getPremium,
+        style: t.titleMedium!.copyWith(fontWeight: FontWeight.w600),
+      ),
+      subtitle: Text(
+        active && until != null
+            ? l.premiumEnds(formatDate(until))
+            : l.getPremiumSub(
+                usd(config.priceMonthly),
+                usd(config.priceYearly),
+              ),
+        style: t.bodySmall!.copyWith(color: c.muted),
+      ),
+      trailing: Icon(Icons.chevron_right, color: c.muted),
+      onTap: () => context.push('/premium'),
     );
   }
 }

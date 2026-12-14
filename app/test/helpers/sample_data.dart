@@ -115,3 +115,25 @@ const configJson = {
   'prices': {'monthly': '1.00', 'yearly': '8.00', 'currency': 'USD'},
   'support': {'whatsapp': null, 'email': null},
 };
+
+/// A payment as GET /payments returns it.
+Map<String, Object?> payment({
+  int id = 7,
+  String status = 'approved',
+  String plan = 'yearly',
+  String? message,
+}) => {
+  'id': id,
+  'reference_id': 'DS-ABC123',
+  'plan': plan,
+  'amount': plan == 'yearly' ? '8.00' : '1.00',
+  'currency': 'USD',
+  'phone': '2526•••5678',
+  'status': status,
+  'transaction_id': status == 'approved' ? 'T-991' : null,
+  'message': message,
+  'period_start': status == 'approved' ? '2026-12-14T09:00:00Z' : null,
+  'period_end': status == 'approved' ? '2027-12-14T09:00:00Z' : null,
+  'paid_at': status == 'approved' ? '2026-12-14T09:00:00Z' : null,
+  'created_at': '2026-12-14T09:00:00Z',
+};

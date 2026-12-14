@@ -798,6 +798,306 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'QUIZ'**
   String get quizLabelPlain;
+
+  /// No description provided for @premiumKicker.
+  ///
+  /// In en, this message translates to:
+  /// **'DUGSI SARE PREMIUM'**
+  String get premiumKicker;
+
+  /// No description provided for @premiumHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything for the national exam.'**
+  String get premiumHeadline;
+
+  /// No description provided for @premiumBenefit1.
+  ///
+  /// In en, this message translates to:
+  /// **'Every past exam paper'**
+  String get premiumBenefit1;
+
+  /// No description provided for @premiumBenefit2.
+  ///
+  /// In en, this message translates to:
+  /// **'All textbooks'**
+  String get premiumBenefit2;
+
+  /// No description provided for @premiumBenefit3.
+  ///
+  /// In en, this message translates to:
+  /// **'All quizzes, with timer and score'**
+  String get premiumBenefit3;
+
+  /// No description provided for @premiumBenefit4.
+  ///
+  /// In en, this message translates to:
+  /// **'Download anything to read offline'**
+  String get premiumBenefit4;
+
+  /// No description provided for @planYearly.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly'**
+  String get planYearly;
+
+  /// No description provided for @planMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get planMonthly;
+
+  /// No description provided for @planSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {percent}%'**
+  String planSave(int percent);
+
+  /// No description provided for @planYearlySub.
+  ///
+  /// In en, this message translates to:
+  /// **'{perMonth} a month, paid once a year'**
+  String planYearlySub(String perMonth);
+
+  /// No description provided for @planMonthlySub.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid once a month'**
+  String get planMonthlySub;
+
+  /// No description provided for @walletNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet number'**
+  String get walletNumber;
+
+  /// No description provided for @walletNumberHint.
+  ///
+  /// In en, this message translates to:
+  /// **'61 234 5678'**
+  String get walletNumberHint;
+
+  /// No description provided for @walletNumberInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your 9-digit wallet number, like 61 234 5678.'**
+  String get walletNumberInvalid;
+
+  /// No description provided for @payWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {price} with WaafiPay'**
+  String payWith(String price);
+
+  /// No description provided for @payFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve the prompt on your phone. Premium does not renew by itself.'**
+  String get payFooter;
+
+  /// No description provided for @payWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve the payment on your phone…'**
+  String get payWaiting;
+
+  /// No description provided for @payFailedGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment did not go through. Please try again.'**
+  String get payFailedGeneric;
+
+  /// No description provided for @paySuccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You have Premium'**
+  String get paySuccessTitle;
+
+  /// No description provided for @payPendingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for WaafiPay'**
+  String get payPendingTitle;
+
+  /// No description provided for @payPendingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We have not heard back yet. If you approved it, Premium turns on soon. You were not charged twice.'**
+  String get payPendingBody;
+
+  /// No description provided for @checkAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get checkAgain;
+
+  /// No description provided for @restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get restore;
+
+  /// No description provided for @restoreNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No active Premium found for this account.'**
+  String get restoreNone;
+
+  /// No description provided for @signInToPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to pay'**
+  String get signInToPay;
+
+  /// No description provided for @premiumActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium'**
+  String get premiumActive;
+
+  /// No description provided for @premiumEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends {date}'**
+  String premiumEnds(String date);
+
+  /// No description provided for @premiumAddTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay again to add more time.'**
+  String get premiumAddTime;
+
+  /// No description provided for @getPremium.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Premium'**
+  String get getPremium;
+
+  /// No description provided for @getPremiumSub.
+  ///
+  /// In en, this message translates to:
+  /// **'{monthly} a month or {yearly} a year'**
+  String getPremiumSub(String monthly, String yearly);
+
+  /// No description provided for @premiumEndsInDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{Your Premium ends tomorrow} other{Your Premium ends in {days} days}}'**
+  String premiumEndsInDays(int days);
+
+  /// No description provided for @premiumEndsToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Premium ends today'**
+  String get premiumEndsToday;
+
+  /// No description provided for @renew.
+  ///
+  /// In en, this message translates to:
+  /// **'Renew'**
+  String get renew;
+
+  /// No description provided for @paymentHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment history'**
+  String get paymentHistory;
+
+  /// No description provided for @noPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments yet'**
+  String get noPayments;
+
+  /// No description provided for @receiptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt'**
+  String get receiptTitle;
+
+  /// No description provided for @statusPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get statusPaid;
+
+  /// No description provided for @statusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get statusFailed;
+
+  /// No description provided for @statusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get statusPending;
+
+  /// No description provided for @statusExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Not completed'**
+  String get statusExpired;
+
+  /// No description provided for @receiptPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get receiptPlan;
+
+  /// No description provided for @receiptAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get receiptAmount;
+
+  /// No description provided for @receiptStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get receiptStatus;
+
+  /// No description provided for @receiptWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet'**
+  String get receiptWallet;
+
+  /// No description provided for @receiptReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference'**
+  String get receiptReference;
+
+  /// No description provided for @receiptTransaction.
+  ///
+  /// In en, this message translates to:
+  /// **'WaafiPay transaction'**
+  String get receiptTransaction;
+
+  /// No description provided for @receiptDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get receiptDate;
+
+  /// No description provided for @receiptPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium period'**
+  String get receiptPeriod;
+
+  /// No description provided for @receiptPeriodValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} to {end}'**
+  String receiptPeriodValue(String start, String end);
+
+  /// No description provided for @noPaymentsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your WaafiPay receipts will show here.'**
+  String get noPaymentsBody;
 }
 
 class _AppLocalizationsDelegate

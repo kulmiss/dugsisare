@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth/sign_in_screen.dart';
+import '../../features/premium/payment_history_screen.dart';
+import '../../features/premium/payments.dart';
 import '../../features/premium/premium_screen.dart';
 import '../../features/quiz/quiz_screens.dart';
 import '../../features/reader/reader_screen.dart';
@@ -50,6 +52,19 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: rootNavigatorKey,
         pageBuilder: (context, state) =>
             const MaterialPage(fullscreenDialog: true, child: PremiumScreen()),
+      ),
+      GoRoute(
+        path: '/payments',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const PaymentHistoryScreen(),
+      ),
+      GoRoute(
+        path: '/payments/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => switch (state.extra) {
+          final Payment p => ReceiptScreen(payment: p),
+          _ => const PaymentHistoryScreen(),
+        },
       ),
       GoRoute(
         path: '/subject/:id',

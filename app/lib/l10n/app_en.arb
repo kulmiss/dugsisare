@@ -260,5 +260,110 @@
   "maintenanceBody": "Dugsi Sare is being updated. Your downloads still open.",
   "subjectsEmpty": "No subjects yet",
   "itemsEmpty": "Nothing here yet",
-  "quizLabelPlain": "QUIZ"
+  "quizLabelPlain": "QUIZ",
+  "premiumKicker": "DUGSI SARE PREMIUM",
+  "premiumHeadline": "Everything for the national exam.",
+  "premiumBenefit1": "Every past exam paper",
+  "premiumBenefit2": "All textbooks",
+  "premiumBenefit3": "All quizzes, with timer and score",
+  "premiumBenefit4": "Download anything to read offline",
+  "planYearly": "Yearly",
+  "planMonthly": "Monthly",
+  "planSave": "Save {percent}%",
+  "@planSave": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "planYearlySub": "{perMonth} a month, paid once a year",
+  "@planYearlySub": {
+    "placeholders": {
+      "perMonth": {
+        "type": "String"
+      }
+    }
+  },
+  "planMonthlySub": "Paid once a month",
+  "walletNumber": "Wallet number",
+  "walletNumberHint": "61 234 5678",
+  "walletNumberInvalid": "Enter your 9-digit wallet number, like 61 234 5678.",
+  "payWith": "Pay {price} with WaafiPay",
+  "@payWith": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "payFooter": "Approve the prompt on your phone. Premium does not renew by itself.",
+  "payWaiting": "Approve the payment on your phone…",
+  "payFailedGeneric": "The payment did not go through. Please try again.",
+  "paySuccessTitle": "You have Premium",
+  "payPendingTitle": "Waiting for WaafiPay",
+  "payPendingBody": "We have not heard back yet. If you approved it, Premium turns on soon. You were not charged twice.",
+  "checkAgain": "Check again",
+  "restore": "Restore",
+  "restoreNone": "No active Premium found for this account.",
+  "signInToPay": "Sign in to pay",
+  "premiumActive": "Premium",
+  "premiumEnds": "Ends {date}",
+  "@premiumEnds": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "premiumAddTime": "Pay again to add more time.",
+  "getPremium": "Get Premium",
+  "getPremiumSub": "{monthly} a month or {yearly} a year",
+  "@getPremiumSub": {
+    "placeholders": {
+      "monthly": {
+        "type": "String"
+      },
+      "yearly": {
+        "type": "String"
+      }
+    }
+  },
+  "premiumEndsInDays": "{days, plural, =1{Your Premium ends tomorrow} other{Your Premium ends in {days} days}}",
+  "@premiumEndsInDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "premiumEndsToday": "Your Premium ends today",
+  "renew": "Renew",
+  "paymentHistory": "Payment history",
+  "noPayments": "No payments yet",
+  "receiptTitle": "Receipt",
+  "statusPaid": "Paid",
+  "statusFailed": "Failed",
+  "statusPending": "Waiting",
+  "statusExpired": "Not completed",
+  "receiptPlan": "Plan",
+  "receiptAmount": "Amount",
+  "receiptStatus": "Status",
+  "receiptWallet": "Wallet",
+  "receiptReference": "Reference",
+  "receiptTransaction": "WaafiPay transaction",
+  "receiptDate": "Date",
+  "receiptPeriod": "Premium period",
+  "receiptPeriodValue": "{start} to {end}",
+  "@receiptPeriodValue": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "noPaymentsBody": "Your WaafiPay receipts will show here."
 }

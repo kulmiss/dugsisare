@@ -451,4 +451,178 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quizLabelPlain => 'QUIZ';
+
+  @override
+  String get premiumKicker => 'DUGSI SARE PREMIUM';
+
+  @override
+  String get premiumHeadline => 'Everything for the national exam.';
+
+  @override
+  String get premiumBenefit1 => 'Every past exam paper';
+
+  @override
+  String get premiumBenefit2 => 'All textbooks';
+
+  @override
+  String get premiumBenefit3 => 'All quizzes, with timer and score';
+
+  @override
+  String get premiumBenefit4 => 'Download anything to read offline';
+
+  @override
+  String get planYearly => 'Yearly';
+
+  @override
+  String get planMonthly => 'Monthly';
+
+  @override
+  String planSave(int percent) {
+    return 'Save $percent%';
+  }
+
+  @override
+  String planYearlySub(String perMonth) {
+    return '$perMonth a month, paid once a year';
+  }
+
+  @override
+  String get planMonthlySub => 'Paid once a month';
+
+  @override
+  String get walletNumber => 'Wallet number';
+
+  @override
+  String get walletNumberHint => '61 234 5678';
+
+  @override
+  String get walletNumberInvalid =>
+      'Enter your 9-digit wallet number, like 61 234 5678.';
+
+  @override
+  String payWith(String price) {
+    return 'Pay $price with WaafiPay';
+  }
+
+  @override
+  String get payFooter =>
+      'Approve the prompt on your phone. Premium does not renew by itself.';
+
+  @override
+  String get payWaiting => 'Approve the payment on your phone…';
+
+  @override
+  String get payFailedGeneric =>
+      'The payment did not go through. Please try again.';
+
+  @override
+  String get paySuccessTitle => 'You have Premium';
+
+  @override
+  String get payPendingTitle => 'Waiting for WaafiPay';
+
+  @override
+  String get payPendingBody =>
+      'We have not heard back yet. If you approved it, Premium turns on soon. You were not charged twice.';
+
+  @override
+  String get checkAgain => 'Check again';
+
+  @override
+  String get restore => 'Restore';
+
+  @override
+  String get restoreNone => 'No active Premium found for this account.';
+
+  @override
+  String get signInToPay => 'Sign in to pay';
+
+  @override
+  String get premiumActive => 'Premium';
+
+  @override
+  String premiumEnds(String date) {
+    return 'Ends $date';
+  }
+
+  @override
+  String get premiumAddTime => 'Pay again to add more time.';
+
+  @override
+  String get getPremium => 'Get Premium';
+
+  @override
+  String getPremiumSub(String monthly, String yearly) {
+    return '$monthly a month or $yearly a year';
+  }
+
+  @override
+  String premiumEndsInDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Your Premium ends in $days days',
+      one: 'Your Premium ends tomorrow',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get premiumEndsToday => 'Your Premium ends today';
+
+  @override
+  String get renew => 'Renew';
+
+  @override
+  String get paymentHistory => 'Payment history';
+
+  @override
+  String get noPayments => 'No payments yet';
+
+  @override
+  String get receiptTitle => 'Receipt';
+
+  @override
+  String get statusPaid => 'Paid';
+
+  @override
+  String get statusFailed => 'Failed';
+
+  @override
+  String get statusPending => 'Waiting';
+
+  @override
+  String get statusExpired => 'Not completed';
+
+  @override
+  String get receiptPlan => 'Plan';
+
+  @override
+  String get receiptAmount => 'Amount';
+
+  @override
+  String get receiptStatus => 'Status';
+
+  @override
+  String get receiptWallet => 'Wallet';
+
+  @override
+  String get receiptReference => 'Reference';
+
+  @override
+  String get receiptTransaction => 'WaafiPay transaction';
+
+  @override
+  String get receiptDate => 'Date';
+
+  @override
+  String get receiptPeriod => 'Premium period';
+
+  @override
+  String receiptPeriodValue(String start, String end) {
+    return '$start to $end';
+  }
+
+  @override
+  String get noPaymentsBody => 'Your WaafiPay receipts will show here.';
 }

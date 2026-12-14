@@ -13,4 +13,9 @@ class Env {
   static const googleServerClientId = String.fromEnvironment(
     'GOOGLE_SERVER_CLIENT_ID',
   );
+
+  /// Public half of the server's Premium signing key (base64, 32 bytes).
+  /// Print it on the server with: php artisan dugsi:premium-keys
+  /// It is public: it can only check signatures, never make them.
+  static const premiumPublicKey = String.fromEnvironment('PREMIUM_PUBLIC_KEY');
 }

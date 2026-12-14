@@ -1,0 +1,266 @@
+import 'dart:convert';
+
+import 'package:dugsisare/features/premium/premium_access.dart';
+import 'package:dugsisare/l10n/gen/app_localizations_en.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../helpers/fake_api.dart';
+import '../../helpers/premium_signer.dart';
+import '../../helpers/pump_app.dart';
+import '../../helpers/sample_data.dart';
+
+final l = AppLocalizationsEn();
+
+void main() {
+  late PremiumSigner signer;
+  setUpAll(() async => signer = await PremiumSigner.create());
+
+  FakeApi api() => FakeApi()
+    ..on('GET', '/config', (_) => (200, configJson))
+    ..on('GET', '/catalog', (_) => (200, catalogJson));
+
+  Future<FakeApi> open(
+    WidgetTester t, {
+    FakeApi? fake,
+    Map<String, Object> prefs = signedInPrefs,
+  }) async {
+    final (a, _) = await pumpApp(
+      t,
+      prefs: prefs,
+      api: fake ?? api(),
+      location: '/premium',
+      overrides: [
+        premiumPublicKeyProvider.overrideWithValue(signer.publicKeyB64),
+      ],
+    );
+    return a;
+  }
+
+  testWidgets('shows both plans with prices from the server', (t) async {
+    await open(t);
+    expect(find.text(l.planYearly), findsOneWidget);
+    expect(find.text(l.planMonthly), findsOneWidget);
+    expect(find.text(r'$8'), findsOneWidget);
+    expect(find.text(r'$1'), findsOneWidget);
+    expect(find.text(l.planSave(33)), findsOneWidget);
+    expect(find.text(l.payWith(r'$8')), findsOneWidget);
+  });
+
+  testWidgets('a wrong wallet number is caught before paying', (t) async {
+    final a = await open(t);
+    await t.enterText(find.byKey(const Key('wallet-number')), '12345');
+    await t.tap(find.text(l.payWith(r'$8')));
+    await settle(t);
+    expect(find.text(l.walletNumberInvalid), findsOneWidget);
+    expect(a.requests.where((r) => r.path == '/payments'), isEmpty);
+  });
+
+  testWidgets('paying monthly sends the plan and number, then Premium is on', (
+    t,
+  ) async {
+    final fake = api();
+    final signed = await signer.sign(until: '2027-01-14T09:00:00Z');
+    Object? sent;
+    fake.on('POST', '/payments', (o) {
+      sent = o.data;
+      return (
+        200,
+        {
+          'payment': payment(plan: 'monthly'),
+          'premium': {'active': true, ...signed},
+        },
+      );
+    });
+    await open(t, fake: fake);
+
+    await t.tap(find.text(l.planMonthly));
+    await t.pump();
+    await t.enterText(find.byKey(const Key('wallet-number')), '61 234 5678');
+    await t.tap(find.text(l.payWith(r'$1')));
+    await settle(t);
+
+    expect(sent, {'plan': 'monthly', 'phone': '612345678'});
+    expect(find.text(l.paySuccessTitle), findsOneWidget);
+    expect(find.text(l.premiumEnds('14 Jan 2027')), findsOneWidget);
+  });
+
+  testWidgets(
+    'a declined payment shows the reason and lets the student retry',
+    (t) async {
+      final fake = api()
+        ..on(
+          'POST',
+          '/payments',
+          (_) => (
+            402,
+            {
+              'code': 'payment_failed',
+              'message': 'Not enough balance.',
+              'payment': payment(status: 'failed'),
+            },
+          ),
+        );
+      await open(t, fake: fake);
+      await t.enterText(find.byKey(const Key('wallet-number')), '612345678');
+      await t.tap(find.text(l.payWith(r'$8')));
+      await settle(t);
+      expect(find.text('Not enough balance.'), findsOneWidget);
+      expect(find.text(l.payWith(r'$8')), findsOneWidget);
+    },
+  );
+
+  testWidgets('a slow payment waits, then "Check again" finds it approved', (
+    t,
+  ) async {
+    final fake = api()
+      ..on(
+        'POST',
+        '/payments',
+        (_) => (
+          202,
+          {'code': 'payment_pending', 'payment': payment(status: 'pending')},
+        ),
+      );
+    await open(t, fake: fake);
+    await t.enterText(find.byKey(const Key('wallet-number')), '612345678');
+    await t.tap(find.text(l.payWith(r'$8')));
+    await settle(t);
+    expect(find.text(l.payPendingTitle), findsOneWidget);
+
+    final signed = await signer.sign();
+    fake
+      ..on('GET', '/payments/7', (_) => (200, {'payment': payment()}))
+      ..on('GET', '/premium', (_) => (200, signed));
+    await t.tap(find.text(l.checkAgain));
+    await settle(t);
+    expect(find.text(l.paySuccessTitle), findsOneWidget);
+  });
+
+  testWidgets('Restore asks the server again', (t) async {
+    final signed = await signer.sign();
+    final fake = api()..on('GET', '/premium', (_) => (200, signed));
+    await open(t, fake: fake);
+    await t.tap(find.text(l.restore));
+    await settle(t);
+    expect(find.text(l.premiumEnds('14 Dec 2027')), findsWidgets);
+  });
+
+  testWidgets('signed out: the button asks to sign in first', (t) async {
+    await open(t, prefs: {'onboarding_done': true});
+    await t.tap(find.text(l.signInToPay));
+    await settle(t);
+    expect(find.text(l.continueWithGoogle), findsOneWidget);
+  });
+
+  testWidgets('payment history lists receipts, and a receipt opens', (t) async {
+    final fake = api()
+      ..on(
+        'GET',
+        '/payments',
+        (_) => (
+          200,
+          {
+            'payments': [
+              payment(),
+              payment(id: 6, status: 'failed', plan: 'monthly'),
+            ],
+          },
+        ),
+      );
+    await pumpApp(t, prefs: signedInPrefs, api: fake, location: '/payments');
+    expect(find.text(l.statusPaid), findsOneWidget);
+    expect(find.text(l.statusFailed), findsOneWidget);
+
+    await t.tap(find.text(l.statusPaid));
+    await settle(t);
+    expect(find.text('DS-ABC123'), findsOneWidget);
+    expect(find.text('T-991'), findsOneWidget);
+    expect(find.text('2526•••5678'), findsOneWidget);
+  });
+
+  group('after sign-in', () {
+    Future<void> signIn(WidgetTester t, Map<String, Object?> premium) async {
+      final fake = api()
+        ..on(
+          'POST',
+          '/auth/google',
+          (_) => (
+            200,
+            {
+              'token': 'api-token-1',
+              'user': {'id': 1, 'name': 'Amina Hassan', 'email': 'a@x.com'},
+            },
+          ),
+        )
+        ..on('GET', '/premium', (_) => (200, premium));
+      await pumpApp(
+        t,
+        prefs: {'onboarding_done': true},
+        api: fake,
+        location: '/sign-in',
+        overrides: [
+          premiumPublicKeyProvider.overrideWithValue(signer.publicKeyB64),
+        ],
+      );
+      await t.tap(find.text(l.continueWithGoogle));
+      await settle(t);
+    }
+
+    testWidgets('the Premium offer shows once', (t) async {
+      await signIn(t, await signer.sign(active: false, until: null));
+      expect(find.byKey(const Key('premium-screen')), findsOneWidget);
+    });
+
+    testWidgets('no offer for a student who already has Premium', (t) async {
+      await signIn(t, await signer.sign());
+      expect(find.byKey(const Key('premium-screen')), findsNothing);
+    });
+  });
+
+  group('profile and reminders', () {
+    Future<void> withPremium(
+      WidgetTester t,
+      String until,
+      String location,
+    ) async {
+      final signed = await signer.sign(until: until);
+      await pumpApp(
+        t,
+        prefs: {...signedInPrefs, 'premium_status': jsonEncode(signed)},
+        api: api(),
+        location: location,
+        overrides: [
+          premiumPublicKeyProvider.overrideWithValue(signer.publicKeyB64),
+        ],
+      );
+    }
+
+    testWidgets('profile shows the Premium badge with the end date', (t) async {
+      await withPremium(t, '2027-12-14T09:00:00Z', '/profile');
+      expect(find.text(l.premiumActive), findsOneWidget);
+      expect(find.text(l.premiumEnds('14 Dec 2027')), findsOneWidget);
+    });
+
+    testWidgets('profile offers Premium when there is none', (t) async {
+      await pumpApp(t, prefs: signedInPrefs, api: api(), location: '/profile');
+      expect(find.text(l.getPremium), findsOneWidget);
+    });
+
+    testWidgets('home reminds 3 days before Premium ends', (t) async {
+      await withPremium(t, '2026-12-17T08:00:00Z', '/home');
+      expect(find.text(l.premiumEndsInDays(3)), findsOneWidget);
+    });
+
+    testWidgets('home reminds on the last day', (t) async {
+      await withPremium(t, '2026-12-14T20:00:00Z', '/home');
+      expect(find.text(l.premiumEndsToday), findsOneWidget);
+    });
+
+    testWidgets('no reminder when the end is far away', (t) async {
+      await withPremium(t, '2027-12-14T09:00:00Z', '/home');
+      expect(find.text(l.premiumEndsToday), findsNothing);
+      expect(find.textContaining('ends in'), findsNothing);
+    });
+  });
+}

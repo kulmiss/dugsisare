@@ -12,6 +12,7 @@ import '../../core/widgets/ds_widgets.dart';
 import '../../core/widgets/format.dart';
 import '../../core/widgets/subject_icon.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../premium/premium_reminder.dart';
 import '../auth/auth_controller.dart';
 import '../reader/last_read.dart';
 
@@ -97,6 +98,7 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 ),
               ],
+              const PremiumReminder(),
               if (lastItem != null) ...[
                 SectionLabel(l.continueLabel),
                 Hairline(

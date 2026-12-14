@@ -2,9 +2,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/router/router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../premium/premium_access.dart';
 import 'auth_controller.dart';
 import 'google_auth.dart';
 
@@ -132,11 +134,15 @@ class _GoogleButtonState extends ConsumerState<GoogleButton> {
     final nav = Navigator.of(context);
     try {
       await ref.read(authControllerProvider.notifier).signInWithGoogle();
+      final router = ref.read(routerProvider);
       if (widget.onSignedIn != null) {
         widget.onSignedIn!();
       } else if (nav.canPop()) {
         nav.pop(true);
       }
+      // Show the Premium offer once after sign-in, unless they already have it.
+      await ref.read(premiumControllerProvider.notifier).refresh();
+      if (!ref.read(premiumActiveProvider)) router.push('/premium');
     } on GoogleAuthException catch (e) {
       if (!e.cancelled) {
         messenger.showSnackBar(SnackBar(content: Text(l.signInFailed)));
