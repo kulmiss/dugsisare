@@ -24,6 +24,19 @@ void main() {
     }
   });
 
+  test('"2x" stays "2x": the font must not swap x between digits for ×', () {
+    for (final t in [AppTheme.light(), AppTheme.dark()]) {
+      for (final s in [
+        t.textTheme.bodyLarge,
+        t.textTheme.bodyMedium,
+        t.textTheme.headlineSmall,
+        t.textTheme.titleMedium,
+      ]) {
+        expect(s!.fontFeatures, contains(const FontFeature.disable('calt')));
+      }
+    }
+  });
+
   test('surfaces are flat: no elevation tint on cards and app bars', () {
     final t = AppTheme.light();
     expect(t.cardTheme.elevation, 0);

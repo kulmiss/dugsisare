@@ -3,7 +3,9 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\Dashboard;
+use App\Filament\Support\InitialsAvatarProvider;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
+use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -38,11 +40,12 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogoHeight('1.6rem')
             ->favicon(asset('images/mark-teal.svg'))
             ->colors([
-                'primary' => Color::hex('#0B5F59'),
+                'primary' => Color::generateV3Palette('#0B5F59'), // 500 is the brand teal, buttons a shade darker
                 'gray' => Color::Stone,
                 'danger' => Color::hex('#B3412F'),
             ])
-            ->font('Plus Jakarta Sans', url: asset('css/admin-font.css'))
+            ->font('Plus Jakarta Sans', url: asset('css/admin-font.css'), provider: LocalFontProvider::class)
+            ->defaultAvatarProvider(InitialsAvatarProvider::class)
             ->maxContentWidth(Width::SevenExtraLarge)
             ->sidebarCollapsibleOnDesktop()
             ->multiFactorAuthentication([

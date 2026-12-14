@@ -3,3 +3,6 @@
 @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 500; font-display: swap; src: url('../fonts/PlusJakartaSans-Medium.ttf') format('truetype'); }
 @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 600; font-display: swap; src: url('../fonts/PlusJakartaSans-SemiBold.ttf') format('truetype'); }
 @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 700; font-display: swap; src: url('../fonts/PlusJakartaSans-Bold.ttf') format('truetype'); }
+
+/* The font swaps an "x" between digits for "×" ("2x" looks like "2×"). Keep maths as typed. */
+html, body, input, textarea, select, button { font-feature-settings: "calt" 0; }

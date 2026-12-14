@@ -98,10 +98,12 @@ class AppTheme {
       extensions: [c],
       splashFactory: NoSplash.splashFactory,
     );
-    final text = base.textTheme.apply(
-      fontFamily: fontFamily,
-      bodyColor: c.text,
-      displayColor: c.text,
+    final text = _noContextualAlternates(
+      base.textTheme.apply(
+        fontFamily: fontFamily,
+        bodyColor: c.text,
+        displayColor: c.text,
+      ),
     );
     final rounded = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(12),
@@ -221,4 +223,29 @@ class AppTheme {
       ),
     );
   }
+}
+
+/// Plus Jakarta Sans turns an "x" between digits into "×" ("2x" looks like "2×").
+/// That changes the meaning of maths, so that font feature is off everywhere.
+TextTheme _noContextualAlternates(TextTheme t) {
+  const s = TextStyle(fontFeatures: [FontFeature.disable('calt')]);
+  return t.merge(
+    const TextTheme(
+      displayLarge: s,
+      displayMedium: s,
+      displaySmall: s,
+      headlineLarge: s,
+      headlineMedium: s,
+      headlineSmall: s,
+      titleLarge: s,
+      titleMedium: s,
+      titleSmall: s,
+      bodyLarge: s,
+      bodyMedium: s,
+      bodySmall: s,
+      labelLarge: s,
+      labelMedium: s,
+      labelSmall: s,
+    ),
+  );
 }
