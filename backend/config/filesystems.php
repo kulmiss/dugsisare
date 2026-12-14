@@ -38,6 +38,15 @@ return [
             'report' => false,
         ],
 
+        // Exams and textbooks. Private: only the API streams them, after checks.
+        'content' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/content'),
+            'visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

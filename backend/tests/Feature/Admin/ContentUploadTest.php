@@ -1,0 +1,171 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use App\Filament\Pages\BulkUpload;
+use App\Filament\Resources\Exams\Pages\CreateExam;
+use App\Filament\Resources\Textbooks\Pages\CreateTextbook;
+use App\Models\Exam;
+use App\Models\Subject;
+use App\Models\Textbook;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+
+class ContentUploadTest extends AdminTestCase
+{
+    private Subject $math;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->math = Subject::factory()->create(['name' => 'Mathematics']);
+    }
+
+    private function pdf(string $name, int $kb = 200): UploadedFile
+    {
+        return UploadedFile::fake()->createWithContent($name, "%PDF-1.4\n".str_repeat('x', $kb * 1024));
+    }
+
+    public function test_admin_uploads_one_exam_paper_and_it_is_live_immediately(): void
+    {
+        Livewire::test(CreateExam::class)
+            ->fillForm([
+                'subject_id' => $this->math->id,
+                'year' => 2023,
+                'paper' => 1,
+                'is_premium' => true,
+                'file_path' => $this->pdf('maths-2023-p1.pdf'),
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $exam = Exam::sole();
+        $this->assertTrue($exam->is_premium);
+        Storage::disk('content')->assertExists($exam->file_path);
+        $this->assertGreaterThan(200 * 1024, $exam->file_size);
+        $this->assertSame(64, strlen($exam->file_sha256));
+    }
+
+    public function test_exam_upload_rejects_non_pdf(): void
+    {
+        Livewire::test(CreateExam::class)
+            ->fillForm([
+                'subject_id' => $this->math->id, 'year' => 2023, 'paper' => 1,
+                'file_path' => UploadedFile::fake()->create('notes.docx', 10, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['file_path']);
+        $this->assertSame(0, Exam::count());
+    }
+
+    public function test_exam_upload_rejects_files_over_50_mb(): void
+    {
+        Livewire::test(CreateExam::class)
+            ->fillForm([
+                'subject_id' => $this->math->id, 'year' => 2023, 'paper' => 1,
+                'file_path' => UploadedFile::fake()->create('big.pdf', 51 * 1024, 'application/pdf'),
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['file_path']);
+        $this->assertSame(0, Exam::count());
+    }
+
+    public function test_the_same_subject_year_and_paper_cannot_be_uploaded_twice(): void
+    {
+        Exam::factory()->for($this->math)->create(['year' => 2023, 'paper' => 1]);
+        Livewire::test(CreateExam::class)
+            ->fillForm(['subject_id' => $this->math->id, 'year' => 2023, 'paper' => 1, 'file_path' => $this->pdf('a.pdf')])
+            ->call('create')
+            ->assertHasFormErrors(['paper']);
+    }
+
+    public function test_admin_uploads_a_textbook_with_a_source_link(): void
+    {
+        Livewire::test(CreateTextbook::class)
+            ->fillForm([
+                'subject_id' => $this->math->id,
+                'title' => 'Mathematics Student Book 4',
+                'source_url' => 'https://moe.gov.so/books/math4.pdf',
+                'is_premium' => false,
+                'file_path' => $this->pdf('math4.pdf'),
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $book = Textbook::sole();
+        $this->assertSame('https://moe.gov.so/books/math4.pdf', $book->source_url);
+        Storage::disk('content')->assertExists($book->file_path);
+    }
+
+    public function test_bulk_upload_exams_reads_year_and_paper_from_file_names(): void
+    {
+        Livewire::test(BulkUpload::class)
+            ->fillForm([
+                'kind' => 'exam',
+                'subject_id' => $this->math->id,
+                'is_premium' => true,
+                'files' => [
+                    $this->pdf('Mathematics 2023 Paper 1.pdf'),
+                    $this->pdf('maths_2023_p2.pdf'),
+                    $this->pdf('2019-paper-1.pdf'),
+                ],
+            ])
+            ->call('upload')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(3, Exam::count());
+        $this->assertEqualsCanonicalizing(
+            ['2023-1', '2023-2', '2019-1'],
+            Exam::all()->map(fn ($e) => $e->year.'-'.$e->paper)->all(),
+        );
+        $this->assertTrue(Exam::all()->every->is_premium);
+    }
+
+    public function test_bulk_upload_skips_files_without_year_or_paper_and_reports_them(): void
+    {
+        Livewire::test(BulkUpload::class)
+            ->fillForm([
+                'kind' => 'exam',
+                'subject_id' => $this->math->id,
+                'files' => [$this->pdf('2022 paper 1.pdf'), $this->pdf('random scan.pdf')],
+            ])
+            ->call('upload')
+            ->assertSet('skipped', ['random scan.pdf: year or paper number not found in the file name']);
+
+        $this->assertSame(1, Exam::count());
+    }
+
+    public function test_bulk_upload_textbooks_uses_file_name_as_title_and_shared_source_link(): void
+    {
+        Livewire::test(BulkUpload::class)
+            ->fillForm([
+                'kind' => 'textbook',
+                'subject_id' => $this->math->id,
+                'source_url' => 'https://moe.gov.so/books',
+                'files' => [$this->pdf('Mathematics_Student_Book_4.pdf'), $this->pdf('maths-teacher-guide.pdf')],
+            ])
+            ->call('upload')
+            ->assertHasNoFormErrors();
+
+        $this->assertEqualsCanonicalizing(
+            ['Mathematics Student Book 4', 'Maths Teacher Guide'],
+            Textbook::pluck('title')->all(),
+        );
+        $this->assertTrue(Textbook::all()->every(fn ($b) => $b->source_url === 'https://moe.gov.so/books'));
+    }
+
+    public function test_deleting_an_exam_removes_its_file(): void
+    {
+        Storage::disk('content')->put('exams/x.pdf', '%PDF-1.4');
+        $exam = Exam::factory()->for($this->math)->create(['file_path' => 'exams/x.pdf']);
+        $exam->delete();
+        Storage::disk('content')->assertMissing('exams/x.pdf');
+    }
+
+    public function test_content_files_are_not_publicly_reachable(): void
+    {
+        $this->assertNotSame('public', config('filesystems.disks.content.visibility'));
+        $this->assertStringNotContainsString('public', config('filesystems.disks.content.root'));
+    }
+}

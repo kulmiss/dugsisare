@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Models\User;
+use Illuminate\Console\Command;
+
+/** Creates the one superadmin. Run once on the server: php artisan dugsi:create-admin you@example.com */
+class CreateAdmin extends Command
+{
+    protected $signature = 'dugsi:create-admin {email} {--name=Owner} {--password=}';
+
+    protected $description = 'Create the single superadmin for /admin (password + authenticator app).';
+
+    public function handle(): int
+    {
+        if (User::where('is_admin', true)->exists()) {
+            $this->error('An admin already exists. There is only one superadmin.');
+
+            return self::FAILURE;
+        }
+
+        $email = strtolower(trim($this->argument('email')));
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $this->error('That email does not look right.');
+
+            return self::FAILURE;
+        }
+
+        $password = $this->option('password') ?: $this->secret('Password (12+ characters)');
+        if (strlen((string) $password) < 12) {
+            $this->error('Use at least 12 characters.');
+
+            return self::FAILURE;
+        }
+
+        User::create([
+            'name' => $this->option('name'),
+            'email' => $email,
+            'password' => $password,
+            'is_admin' => true,
+        ])->forceFill(['email_verified_at' => now()])->save();
+
+        $this->info('Admin created. Open /admin, sign in, then scan the QR code with your authenticator app.');
+
+        return self::SUCCESS;
+    }
+}

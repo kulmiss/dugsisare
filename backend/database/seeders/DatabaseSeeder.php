@@ -2,24 +2,29 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\Grade;
+use App\Models\Subject;
 use Illuminate\Database\Seeder;
 
+/**
+ * Starting data: the Form 4 grade and a subject list.
+ * PLEASE CHECK the subject list against the current national exam;
+ * you can rename, reorder or delete subjects in the admin panel.
+ * Subjects with no files stay hidden in the app.
+ */
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $grade = Grade::firstOrCreate(['name' => 'Form 4'], ['sort_order' => 4]);
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        $subjects = [
+            ['Mathematics', 'math'], ['Physics', 'physics'], ['Chemistry', 'chemistry'], ['Biology', 'biology'],
+            ['English', 'language'], ['Somali', 'language'], ['Arabic', 'language'], ['Islamic Studies', 'islamic'],
+            ['History', 'history'], ['Geography', 'geography'], ['Business', 'business'], ['Technology', 'tech'],
+        ];
+        foreach ($subjects as $i => [$name, $icon]) {
+            Subject::firstOrCreate(['grade_id' => $grade->id, 'name' => $name], ['icon' => $icon, 'sort_order' => $i + 1]);
+        }
     }
 }

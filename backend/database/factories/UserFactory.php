@@ -36,6 +36,24 @@ class UserFactory extends Factory
     /**
      * Indicate that the model's email address should be unverified.
      */
+    /** The superadmin, with the authenticator app already set up. */
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_admin' => true,
+            'app_authentication_secret' => 'JBSWY3DPEHPK3PXP',
+        ]);
+    }
+
+    /** A Google-signed-in student: no password. */
+    public function student(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'password' => null,
+            'google_id' => (string) fake()->unique()->numerify('##########'),
+        ]);
+    }
+
     public function unverified(): static
     {
         return $this->state(fn (array $attributes) => [

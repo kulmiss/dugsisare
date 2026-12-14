@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+#[Fillable(['grade_id', 'name', 'icon', 'sort_order'])]
+class Subject extends Model
+{
+    use HasFactory;
+
+    /** Line-icon keys the app knows. */
+    public const ICONS = [
+        'math' => 'Mathematics', 'physics' => 'Physics', 'chemistry' => 'Chemistry', 'biology' => 'Biology',
+        'language' => 'Language', 'islamic' => 'Islamic studies', 'history' => 'History', 'geography' => 'Geography',
+        'business' => 'Business', 'tech' => 'Technology', 'book' => 'Other',
+    ];
+
+    public function grade(): BelongsTo
+    {
+        return $this->belongsTo(Grade::class);
+    }
+
+    public function exams(): HasMany
+    {
+        return $this->hasMany(Exam::class);
+    }
+
+    public function textbooks(): HasMany
+    {
+        return $this->hasMany(Textbook::class);
+    }
+
+    public function quizzes(): HasMany
+    {
+        return $this->hasMany(Quiz::class);
+    }
+
+    /** Subjects with no files are hidden from students. */
+    public function scopeWithContent(Builder $q): Builder
+    {
+        return $q->where(fn ($w) => $w->whereHas('exams')->orWhereHas('textbooks')->orWhereHas('quizzes', fn ($z) => $z->visible()));
+    }
+}
