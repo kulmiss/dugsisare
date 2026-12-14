@@ -15,6 +15,7 @@ class UserForm
                 TextInput::make('name')->disabled()->dehydrated(false),
                 TextInput::make('email')->disabled()->dehydrated(false),
                 TextInput::make('last_seen_at')->label('Last seen')->disabled()->dehydrated(false),
+                TextInput::make('premium_until')->label('Premium until')->disabled()->dehydrated(false)->placeholder('Free'),
                 TextInput::make('banned_at')->label('Banned')->disabled()->dehydrated(false)->placeholder('No'),
             ]),
         ]);

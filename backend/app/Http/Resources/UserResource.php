@@ -16,6 +16,7 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'avatar_url' => $this->avatar_url,
+            'premium_until' => $this->premium_until?->utc()->format('Y-m-d\TH:i:s\Z'),
         ];
     }
 }

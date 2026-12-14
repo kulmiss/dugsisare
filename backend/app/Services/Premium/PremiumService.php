@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Services\Premium;
+
+use App\Exceptions\ApiError;
+use App\Models\Payment;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+
+/** The only place that gives Premium time. Safe to call twice for the same payment. */
+class PremiumService
+{
+    public function approve(Payment $payment, ?string $transactionId = null, ?string $code = null, ?string $message = null): Payment
+    {
+        return DB::transaction(function () use ($payment, $transactionId, $code, $message) {
+            $p = Payment::whereKey($payment->id)->lockForUpdate()->first();
+            if ($p->status === Payment::APPROVED || $p->status === Payment::MANUAL) {
+                return $p;
+            }
+            $user = User::whereKey($p->user_id)->lockForUpdate()->first();
+            $now = CarbonImmutable::now();
+            $start = $user->premium_until && $user->premium_until->isFuture() ? CarbonImmutable::parse($user->premium_until) : $now;
+            $end = $p->plan === 'yearly' ? $start->addYearNoOverflow() : $start->addMonthNoOverflow();
+
+            $p->fill([
+                'status' => Payment::APPROVED,
+                'transaction_id' => $transactionId ?: $p->transaction_id,
+                'response_code' => $code ?? $p->response_code,
+                'response_msg' => $message ?? $p->response_msg,
+                'period_start' => $start,
+                'period_end' => $end,
+                'paid_at' => $now,
+            ])->save();
+            $user->forceFill(['premium_until' => $end])->save();
+
+            return $p;
+        });
+    }
+
+    /** Admin gift: Premium until the end of the chosen day. */
+    public function grant(User $user, CarbonImmutable $until, ?string $note = null): Payment
+    {
+        return DB::transaction(function () use ($user, $until, $note) {
+            $end = $until->endOfDay();
+            $user->forceFill(['premium_until' => $end])->save();
+
+            return Payment::create([
+                'user_id' => $user->id,
+                'reference_id' => 'MAN-'.strtoupper(bin2hex(random_bytes(8))),
+                'plan' => 'manual',
+                'amount' => '0.00',
+                'status' => Payment::MANUAL,
+                'period_start' => now(),
+                'period_end' => $end,
+                'paid_at' => now(),
+                'note' => $note ?? 'Given by admin',
+            ]);
+        });
+    }
+
+    /** Signed status. The app checks the signature, so a phone cannot fake Premium. */
+    public function signedStatus(User $user): array
+    {
+        $key = base64_decode((string) config('services.premium.signing_key'), true);
+        if (! $key || strlen($key) !== SODIUM_CRYPTO_SIGN_SECRETKEYBYTES) {
+            throw new ApiError('premium_unavailable', 'Premium status is not available right now.', 503);
+        }
+        $iso = fn ($d) => $d?->utc()->format('Y-m-d\TH:i:s\Z');
+        $payload = json_encode([
+            'user_id' => $user->id,
+            'active' => $user->hasPremium(),
+            'until' => $iso($user->premium_until),
+            'issued_at' => $iso(now()),
+        ], JSON_UNESCAPED_SLASHES);
+
+        return ['payload' => $payload, 'signature' => base64_encode(sodium_crypto_sign_detached($payload, $key))];
+    }
+}

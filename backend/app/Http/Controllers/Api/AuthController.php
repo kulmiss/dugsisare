@@ -69,7 +69,12 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        return response()->json(['user' => new UserResource($request->user())]);
+        $user = $request->user();
+
+        return response()->json([
+            'user' => new UserResource($user),
+            'premium' => ['active' => $user->hasPremium(), 'until' => $user->premium_until?->utc()->format('Y-m-d\TH:i:s\Z')],
+        ]);
     }
 
     /** Signs out this phone only. */

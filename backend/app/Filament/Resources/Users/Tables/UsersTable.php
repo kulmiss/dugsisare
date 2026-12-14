@@ -18,6 +18,7 @@ class UsersTable
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('email')->searchable(),
                 TextColumn::make('devices_count')->counts('devices')->label('Phones'),
+                TextColumn::make('premium_until')->label('Premium until')->date('d M Y')->placeholder('Free')->sortable(),
                 TextColumn::make('last_seen_at')->label('Last seen')->since()->sortable(),
                 TextColumn::make('status')->badge()
                     ->getStateUsing(fn ($record) => $record->isBanned() ? 'Banned' : 'Active')

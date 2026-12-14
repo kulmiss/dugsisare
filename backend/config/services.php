@@ -41,4 +41,19 @@ return [
         'client_ids' => array_values(array_filter(explode(',', (string) env('GOOGLE_CLIENT_IDS', '')))),
     ],
 
+    // WaafiPay. Keys live ONLY in the server .env. Never in the app, never in git.
+    'waafipay' => [
+        'url' => env('WAAFI_URL', 'https://api.waafipay.net/asm'), // sandbox: https://sandbox.waafipay.com/asm
+        'merchant_uid' => env('WAAFI_MERCHANT_UID'),
+        'api_user_id' => env('WAAFI_API_USER_ID'),
+        'api_key' => env('WAAFI_API_KEY'),
+        'webhook_secret' => env('WAAFI_WEBHOOK_SECRET'),
+        'timeout' => (int) env('WAAFI_TIMEOUT', 90),
+    ],
+
+    // Ed25519 key that signs Premium status. Make one with: php artisan dugsi:premium-keys
+    'premium' => [
+        'signing_key' => env('PREMIUM_SIGNING_KEY'),
+    ],
+
 ];

@@ -1,0 +1,145 @@
+<?php
+
+namespace Tests\Feature\Premium;
+
+use App\Models\Payment;
+use App\Models\User;
+use App\Support\Settings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class PaymentTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config([
+            'services.waafipay.url' => 'https://sandbox.waafipay.com/asm',
+            'services.waafipay.merchant_uid' => 'M-TEST',
+            'services.waafipay.api_user_id' => 'U-TEST',
+            'services.waafipay.api_key' => 'K-TEST',
+        ]);
+        Carbon::setTestNow('2026-12-14 10:00:00');
+        $this->user = User::factory()->student()->create();
+        Sanctum::actingAs($this->user);
+    }
+
+    private function approved(string $txn = '9001'): array
+    {
+        return ['schemaVersion' => '1.0', 'responseCode' => '2001', 'errorCode' => '0', 'responseMsg' => 'RCS_SUCCESS',
+            'params' => ['state' => 'APPROVED', 'transactionId' => $txn, 'referenceId' => 'x', 'txAmount' => '8.0']];
+    }
+
+    public function test_yearly_payment_approved_gives_one_year_of_premium(): void
+    {
+        Http::fake(['sandbox.waafipay.com/*' => Http::response($this->approved())]);
+
+        $this->postJson('/api/v1/payments', ['plan' => 'yearly', 'phone' => '615123456'])
+            ->assertOk()
+            ->assertJsonPath('payment.status', 'approved')
+            ->assertJsonPath('payment.amount', '8.00')
+            ->assertJsonPath('premium.active', true);
+
+        $this->assertSame('2027-12-14 10:00:00', $this->user->refresh()->premium_until->toDateTimeString());
+
+        Http::assertSent(function ($req) {
+            $p = $req['serviceParams'];
+
+            return $req['serviceName'] === 'API_PURCHASE'
+                && $p['merchantUid'] === 'M-TEST' && $p['apiKey'] === 'K-TEST'
+                && $p['paymentMethod'] === 'MWALLET_ACCOUNT'
+                && $p['payerInfo']['accountNo'] === '252615123456'
+                && $p['transactionInfo']['amount'] === '8.00'
+                && $p['transactionInfo']['currency'] === 'USD'
+                && strlen($p['transactionInfo']['referenceId']) >= 10;
+        });
+        $pay = Payment::sole();
+        $this->assertSame('9001', $pay->transaction_id);
+        $this->assertSame('2026-12-14 10:00:00', $pay->period_start->toDateTimeString());
+        $this->assertSame('2027-12-14 10:00:00', $pay->period_end->toDateTimeString());
+    }
+
+    public function test_monthly_payment_uses_the_admin_price(): void
+    {
+        app(Settings::class)->set(['price_monthly' => '1.50']);
+        Http::fake(['*' => Http::response($this->approved())]);
+
+        $this->postJson('/api/v1/payments', ['plan' => 'monthly', 'phone' => '+252 61 512 3456'])
+            ->assertOk()->assertJsonPath('payment.amount', '1.50');
+        $this->assertSame('2027-01-14 10:00:00', $this->user->refresh()->premium_until->toDateTimeString());
+    }
+
+    public function test_paying_early_adds_time_after_the_current_end(): void
+    {
+        $this->user->update(['premium_until' => now()->addDays(3)]);
+        Http::fake(['*' => Http::response($this->approved())]);
+
+        $this->postJson('/api/v1/payments', ['plan' => 'monthly', 'phone' => '615123456'])->assertOk();
+        $this->assertSame('2027-01-17 10:00:00', $this->user->refresh()->premium_until->toDateTimeString());
+    }
+
+    public function test_customer_cancelled_on_phone_gives_nothing(): void
+    {
+        Http::fake(['*' => Http::response(['responseCode' => '5306', 'errorCode' => 'E10205', 'responseMsg' => 'Payment cancelled', 'params' => null])]);
+
+        $this->postJson('/api/v1/payments', ['plan' => 'monthly', 'phone' => '615123456'])
+            ->assertStatus(402)->assertJsonPath('code', 'payment_failed')
+            ->assertJsonPath('payment.status', 'failed');
+        $this->assertNull($this->user->refresh()->premium_until);
+        $this->assertSame('5306', Payment::sole()->response_code);
+    }
+
+    public function test_no_answer_from_waafipay_leaves_payment_pending(): void
+    {
+        Http::fake(fn () => throw new ConnectionException('timeout'));
+
+        $this->postJson('/api/v1/payments', ['plan' => 'monthly', 'phone' => '615123456'])
+            ->assertStatus(202)->assertJsonPath('payment.status', 'pending');
+        $this->assertNull($this->user->refresh()->premium_until);
+    }
+
+    public function test_bad_phone_numbers_are_rejected_before_calling_waafipay(): void
+    {
+        Http::fake();
+        foreach (['12345', '252815123456', 'abc', '61512345678'] as $phone) {
+            $this->postJson('/api/v1/payments', ['plan' => 'monthly', 'phone' => $phone])->assertUnprocessable();
+        }
+        $this->postJson('/api/v1/payments', ['plan' => 'weekly', 'phone' => '615123456'])->assertUnprocessable();
+        Http::assertNothingSent();
+    }
+
+    public function test_api_keys_never_appear_in_responses_or_saved_payment(): void
+    {
+        Http::fake(['*' => Http::response($this->approved())]);
+        $res = $this->postJson('/api/v1/payments', ['plan' => 'monthly', 'phone' => '615123456']);
+        $this->assertStringNotContainsString('K-TEST', $res->getContent());
+        $this->assertStringNotContainsString('K-TEST', json_encode(Payment::sole()->getAttributes()));
+    }
+
+    public function test_payment_history_lists_only_my_payments(): void
+    {
+        Http::fake(['*' => Http::response($this->approved())]);
+        $this->postJson('/api/v1/payments', ['plan' => 'monthly', 'phone' => '615123456']);
+        Payment::factory()->create(); // someone else
+
+        $this->getJson('/api/v1/payments')->assertOk()
+            ->assertJsonCount(1, 'payments')
+            ->assertJsonPath('payments.0.plan', 'monthly')
+            ->assertJsonPath('payments.0.transaction_id', '9001')
+            ->assertJsonPath('payments.0.phone', '2526•••3456');
+    }
+
+    public function test_guest_cannot_pay(): void
+    {
+        $this->app['auth']->forgetGuards();
+        $this->withHeader('Authorization', '')->postJson('/api/v1/payments', ['plan' => 'monthly', 'phone' => '615123456'], ['Authorization' => 'Bearer nope'])->assertUnauthorized();
+    }
+}
