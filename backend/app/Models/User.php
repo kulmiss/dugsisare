@@ -16,7 +16,8 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use SensitiveParameter;
 
-#[Fillable(['name', 'email', 'password', 'google_id', 'avatar_url', 'is_admin', 'banned_at', 'last_seen_at', 'app_authentication_secret', 'premium_until'])]
+#[Fillable(['name', 'email', 'password', 'google_id', 'avatar_url', 'is_admin', 'banned_at', 'last_seen_at', 'app_authentication_secret', 'premium_until',
+    'daily_goal', 'notify_new_content', 'notify_new_quizzes', 'notify_daily_reminder', 'notify_streak', 'reminder_time', 'reminded_on', 'streak_warned_on'])]
 #[Hidden(['password', 'remember_token', 'app_authentication_secret', 'app_authentication_recovery_codes'])]
 class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery
 {
@@ -32,6 +33,13 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'banned_at' => 'datetime',
             'last_seen_at' => 'datetime',
             'premium_until' => 'datetime',
+            'daily_goal' => 'integer',
+            'notify_new_content' => 'boolean',
+            'notify_new_quizzes' => 'boolean',
+            'notify_daily_reminder' => 'boolean',
+            'notify_streak' => 'boolean',
+            'reminded_on' => 'date',
+            'streak_warned_on' => 'date',
             'app_authentication_secret' => 'encrypted',
             'app_authentication_recovery_codes' => 'encrypted:array',
         ];
@@ -40,6 +48,17 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     public function devices(): HasMany
     {
         return $this->hasMany(Device::class);
+    }
+
+    public function quizAttempts(): HasMany
+    {
+        return $this->hasMany(QuizAttempt::class);
+    }
+
+    /** Push tokens of this student's signed-in phones. */
+    public function pushTokens(): array
+    {
+        return $this->devices()->whereNotNull('push_token')->pluck('push_token')->all();
     }
 
     public function hasPremium(): bool

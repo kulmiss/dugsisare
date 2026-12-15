@@ -8,19 +8,21 @@ use App\Models\Grade;
 use App\Models\Quiz;
 use App\Models\Subject;
 use App\Models\Textbook;
+use App\Services\Progress\ProgressService;
 use App\Support\Settings;
 use Illuminate\Http\JsonResponse;
 
 /** Public lists. The app caches them so it works offline. */
 class CatalogController extends Controller
 {
-    public function config(Settings $s): JsonResponse
+    public function config(Settings $s, ProgressService $progress): JsonResponse
     {
         return response()->json([
             'maintenance' => $s->maintenance(),
             'announcement' => $s->announcement(),
             'min_app_version' => $s->minAppVersion(),
             'prices' => ['monthly' => $s->priceMonthly(), 'yearly' => $s->priceYearly(), 'currency' => 'USD'],
+            'exam' => $progress->exam(),
             'support' => ['whatsapp' => $s->get('support_whatsapp'), 'email' => $s->get('support_email')],
         ]);
     }

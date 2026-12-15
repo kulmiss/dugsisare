@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** Quizzes are hidden from students until the owner approves them. */
-#[Fillable(['subject_id', 'title', 'status', 'time_limit_minutes', 'is_premium', 'review_note'])]
+#[Fillable(['subject_id', 'title', 'status', 'time_limit_minutes', 'is_premium', 'review_note', 'approved_at'])]
 class Quiz extends Model
 {
     use HasFactory;
@@ -23,7 +23,17 @@ class Quiz extends Model
 
     protected function casts(): array
     {
-        return ['is_premium' => 'boolean', 'time_limit_minutes' => 'integer'];
+        return ['is_premium' => 'boolean', 'time_limit_minutes' => 'integer', 'approved_at' => 'datetime'];
+    }
+
+    protected static function booted(): void
+    {
+        // Remember when a quiz first goes live, for the "new quiz" notification.
+        static::saving(function (Quiz $quiz) {
+            if ($quiz->status === self::APPROVED && $quiz->approved_at === null) {
+                $quiz->approved_at = now();
+            }
+        });
     }
 
     public function subject(): BelongsTo

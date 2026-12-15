@@ -8,9 +8,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Laravel\Sanctum\PersonalAccessToken;
 
 /** One signed-in phone. Deleting it signs that phone out. */
-#[Fillable(['user_id', 'device_uuid', 'model', 'token_id', 'last_seen_at'])]
+#[Fillable(['user_id', 'device_uuid', 'model', 'token_id', 'last_seen_at', 'push_token'])]
 class Device extends Model
 {
+    protected $hidden = ['push_token'];
+
     protected function casts(): array
     {
         return ['last_seen_at' => 'datetime'];

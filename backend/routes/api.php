@@ -5,7 +5,9 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\FileController;
 use App\Http\Controllers\Api\PaymentController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PremiumController;
+use App\Http\Controllers\Api\ProgressController;
 use App\Http\Controllers\Api\QuizController;
 use App\Http\Controllers\Api\WaafiWebhookController;
 use App\Http\Middleware\BlockDuringMaintenance;
@@ -32,6 +34,14 @@ Route::prefix('v1')->group(function () {
         Route::get('payments', [PaymentController::class, 'index']);
         Route::get('payments/{id}', [PaymentController::class, 'show'])->whereNumber('id');
         Route::post('payments', [PaymentController::class, 'store'])->middleware([BlockDuringMaintenance::class, 'throttle:6,1']);
+
+        Route::get('progress', [ProgressController::class, 'show'])->middleware('throttle:60,1');
+        Route::post('attempts', [ProgressController::class, 'storeAttempt'])->middleware('throttle:60,1');
+        Route::get('study-plan', [ProgressController::class, 'plan'])->middleware('throttle:60,1');
+        Route::put('study-plan', [ProgressController::class, 'updatePlan'])->middleware('throttle:30,1');
+        Route::get('notifications', [NotificationController::class, 'show']);
+        Route::put('notifications', [NotificationController::class, 'update'])->middleware('throttle:30,1');
+        Route::put('push-token', [NotificationController::class, 'pushToken'])->middleware('throttle:30,1');
 
         Route::middleware([BlockDuringMaintenance::class, 'throttle:120,1'])->group(function () {
             Route::get('files/{type}/{id}', [FileController::class, 'show'])->whereNumber('id');

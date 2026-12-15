@@ -1,6 +1,9 @@
 <?php
 
 return [
+    // Somalia time. Streak weeks (Saturday to Friday), daily reminders and the exam countdown use it.
+    'timezone' => 'Africa/Mogadishu',
+
     // Where the daily sales email goes (8 AM Somalia time, only when there were sales).
     'sales_email' => env('SALES_EMAIL'),
 

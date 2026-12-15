@@ -1,0 +1,135 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Exceptions\ApiError;
+use App\Http\Controllers\Controller;
+use App\Models\Quiz;
+use App\Models\QuizAttempt;
+use App\Services\Progress\ProgressService;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+class ProgressController extends Controller
+{
+    /** How old an attempt saved offline may be when it reaches the server. */
+    public const MAX_OFFLINE_DAYS = 14;
+
+    public function __construct(private ProgressService $progress) {}
+
+    /**
+     * Saves a finished quiz. The phone sends the chosen options; the server marks them.
+     * Sending the same client_id again returns the first result (safe to retry).
+     */
+    public function storeAttempt(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'client_id' => ['required', 'uuid'],
+            'quiz_id' => ['required', 'integer'],
+            'mode' => ['required', Rule::in(['practice', 'exam'])],
+            'duration_seconds' => ['nullable', 'integer', 'min:0', 'max:86400'],
+            'completed_at' => ['nullable', 'date'],
+            'answers' => ['present', 'array', 'max:500'],
+            'answers.*.question_id' => ['required', 'integer'],
+            'answers.*.chosen' => ['nullable', 'integer', 'min:0', 'max:9'],
+        ]);
+        $user = $request->user();
+
+        $existing = $user->quizAttempts()->where('client_id', $data['client_id'])->first();
+        if ($existing) {
+            return $this->attemptResponse($existing, 200);
+        }
+
+        $quiz = Quiz::visible()->with('questions')->find($data['quiz_id']);
+        if (! $quiz) {
+            throw new ApiError('quiz_not_found', 'This quiz is no longer available.', 404);
+        }
+        if ($quiz->is_premium && ! $user->hasPremium()) {
+            throw new ApiError('premium_required', 'This quiz is for Premium members.', 402);
+        }
+        if ($quiz->questions->isEmpty()) {
+            throw new ApiError('quiz_empty', 'This quiz has no questions.', 422);
+        }
+
+        $chosen = collect($data['answers'])->mapWithKeys(fn ($a) => [(int) $a['question_id'] => $a['chosen'] ?? null]);
+        $marked = $quiz->questions->map(fn ($q) => [
+            'question_id' => $q->id,
+            'topic' => mb_substr($q->topicName(), 0, 120),
+            'is_correct' => $chosen->has($q->id) && $chosen[$q->id] !== null && (int) $chosen[$q->id] === $q->correct_index,
+        ]);
+
+        // The phone's clock decides the day, within limits: never in the future, never too old.
+        $now = CarbonImmutable::now();
+        $at = isset($data['completed_at']) ? CarbonImmutable::parse($data['completed_at'])->utc() : $now;
+        if ($at->greaterThan($now) || $at->lessThan($now->subDays(self::MAX_OFFLINE_DAYS))) {
+            $at = $now;
+        }
+
+        $attempt = DB::transaction(function () use ($user, $quiz, $data, $marked, $at) {
+            $attempt = QuizAttempt::create([
+                'user_id' => $user->id,
+                'quiz_id' => $quiz->id,
+                'subject_id' => $quiz->subject_id,
+                'client_id' => $data['client_id'],
+                'quiz_title' => $quiz->title,
+                'mode' => $data['mode'],
+                'correct' => $marked->where('is_correct', true)->count(),
+                'total' => $marked->count(),
+                'duration_seconds' => $data['duration_seconds'] ?? 0,
+                'completed_at' => $at,
+            ]);
+            $attempt->answers()->createMany($marked->all());
+
+            return $attempt;
+        });
+
+        return $this->attemptResponse($attempt, 201);
+    }
+
+    private function attemptResponse(QuizAttempt $a, int $status): JsonResponse
+    {
+        return response()->json([
+            'attempt' => [
+                'id' => $a->id,
+                'client_id' => $a->client_id,
+                'correct' => $a->correct,
+                'total' => $a->total,
+                'percent' => $a->percent(),
+            ],
+            'streak' => $this->progress->streak($a->user),
+        ], $status);
+    }
+
+    public function show(Request $request): JsonResponse
+    {
+        return response()->json($this->progress->summary($request->user()));
+    }
+
+    /** Study plan is Premium. The exam countdown alone is free (in /config and /progress). */
+    public function plan(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user->hasPremium()) {
+            throw new ApiError('premium_required', 'The study plan is for Premium members.', 402);
+        }
+
+        return response()->json($this->progress->plan($user));
+    }
+
+    public function updatePlan(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user->hasPremium()) {
+            throw new ApiError('premium_required', 'The study plan is for Premium members.', 402);
+        }
+        $data = $request->validate([
+            'daily_goal' => ['nullable', 'integer', Rule::in(ProgressService::GOALS)],
+        ]);
+        $user->forceFill(['daily_goal' => $data['daily_goal'] ?? null])->save();
+
+        return response()->json($this->progress->plan($user));
+    }
+}

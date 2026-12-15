@@ -15,6 +15,8 @@ class Settings
         'min_app_version' => '1.0.0',
         'support_whatsapp' => null,
         'support_email' => null,
+        'exam_date' => null, // national exam day, Y-m-d
+        'push_content_since' => null, // last check for new content to announce
     ];
 
     private ?array $values = null;
