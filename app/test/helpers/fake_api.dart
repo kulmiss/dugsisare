@@ -8,6 +8,9 @@ class FakeApi implements HttpClientAdapter {
   final requests = <RequestOptions>[];
   final Map<String, (int, Object?) Function(RequestOptions)> handlers = {};
 
+  /// Extra answer headers per "METHOD /path", for example an ETag.
+  final Map<String, Map<String, String>> headers = {};
+
   void on(
     String method,
     String path,
@@ -43,10 +46,12 @@ class FakeApi implements HttpClientAdapter {
       );
     }
     return ResponseBody.fromString(
-      jsonEncode(data),
+      status == 304 ? '' : jsonEncode(data),
       status,
       headers: {
         'content-type': ['application/json'],
+        for (final e in (headers['${o.method} ${o.path}'] ?? const {}).entries)
+          e.key.toLowerCase(): [e.value],
       },
     );
   }

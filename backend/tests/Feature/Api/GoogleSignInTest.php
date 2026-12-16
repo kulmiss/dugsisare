@@ -127,6 +127,25 @@ class GoogleSignInTest extends TestCase
         $this->assertSame(1, $old->tokens()->count());
     }
 
+    public function test_one_account_is_signed_in_on_at_most_five_phones(): void
+    {
+        foreach (range(1, 5) as $i) {
+            $this->travel(1)->minutes();
+            $this->signIn(deviceId: "phone-$i")->assertOk();
+            Device::where('device_uuid', "phone-$i")->update(['last_seen_at' => now()]);
+        }
+        $first = User::sole()->tokens()->count();
+        $this->assertSame(5, $first);
+
+        $this->travel(1)->minutes();
+        $this->signIn(deviceId: 'phone-6')->assertOk();
+        $user = User::sole();
+        $this->assertSame(5, $user->devices()->count());
+        $this->assertSame(5, $user->tokens()->count());
+        // The phone unused the longest was signed out.
+        $this->assertNull(Device::where('device_uuid', 'phone-1')->first());
+    }
+
     public function test_safe_browser_headers_are_sent(): void
     {
         $this->getJson('/api/v1/config')

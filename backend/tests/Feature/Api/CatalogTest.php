@@ -37,6 +37,26 @@ class CatalogTest extends TestCase
         $this->assertSame('Form 4', $res->json('grades.0.name'));
     }
 
+    public function test_unchanged_lists_answer_304_with_no_body(): void
+    {
+        $s = Subject::factory()->create();
+        Exam::factory()->for($s)->create();
+        foreach (['/api/v1/config', '/api/v1/catalog', "/api/v1/subjects/{$s->id}"] as $url) {
+            $first = $this->getJson($url)->assertOk();
+            $etag = $first->headers->get('ETag');
+            $this->assertNotEmpty($etag, $url);
+
+            $again = $this->getJson($url, ['If-None-Match' => $etag])->assertStatus(304);
+            $this->assertSame('', $again->getContent());
+        }
+
+        // A change gives a new ETag and the full answer.
+        $etag = $this->getJson('/api/v1/catalog')->headers->get('ETag');
+        Exam::factory()->for($s)->create(['year' => 1999]);
+        $this->getJson('/api/v1/catalog', ['If-None-Match' => $etag])->assertOk()
+            ->assertJsonPath('grades.0.subjects.0.exam_count', 2);
+    }
+
     public function test_subject_detail_lists_exams_newest_first_with_paper_order(): void
     {
         $s = Subject::factory()->create(['name' => 'Physics']);

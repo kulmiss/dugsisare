@@ -147,6 +147,30 @@ void main() {
     expect(api.requests.length, lessThanOrEqualTo(2));
   });
 
+  test('an unchanged list costs a 304, and the saved copy is used', () async {
+    final (c, api, sp) = await setup({});
+    var calls = 0;
+    api.headers['GET /catalog'] = {'ETag': '"v1"'};
+    api.on('GET', '/catalog', (o) {
+      calls++;
+      return o.headers['If-None-Match'] == '"v1"'
+          ? (304, null)
+          : (200, catalogJson);
+    });
+    final repo = c.read(contentRepositoryProvider);
+    final first = await repo.fetch('/catalog');
+    expect(sp.getString('etag:/catalog'), '"v1"');
+    final second = await repo.fetch('/catalog');
+    expect(calls, 2);
+    expect(api.requests.last.headers['If-None-Match'], '"v1"');
+    expect(second.raw, first.raw);
+
+    // No saved copy: no ETag is sent, so the full list comes back.
+    await sp.remove('cache:/catalog');
+    await repo.fetch('/catalog');
+    expect(api.requests.last.headers['If-None-Match'], isNull);
+  });
+
   testWidgets('coming back to the app checks the switches again', (t) async {
     var off = <String, bool>{};
     final api = FakeApi()

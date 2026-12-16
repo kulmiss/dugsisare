@@ -11,14 +11,15 @@ use App\Models\Textbook;
 use App\Services\Progress\ProgressService;
 use App\Support\Features;
 use App\Support\Settings;
-use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 /** Public lists. The app caches them so it works offline. */
 class CatalogController extends Controller
 {
-    public function config(Settings $s, ProgressService $progress, Features $features): JsonResponse
+    public function config(Request $request, Settings $s, ProgressService $progress, Features $features): Response
     {
-        return response()->json([
+        return $this->etagged($request, [
             'maintenance' => $s->maintenance(),
             'announcement' => $s->announcement(),
             'min_app_version' => $s->minAppVersion(),
@@ -29,7 +30,7 @@ class CatalogController extends Controller
         ]);
     }
 
-    public function catalog(Features $features): JsonResponse
+    public function catalog(Request $request, Features $features): Response
     {
         $on = $features->all();
         $grades = Grade::where('is_active', true)->orderBy('sort_order')->get()->map(fn (Grade $g) => [
@@ -48,10 +49,10 @@ class CatalogController extends Controller
                 ])->values(),
         ]);
 
-        return response()->json(['grades' => $grades]);
+        return $this->etagged($request, ['grades' => $grades]);
     }
 
-    public function subject(Subject $subject, Features $features): JsonResponse
+    public function subject(Request $request, Subject $subject, Features $features): Response
     {
         $on = $features->all();
         $exams = ! $on['exams'] ? collect() : $subject->exams()->orderByDesc('year')->orderBy('paper')->get()->map(fn (Exam $e) => [
@@ -82,7 +83,7 @@ class CatalogController extends Controller
             'time_limit_minutes' => $q->time_limit_minutes,
         ]);
 
-        return response()->json([
+        return $this->etagged($request, [
             'id' => $subject->id,
             'name' => $subject->name,
             'icon' => $subject->icon,
@@ -90,5 +91,19 @@ class CatalogController extends Controller
             'textbooks' => $books,
             'quizzes' => $quizzes,
         ]);
+    }
+
+    /**
+     * JSON with an ETag. The app sends back the ETag it has; when nothing changed the answer
+     * is an empty 304, so a background check costs almost no mobile data.
+     */
+    private function etagged(Request $request, array $data): Response
+    {
+        $response = response()->json($data);
+        $response->setEtag(sha1($response->getContent()));
+        $response->headers->set('Cache-Control', 'no-cache, private');
+        $response->isNotModified($request);
+
+        return $response;
     }
 }

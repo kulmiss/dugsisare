@@ -53,6 +53,12 @@ return [
     'expiration' => null,
 
     /*
+    | Sanctum writes "last used" on the token at every request. Nothing reads it, and the
+    | app's own "last seen" is saved at most every 5 minutes, so skip one database write per request.
+    */
+    'last_used_at' => false,
+
+    /*
     |--------------------------------------------------------------------------
     | Token Prefix
     |--------------------------------------------------------------------------

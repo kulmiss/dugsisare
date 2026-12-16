@@ -49,14 +49,34 @@ class ContentRepository {
   }
 
   /// Always asks the server, then keeps the answer as the new copy.
+  /// Sends the ETag of the saved copy; "304 Not Modified" means the copy is still right,
+  /// so a check costs a few bytes instead of the whole list.
   Future<({Map<String, dynamic> data, String raw})> fetch(String path) async {
+    final copy = saved(path);
+    final etag = copy == null ? null : _prefs.getString('etag:$path');
     try {
-      final res = await _dio.get<Map<String, dynamic>>(path);
+      final res = await _dio.get<Map<String, dynamic>>(
+        path,
+        options: Options(
+          headers: {'If-None-Match': ?etag},
+          validateStatus: (s) => s != null && s >= 200 && s < 300 || s == 304,
+        ),
+      );
+      if (res.statusCode == 304) {
+        if (copy != null) return copy;
+        throw ApiException('not_modified_without_copy', 304);
+      }
       final data = res.data!;
       final raw = jsonEncode(data);
       // Same answer as last time: no need to write it again.
       if (_prefs.getString('cache:$path') != raw) {
         await _prefs.setString('cache:$path', raw);
+      }
+      final newTag = res.headers.value('etag');
+      if (newTag == null) {
+        await _prefs.remove('etag:$path');
+      } else if (newTag != etag) {
+        await _prefs.setString('etag:$path', newTag);
       }
       return (data: data, raw: raw);
     } on DioException catch (e) {
