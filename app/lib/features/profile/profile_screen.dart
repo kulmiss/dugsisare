@@ -14,7 +14,11 @@ import '../../core/widgets/ds_widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../auth/sign_in_screen.dart';
+import '../notifications/notification_settings_section.dart';
 import '../premium/premium_access.dart';
+import '../progress/progress_models.dart';
+import '../progress/progress_repository.dart';
+import '../progress/progress_widgets.dart';
 import 'account_actions.dart';
 import '../shell/app_shell.dart';
 import '../../core/widgets/format.dart';
@@ -75,6 +79,11 @@ class ProfileScreen extends ConsumerWidget {
                 onTap: () => context.push('/payments'),
               ),
               const Divider(),
+              SectionLabel(l.badgesLabel),
+              BadgeRow(
+                badges: (ref.watch(streakProvider) ?? Streak.empty).badges,
+              ),
+              const NotificationSettingsSection(),
             ] else ...[
               PageTitle(l.profileTitle),
               Text(l.signInBody, style: t.bodyMedium!.copyWith(color: c.muted)),

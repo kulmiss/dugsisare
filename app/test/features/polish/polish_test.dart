@@ -92,7 +92,7 @@ void main() {
 
     testWidgets('support opens WhatsApp and email', (t) async {
       final ext = await openProfile(t);
-      await t.scrollUntilVisible(find.text(l.supportWhatsapp), 200);
+      await scrollToCenter(t, find.text(l.supportWhatsapp));
       await t.tap(find.text(l.supportWhatsapp));
       await t.tap(find.text(l.supportEmail));
       await t.pump();
@@ -110,7 +110,7 @@ void main() {
 
     testWidgets('share sends the Play Store link', (t) async {
       final ext = await openProfile(t);
-      await t.scrollUntilVisible(find.text(l.shareApp), 200);
+      await scrollToCenter(t, find.text(l.shareApp));
       await t.tap(find.text(l.shareApp));
       await t.pump();
       expect(ext.shared.single, contains('play.google.com'));
@@ -128,7 +128,7 @@ void main() {
         location: '/profile',
         overrides: [externalActionsProvider.overrideWithValue(ext)],
       );
-      await t.scrollUntilVisible(find.text(l.deleteAccount), 200);
+      await scrollToCenter(t, find.text(l.deleteAccount));
       await t.tap(find.text(l.deleteAccount));
       await settle(t);
       expect(find.text(l.deleteAccountBody), findsOneWidget);
@@ -157,7 +157,7 @@ void main() {
         api: fake,
         location: '/profile',
       );
-      await t.scrollUntilVisible(find.text(l.deleteAccount), 200);
+      await scrollToCenter(t, find.text(l.deleteAccount));
       await t.tap(find.text(l.deleteAccount));
       await settle(t);
       await t.tap(find.text(l.deleteAccountConfirm));

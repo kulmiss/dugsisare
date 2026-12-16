@@ -1,3 +1,5 @@
+import '../../features/progress/progress_models.dart';
+
 enum ContentKind { exam, textbook }
 
 class SubjectSummary {
@@ -180,6 +182,7 @@ class SubjectDetail {
 
 class AppConfig {
   const AppConfig({
+    this.exam = const ExamCountdown(),
     required this.maintenance,
     required this.minAppVersion,
     required this.priceMonthly,
@@ -196,6 +199,9 @@ class AppConfig {
   final String priceYearly;
   final String? supportWhatsapp;
   final String? supportEmail;
+
+  /// National exam date and days left, set by the admin.
+  final ExamCountdown exam;
 
   static const fallback = AppConfig(
     maintenance: false,
@@ -215,6 +221,9 @@ class AppConfig {
       priceYearly: (p['yearly'] as String?) ?? '8.00',
       supportWhatsapp: s['whatsapp'] as String?,
       supportEmail: s['email'] as String?,
+      exam: ExamCountdown.fromJson(
+        (j['exam'] as Map?)?.cast<String, dynamic>(),
+      ),
     );
   }
 }

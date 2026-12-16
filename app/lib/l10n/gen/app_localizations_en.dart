@@ -678,4 +678,212 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deleteAccountFailed =>
       'Could not delete the account. Check your connection and try again.';
+
+  @override
+  String get navProgress => 'Progress';
+
+  @override
+  String get progressTitle => 'Progress';
+
+  @override
+  String get progressSignIn =>
+      'Sign in to keep your quiz scores, weak topics and weekly streak.';
+
+  @override
+  String get progressEmptyTitle => 'No quizzes yet';
+
+  @override
+  String get progressEmptyBody =>
+      'Finish a quiz to see your scores and weak topics here.';
+
+  @override
+  String streakWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count week streak',
+      one: '1 week streak',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String streakShort(int count) {
+    return '$count wk';
+  }
+
+  @override
+  String get streakDoneThisWeek => 'This week is done. See you next week.';
+
+  @override
+  String get streakKeepGoing => 'Finish 1 quiz this week to keep your streak.';
+
+  @override
+  String get streakStart => 'Finish 1 quiz this week to start a streak.';
+
+  @override
+  String streakBest(int count) {
+    return 'Best: $count weeks';
+  }
+
+  @override
+  String streakSemantics(int count) {
+    return '$count week streak';
+  }
+
+  @override
+  String get badgesLabel => 'STREAK BADGES';
+
+  @override
+  String badgeWeeks(int count) {
+    return '$count weeks';
+  }
+
+  @override
+  String badgeEarned(int count) {
+    return '$count-week badge earned';
+  }
+
+  @override
+  String badgeLocked(int count) {
+    return '$count-week badge, not earned yet';
+  }
+
+  @override
+  String examCountdownDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days to the national exam',
+      one: '1 day to the national exam',
+      zero: 'The national exam starts today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String examCountdownDate(String date) {
+    return 'Starts $date';
+  }
+
+  @override
+  String get scoresLabel => 'SCORES';
+
+  @override
+  String get averageScore => 'Average';
+
+  @override
+  String get quizzesDone => 'Quizzes';
+
+  @override
+  String lastScores(int count) {
+    return 'Last $count quizzes';
+  }
+
+  @override
+  String get subjectsProgressLabel => 'BY SUBJECT';
+
+  @override
+  String weakTopics(String topics) {
+    return 'Weak: $topics';
+  }
+
+  @override
+  String get noWeakTopics => 'No weak topics';
+
+  @override
+  String percentValue(int value) {
+    return '$value%';
+  }
+
+  @override
+  String get studyPlanTitle => 'Study plan';
+
+  @override
+  String get studyPlanPremiumBody =>
+      'A daily goal based on the days left, and the topics to practise first.';
+
+  @override
+  String studyPlanToday(int done, int goal) {
+    return 'Today: $done of $goal questions';
+  }
+
+  @override
+  String get studyPlanOpen => 'Open plan';
+
+  @override
+  String get dailyGoalLabel => 'DAILY GOAL';
+
+  @override
+  String get dailyGoalHelp => 'Questions to answer each day.';
+
+  @override
+  String get suggestedTag => 'SUGGESTED';
+
+  @override
+  String goalSuggestedBody(int count) {
+    return 'Suggested for the days left: $count a day.';
+  }
+
+  @override
+  String get thisWeekLabel => 'THIS WEEK';
+
+  @override
+  String get focusLabel => 'PRACTISE FIRST';
+
+  @override
+  String get focusEmpty =>
+      'No weak topics yet. Keep doing quizzes and we will show what to practise.';
+
+  @override
+  String get nextQuizLabel => 'TODAY\'S QUIZ';
+
+  @override
+  String get goalSaveFailed =>
+      'Could not save. Check your internet and try again.';
+
+  @override
+  String get notificationsLabel => 'NOTIFICATIONS';
+
+  @override
+  String get notifyNewContent => 'New exams and textbooks';
+
+  @override
+  String get notifyNewQuizzes => 'New quizzes';
+
+  @override
+  String get notifyDailyReminder => 'Daily study reminder';
+
+  @override
+  String get notifyStreak => 'Streak warning';
+
+  @override
+  String get notifyStreakSub => 'Friday evening, if no quiz yet this week';
+
+  @override
+  String get reminderTime => 'Reminder time';
+
+  @override
+  String get weekdaySat => 'S';
+
+  @override
+  String get weekdaySun => 'S';
+
+  @override
+  String get weekdayMon => 'M';
+
+  @override
+  String get weekdayTue => 'T';
+
+  @override
+  String get weekdayWed => 'W';
+
+  @override
+  String get weekdayThu => 'T';
+
+  @override
+  String get weekdayFri => 'F';
+
+  @override
+  String get openNotification => 'Open';
 }

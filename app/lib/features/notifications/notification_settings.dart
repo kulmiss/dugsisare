@@ -1,0 +1,189 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/api/api_client.dart';
+import '../../core/storage/prefs.dart';
+import '../auth/auth_controller.dart';
+import 'push_service.dart';
+
+/// Firebase topics the app joins. The server sends to these.
+abstract final class PushTopics {
+  static const newContent = 'new_content';
+  static const newQuizzes = 'new_quizzes';
+  static const announcements = 'announcements';
+}
+
+class NotificationSettings {
+  const NotificationSettings({
+    this.newContent = true,
+    this.newQuizzes = true,
+    this.dailyReminder = true,
+    this.streak = true,
+    this.reminderTime = '19:00',
+  });
+
+  final bool newContent;
+  final bool newQuizzes;
+  final bool dailyReminder;
+  final bool streak;
+
+  /// "HH:MM", Somalia time.
+  final String reminderTime;
+
+  (int, int) get reminderHourMinute {
+    final p = reminderTime.split(':');
+    return (int.tryParse(p.first) ?? 19, int.tryParse(p.last) ?? 0);
+  }
+
+  NotificationSettings copyWith({
+    bool? newContent,
+    bool? newQuizzes,
+    bool? dailyReminder,
+    bool? streak,
+    String? reminderTime,
+  }) => NotificationSettings(
+    newContent: newContent ?? this.newContent,
+    newQuizzes: newQuizzes ?? this.newQuizzes,
+    dailyReminder: dailyReminder ?? this.dailyReminder,
+    streak: streak ?? this.streak,
+    reminderTime: reminderTime ?? this.reminderTime,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'new_content': newContent,
+    'new_quizzes': newQuizzes,
+    'daily_reminder': dailyReminder,
+    'streak': streak,
+    'reminder_time': reminderTime,
+  };
+
+  factory NotificationSettings.fromJson(Map<String, dynamic> j) =>
+      NotificationSettings(
+        newContent: (j['new_content'] as bool?) ?? true,
+        newQuizzes: (j['new_quizzes'] as bool?) ?? true,
+        dailyReminder: (j['daily_reminder'] as bool?) ?? true,
+        streak: (j['streak'] as bool?) ?? true,
+        reminderTime: (j['reminder_time'] as String?) ?? '19:00',
+      );
+}
+
+String formatReminderTime(String hhmm) {
+  final p = hhmm.split(':');
+  final h = int.tryParse(p.first) ?? 19;
+  final m = int.tryParse(p.length > 1 ? p[1] : '0') ?? 0;
+  final h12 = h % 12 == 0 ? 12 : h % 12;
+  return '$h12:${m.toString().padLeft(2, '0')} ${h < 12 ? 'AM' : 'PM'}';
+}
+
+/// The student's notification choices. Saved on the server (it sends the personal
+/// reminders) and on the phone, which joins or leaves the Firebase topics.
+class NotificationSettingsController extends Notifier<NotificationSettings> {
+  static const _key = 'notification_settings';
+  StreamSubscription<String>? _tokenSub;
+
+  @override
+  NotificationSettings build() {
+    ref.onDispose(() => _tokenSub?.cancel());
+    ref.listen(authControllerProvider, (prev, next) {
+      if (next is SignedIn && prev is! SignedIn) unawaited(register());
+      if (next is SignedOut && prev is SignedIn) unawaited(_leaveTopics());
+    });
+    final raw = ref.read(sharedPreferencesProvider).getString(_key);
+    if (ref.read(authControllerProvider) is SignedIn) {
+      Future.microtask(register);
+    }
+    if (raw == null) return const NotificationSettings();
+    try {
+      return NotificationSettings.fromJson(
+        jsonDecode(raw) as Map<String, dynamic>,
+      );
+    } catch (_) {
+      return const NotificationSettings();
+    }
+  }
+
+  PushService get _push => ref.read(pushServiceProvider);
+
+  /// Asks for permission, sends this phone's push token, loads the saved choices
+  /// and joins the matching topics. Safe to call often.
+  Future<void> register() async {
+    if (!ref.mounted || ref.read(authControllerProvider) is! SignedIn) return;
+    final dio = ref.read(dioProvider);
+    try {
+      final res = await dio.get<Map<String, dynamic>>('/notifications');
+      if (!ref.mounted) return;
+      await _save(NotificationSettings.fromJson(res.data!));
+    } on DioException {
+      // Offline: keep the saved choices.
+    }
+    if (!ref.mounted || !await _push.start()) return;
+    await _push.requestPermission();
+    await _sendToken(await _push.token());
+    _tokenSub ??= _push.onTokenRefresh.listen(_sendToken);
+    await _syncTopics();
+  }
+
+  Future<void> _sendToken(String? token) async {
+    if (token == null || !ref.mounted) return;
+    if (ref.read(authControllerProvider) is! SignedIn) return;
+    try {
+      await ref
+          .read(dioProvider)
+          .put<void>('/push-token', data: {'token': token});
+    } on DioException {
+      // Next start tries again.
+    }
+  }
+
+  Future<void> _syncTopics() async {
+    final s = state;
+    await _push.subscribe(PushTopics.announcements);
+    await (s.newContent ? _push.subscribe : _push.unsubscribe)(
+      PushTopics.newContent,
+    );
+    await (s.newQuizzes ? _push.subscribe : _push.unsubscribe)(
+      PushTopics.newQuizzes,
+    );
+  }
+
+  Future<void> _leaveTopics() async {
+    await _push.unsubscribe(PushTopics.newContent);
+    await _push.unsubscribe(PushTopics.newQuizzes);
+    await ref.read(sharedPreferencesProvider).remove(_key);
+    if (ref.mounted) state = const NotificationSettings();
+  }
+
+  Future<void> _save(NotificationSettings s) async {
+    state = s;
+    await ref
+        .read(sharedPreferencesProvider)
+        .setString(_key, jsonEncode(s.toJson()));
+  }
+
+  /// Changes one setting. Shown at once; put back if the server says no.
+  Future<bool> update(NotificationSettings next) async {
+    final before = state;
+    await _save(next);
+    await _syncTopics();
+    try {
+      final res = await ref
+          .read(dioProvider)
+          .put<Map<String, dynamic>>('/notifications', data: next.toJson());
+      if (ref.mounted) await _save(NotificationSettings.fromJson(res.data!));
+      return true;
+    } on DioException {
+      if (!ref.mounted) return false;
+      await _save(before);
+      await _syncTopics();
+      return false;
+    }
+  }
+}
+
+final notificationSettingsProvider =
+    NotifierProvider<NotificationSettingsController, NotificationSettings>(
+      NotificationSettingsController.new,
+    );

@@ -12,6 +12,7 @@ import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
 import '../../core/widgets/format.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../progress/progress_repository.dart';
 import '../rating/rating_prompt.dart';
 import 'quiz_engine.dart';
 import 'quiz_models.dart';
@@ -109,11 +110,27 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
         .record(widget.quizId, r.correct);
     HapticFeedback.mediumImpact();
     ref.read(ratingPromptProvider).quizFinished();
+    // Saved on the server for progress and streaks. Offline: kept and sent later.
+    unawaited(_saveAttempt(_session!, r));
     setState(() {
       _result = r;
       _newBest = best;
       _prevLast = prev;
     });
+  }
+
+  Future<void> _saveAttempt(QuizSession s, QuizResult r) async {
+    // The student may leave the result screen before this finishes.
+    final container = ProviderScope.containerOf(context, listen: false);
+    try {
+      await container
+          .read(progressRepositoryProvider)
+          .recordAttempt(quizId: widget.quizId, mode: s.mode, result: r);
+    } catch (_) {
+      // Never block the result screen.
+    }
+    container.invalidate(progressProvider);
+    container.invalidate(studyPlanProvider);
   }
 
   Future<bool> _confirmLeave() async {

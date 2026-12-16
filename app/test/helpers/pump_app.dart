@@ -10,6 +10,7 @@ import 'package:dugsisare/core/storage/secure_store.dart';
 import 'package:dugsisare/core/widgets/format.dart';
 import 'package:dugsisare/features/auth/auth_controller.dart';
 import 'package:dugsisare/features/auth/google_auth.dart';
+import 'package:dugsisare/features/notifications/push_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -49,6 +50,7 @@ Future<(FakeApi, ProviderContainer)> pumpApp(
   List overrides = const [],
   String? location,
   FakeApi? api,
+  PushService push = const NoPushService(),
 }) async {
   setPhoneSize(tester);
   SharedPreferences.setMockInitialValues(prefs);
@@ -69,6 +71,7 @@ Future<(FakeApi, ProviderContainer)> pumpApp(
         googleAuthProvider.overrideWithValue(_NoGoogle()),
         deviceModelProvider.overrideWithValue(() async => 'Test Phone'),
         appVersionProvider.overrideWithValue('1.0.0'),
+        pushServiceProvider.overrideWithValue(push),
         ...overrides,
       ],
       child: DugsiApp(themeModeOverride: themeMode),
@@ -107,4 +110,13 @@ class PresetDownloads extends DownloadManager {
   final Map<String, DownloadState> preset;
   @override
   Map<String, DownloadState> build() => preset;
+}
+
+/// Scrolls until [f] is in the middle of the screen, clear of the tab bar.
+Future<void> scrollToCenter(WidgetTester tester, Finder f) async {
+  await tester.scrollUntilVisible(f, 200);
+  await tester.runAsync(
+    () => Scrollable.ensureVisible(tester.element(f), alignment: 0.5),
+  );
+  await tester.pump(const Duration(milliseconds: 100));
 }

@@ -388,5 +388,160 @@
   "deleteAccountTitle": "Delete your account?",
   "deleteAccountBody": "Your account, Premium time and downloads on this phone will be deleted. This cannot be undone.",
   "deleteAccountConfirm": "Delete",
-  "deleteAccountFailed": "Could not delete the account. Check your connection and try again."
+  "deleteAccountFailed": "Could not delete the account. Check your connection and try again.",
+  "navProgress": "Progress",
+  "progressTitle": "Progress",
+  "progressSignIn": "Sign in to keep your quiz scores, weak topics and weekly streak.",
+  "progressEmptyTitle": "No quizzes yet",
+  "progressEmptyBody": "Finish a quiz to see your scores and weak topics here.",
+  "streakWeeks": "{count, plural, =1{1 week streak} other{{count} week streak}}",
+  "@streakWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "streakShort": "{count} wk",
+  "@streakShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "streakDoneThisWeek": "This week is done. See you next week.",
+  "streakKeepGoing": "Finish 1 quiz this week to keep your streak.",
+  "streakStart": "Finish 1 quiz this week to start a streak.",
+  "streakBest": "Best: {count} weeks",
+  "@streakBest": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "streakSemantics": "{count} week streak",
+  "@streakSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "badgesLabel": "STREAK BADGES",
+  "badgeWeeks": "{count} weeks",
+  "@badgeWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "badgeEarned": "{count}-week badge earned",
+  "@badgeEarned": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "badgeLocked": "{count}-week badge, not earned yet",
+  "@badgeLocked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "examCountdownDays": "{count, plural, =0{The national exam starts today} =1{1 day to the national exam} other{{count} days to the national exam}}",
+  "@examCountdownDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "examCountdownDate": "Starts {date}",
+  "@examCountdownDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "scoresLabel": "SCORES",
+  "averageScore": "Average",
+  "quizzesDone": "Quizzes",
+  "lastScores": "Last {count} quizzes",
+  "@lastScores": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "subjectsProgressLabel": "BY SUBJECT",
+  "weakTopics": "Weak: {topics}",
+  "@weakTopics": {
+    "placeholders": {
+      "topics": {
+        "type": "String"
+      }
+    }
+  },
+  "noWeakTopics": "No weak topics",
+  "percentValue": "{value}%",
+  "@percentValue": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "studyPlanTitle": "Study plan",
+  "studyPlanPremiumBody": "A daily goal based on the days left, and the topics to practise first.",
+  "studyPlanToday": "Today: {done} of {goal} questions",
+  "@studyPlanToday": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "studyPlanOpen": "Open plan",
+  "dailyGoalLabel": "DAILY GOAL",
+  "dailyGoalHelp": "Questions to answer each day.",
+  "suggestedTag": "SUGGESTED",
+  "goalSuggestedBody": "Suggested for the days left: {count} a day.",
+  "@goalSuggestedBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "thisWeekLabel": "THIS WEEK",
+  "focusLabel": "PRACTISE FIRST",
+  "focusEmpty": "No weak topics yet. Keep doing quizzes and we will show what to practise.",
+  "nextQuizLabel": "TODAY'S QUIZ",
+  "goalSaveFailed": "Could not save. Check your internet and try again.",
+  "notificationsLabel": "NOTIFICATIONS",
+  "notifyNewContent": "New exams and textbooks",
+  "notifyNewQuizzes": "New quizzes",
+  "notifyDailyReminder": "Daily study reminder",
+  "notifyStreak": "Streak warning",
+  "notifyStreakSub": "Friday evening, if no quiz yet this week",
+  "reminderTime": "Reminder time",
+  "weekdaySat": "S",
+  "weekdaySun": "S",
+  "weekdayMon": "M",
+  "weekdayTue": "T",
+  "weekdayWed": "W",
+  "weekdayThu": "T",
+  "weekdayFri": "F",
+  "openNotification": "Open"
 }

@@ -6,6 +6,8 @@ import '../../features/auth/sign_in_screen.dart';
 import '../../features/premium/payment_history_screen.dart';
 import '../../features/premium/payments.dart';
 import '../../features/premium/premium_screen.dart';
+import '../../features/progress/progress_screen.dart';
+import '../../features/progress/study_plan_screen.dart';
 import '../../features/quiz/quiz_screens.dart';
 import '../../features/reader/reader_screen.dart';
 import '../../features/subject/subject_screen.dart';
@@ -67,6 +69,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
+        path: '/study-plan',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const StudyPlanScreen(),
+      ),
+      GoRoute(
         path: '/subject/:id',
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) =>
@@ -99,6 +106,14 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/library',
                 builder: (_, _) => const LibraryScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/progress',
+                builder: (_, _) => const ProgressScreen(),
               ),
             ],
           ),

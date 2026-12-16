@@ -1194,6 +1194,330 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not delete the account. Check your connection and try again.'**
   String get deleteAccountFailed;
+
+  /// No description provided for @navProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get navProgress;
+
+  /// No description provided for @progressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get progressTitle;
+
+  /// No description provided for @progressSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to keep your quiz scores, weak topics and weekly streak.'**
+  String get progressSignIn;
+
+  /// No description provided for @progressEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No quizzes yet'**
+  String get progressEmptyTitle;
+
+  /// No description provided for @progressEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish a quiz to see your scores and weak topics here.'**
+  String get progressEmptyBody;
+
+  /// No description provided for @streakWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 week streak} other{{count} week streak}}'**
+  String streakWeeks(int count);
+
+  /// No description provided for @streakShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} wk'**
+  String streakShort(int count);
+
+  /// No description provided for @streakDoneThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week is done. See you next week.'**
+  String get streakDoneThisWeek;
+
+  /// No description provided for @streakKeepGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish 1 quiz this week to keep your streak.'**
+  String get streakKeepGoing;
+
+  /// No description provided for @streakStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish 1 quiz this week to start a streak.'**
+  String get streakStart;
+
+  /// No description provided for @streakBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Best: {count} weeks'**
+  String streakBest(int count);
+
+  /// No description provided for @streakSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} week streak'**
+  String streakSemantics(int count);
+
+  /// No description provided for @badgesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'STREAK BADGES'**
+  String get badgesLabel;
+
+  /// No description provided for @badgeWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} weeks'**
+  String badgeWeeks(int count);
+
+  /// No description provided for @badgeEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}-week badge earned'**
+  String badgeEarned(int count);
+
+  /// No description provided for @badgeLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}-week badge, not earned yet'**
+  String badgeLocked(int count);
+
+  /// No description provided for @examCountdownDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{The national exam starts today} =1{1 day to the national exam} other{{count} days to the national exam}}'**
+  String examCountdownDays(int count);
+
+  /// No description provided for @examCountdownDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts {date}'**
+  String examCountdownDate(String date);
+
+  /// No description provided for @scoresLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'SCORES'**
+  String get scoresLabel;
+
+  /// No description provided for @averageScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Average'**
+  String get averageScore;
+
+  /// No description provided for @quizzesDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Quizzes'**
+  String get quizzesDone;
+
+  /// No description provided for @lastScores.
+  ///
+  /// In en, this message translates to:
+  /// **'Last {count} quizzes'**
+  String lastScores(int count);
+
+  /// No description provided for @subjectsProgressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'BY SUBJECT'**
+  String get subjectsProgressLabel;
+
+  /// No description provided for @weakTopics.
+  ///
+  /// In en, this message translates to:
+  /// **'Weak: {topics}'**
+  String weakTopics(String topics);
+
+  /// No description provided for @noWeakTopics.
+  ///
+  /// In en, this message translates to:
+  /// **'No weak topics'**
+  String get noWeakTopics;
+
+  /// No description provided for @percentValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{value}%'**
+  String percentValue(int value);
+
+  /// No description provided for @studyPlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Study plan'**
+  String get studyPlanTitle;
+
+  /// No description provided for @studyPlanPremiumBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A daily goal based on the days left, and the topics to practise first.'**
+  String get studyPlanPremiumBody;
+
+  /// No description provided for @studyPlanToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today: {done} of {goal} questions'**
+  String studyPlanToday(int done, int goal);
+
+  /// No description provided for @studyPlanOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open plan'**
+  String get studyPlanOpen;
+
+  /// No description provided for @dailyGoalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'DAILY GOAL'**
+  String get dailyGoalLabel;
+
+  /// No description provided for @dailyGoalHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions to answer each day.'**
+  String get dailyGoalHelp;
+
+  /// No description provided for @suggestedTag.
+  ///
+  /// In en, this message translates to:
+  /// **'SUGGESTED'**
+  String get suggestedTag;
+
+  /// No description provided for @goalSuggestedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested for the days left: {count} a day.'**
+  String goalSuggestedBody(int count);
+
+  /// No description provided for @thisWeekLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'THIS WEEK'**
+  String get thisWeekLabel;
+
+  /// No description provided for @focusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'PRACTISE FIRST'**
+  String get focusLabel;
+
+  /// No description provided for @focusEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No weak topics yet. Keep doing quizzes and we will show what to practise.'**
+  String get focusEmpty;
+
+  /// No description provided for @nextQuizLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'TODAY\'S QUIZ'**
+  String get nextQuizLabel;
+
+  /// No description provided for @goalSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Check your internet and try again.'**
+  String get goalSaveFailed;
+
+  /// No description provided for @notificationsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'NOTIFICATIONS'**
+  String get notificationsLabel;
+
+  /// No description provided for @notifyNewContent.
+  ///
+  /// In en, this message translates to:
+  /// **'New exams and textbooks'**
+  String get notifyNewContent;
+
+  /// No description provided for @notifyNewQuizzes.
+  ///
+  /// In en, this message translates to:
+  /// **'New quizzes'**
+  String get notifyNewQuizzes;
+
+  /// No description provided for @notifyDailyReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily study reminder'**
+  String get notifyDailyReminder;
+
+  /// No description provided for @notifyStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Streak warning'**
+  String get notifyStreak;
+
+  /// No description provided for @notifyStreakSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Friday evening, if no quiz yet this week'**
+  String get notifyStreakSub;
+
+  /// No description provided for @reminderTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder time'**
+  String get reminderTime;
+
+  /// No description provided for @weekdaySat.
+  ///
+  /// In en, this message translates to:
+  /// **'S'**
+  String get weekdaySat;
+
+  /// No description provided for @weekdaySun.
+  ///
+  /// In en, this message translates to:
+  /// **'S'**
+  String get weekdaySun;
+
+  /// No description provided for @weekdayMon.
+  ///
+  /// In en, this message translates to:
+  /// **'M'**
+  String get weekdayMon;
+
+  /// No description provided for @weekdayTue.
+  ///
+  /// In en, this message translates to:
+  /// **'T'**
+  String get weekdayTue;
+
+  /// No description provided for @weekdayWed.
+  ///
+  /// In en, this message translates to:
+  /// **'W'**
+  String get weekdayWed;
+
+  /// No description provided for @weekdayThu.
+  ///
+  /// In en, this message translates to:
+  /// **'T'**
+  String get weekdayThu;
+
+  /// No description provided for @weekdayFri.
+  ///
+  /// In en, this message translates to:
+  /// **'F'**
+  String get weekdayFri;
+
+  /// No description provided for @openNotification.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get openNotification;
 }
 
 class _AppLocalizationsDelegate

@@ -5,6 +5,7 @@ import 'core/router/router.dart';
 import 'core/settings/theme_mode.dart';
 import 'core/theme/app_theme.dart';
 import 'features/gate/update_required_screen.dart';
+import 'features/notifications/push_bridge.dart';
 import 'l10n/gen/app_localizations.dart';
 
 class DugsiApp extends ConsumerWidget {
@@ -24,7 +25,8 @@ class DugsiApp extends ConsumerWidget {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       routerConfig: ref.watch(routerProvider),
-      builder: (context, child) => AppGate(child: child!),
+      scaffoldMessengerKey: rootMessengerKey,
+      builder: (context, child) => PushBridge(child: AppGate(child: child!)),
     );
   }
 }

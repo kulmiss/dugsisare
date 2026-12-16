@@ -14,6 +14,8 @@ import '../../core/widgets/subject_icon.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../premium/premium_reminder.dart';
 import '../auth/auth_controller.dart';
+import '../progress/progress_repository.dart';
+import '../progress/progress_widgets.dart';
 import '../reader/last_read.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -36,6 +38,7 @@ class HomeScreen extends ConsumerWidget {
     final config = ref.watch(configProvider).value;
     final last = ref.watch(lastReadProvider);
     final downloads = ref.watch(downloadManagerProvider);
+    final streak = ref.watch(streakProvider);
     final lastItem =
         last != null && downloads[last.key]?.status == DownloadStatus.done
         ? downloads[last.key]!.item
@@ -70,6 +73,13 @@ class HomeScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  if (streak != null && streak.current > 0) ...[
+                    StreakChip(
+                      weeks: streak.current,
+                      onTap: () => context.go('/progress'),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                   if (auth is SignedIn)
                     GestureDetector(
                       onTap: () => context.go('/profile'),
@@ -122,6 +132,10 @@ class HomeScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
+              ],
+              if (config?.exam case final e? when e.isSet) ...[
+                const SizedBox(height: 18),
+                ExamCountdownCard(exam: e, compact: true),
               ],
               const PremiumReminder(),
               if (lastItem != null) ...[

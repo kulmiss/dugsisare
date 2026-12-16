@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/gen/app_localizations.dart';
 
-/// Bottom navigation with Home, Library, Downloads and Profile.
+/// Bottom navigation with Home, Library, Progress, Downloads and Profile.
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
@@ -35,6 +35,11 @@ class AppShell extends StatelessWidget {
               icon: const Icon(Icons.grid_view_outlined),
               selectedIcon: const Icon(Icons.grid_view),
               label: l.navLibrary,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.insights_outlined),
+              selectedIcon: const Icon(Icons.insights),
+              label: l.navProgress,
             ),
             NavigationDestination(
               icon: const Icon(Icons.download_outlined),

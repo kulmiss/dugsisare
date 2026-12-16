@@ -26,6 +26,7 @@ Past national exam papers, textbooks and short quizzes. Works offline. No ads.
 - [Google sign-in setup](docs/google-sign-in.md)
 - [Release signing (keystore)](docs/release-signing.md)
 - [WaafiPay setup](docs/waafipay.md)
+- [Push notifications (Firebase)](docs/push-notifications.md)
 - [Launch checklist (Google Play)](docs/play-launch.md)
 
 ## Run the tests

@@ -137,3 +137,198 @@ Map<String, Object?> payment({
   'paid_at': status == 'approved' ? '2026-12-14T09:00:00Z' : null,
   'created_at': '2026-12-14T09:00:00Z',
 };
+
+/// Config with the national exam date set by the admin.
+const configWithExamJson = {
+  ...configJson,
+  'exam': {'date': '2027-05-20', 'days_left': 157},
+};
+
+/// GET /progress for a student with a 3-week streak and a weak topic.
+const progressJson = {
+  'quizzes_done': 6,
+  'average_percent': 64,
+  'streak': {
+    'current': 3,
+    'best': 5,
+    'active_this_week': true,
+    'recent_weeks': [
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+    ],
+    'badges': [
+      {'weeks': 4, 'earned': true},
+      {'weeks': 8, 'earned': false},
+      {'weeks': 12, 'earned': false},
+    ],
+  },
+  'history': [
+    {
+      'id': 1,
+      'quiz_id': 1,
+      'subject_id': 1,
+      'quiz_title': 'Algebra basics',
+      'correct': 4,
+      'total': 10,
+      'percent': 40,
+      'completed_at': '2026-12-01T10:00:00Z',
+    },
+    {
+      'id': 2,
+      'quiz_id': 1,
+      'subject_id': 1,
+      'quiz_title': 'Algebra basics',
+      'correct': 5,
+      'total': 10,
+      'percent': 50,
+      'completed_at': '2026-12-03T10:00:00Z',
+    },
+    {
+      'id': 3,
+      'quiz_id': 2,
+      'subject_id': 4,
+      'quiz_title': 'Cells',
+      'correct': 7,
+      'total': 10,
+      'percent': 70,
+      'completed_at': '2026-12-06T10:00:00Z',
+    },
+    {
+      'id': 4,
+      'quiz_id': 1,
+      'subject_id': 1,
+      'quiz_title': 'Algebra basics',
+      'correct': 6,
+      'total': 10,
+      'percent': 60,
+      'completed_at': '2026-12-09T10:00:00Z',
+    },
+    {
+      'id': 5,
+      'quiz_id': 2,
+      'subject_id': 4,
+      'quiz_title': 'Cells',
+      'correct': 9,
+      'total': 10,
+      'percent': 90,
+      'completed_at': '2026-12-12T10:00:00Z',
+    },
+    {
+      'id': 6,
+      'quiz_id': 1,
+      'subject_id': 1,
+      'quiz_title': 'Algebra basics',
+      'correct': 7,
+      'total': 10,
+      'percent': 70,
+      'completed_at': '2026-12-14T06:00:00Z',
+    },
+  ],
+  'subjects': [
+    {
+      'id': 1,
+      'name': 'Mathematics',
+      'quizzes_done': 4,
+      'average_percent': 55,
+      'weak_count': 1,
+      'topics': [
+        {
+          'topic': 'Quadratic equations',
+          'answered': 12,
+          'percent': 33,
+          'weak': true,
+        },
+        {'topic': 'Algebra', 'answered': 28, 'percent': 64, 'weak': false},
+      ],
+    },
+    {
+      'id': 4,
+      'name': 'Biology',
+      'quizzes_done': 2,
+      'average_percent': 80,
+      'weak_count': 0,
+      'topics': [
+        {'topic': 'Cells', 'answered': 20, 'percent': 80, 'weak': false},
+      ],
+    },
+  ],
+  'exam': {'date': '2027-05-20', 'days_left': 157},
+};
+
+/// GET /study-plan for a Premium student.
+Map<String, Object?> planJson({int goal = 30, bool custom = false}) => {
+  'exam': {'date': '2027-05-20', 'days_left': 157},
+  'goal': goal,
+  'goal_is_custom': custom,
+  'suggested_goal': 10,
+  'goal_options': [10, 20, 30, 40, 50],
+  'answered_today': 10,
+  'week': [
+    {'date': '2026-12-12', 'answered': 30, 'goal_met': true},
+    {'date': '2026-12-13', 'answered': 12, 'goal_met': false},
+    {'date': '2026-12-14', 'answered': 10, 'goal_met': false},
+    {'date': '2026-12-15', 'answered': 0, 'goal_met': false},
+    {'date': '2026-12-16', 'answered': 0, 'goal_met': false},
+    {'date': '2026-12-17', 'answered': 0, 'goal_met': false},
+    {'date': '2026-12-18', 'answered': 0, 'goal_met': false},
+  ],
+  'focus': [
+    {
+      'topic': 'Quadratic equations',
+      'subject_name': 'Mathematics',
+      'subject_id': 1,
+      'percent': 33,
+      'answered': 12,
+      'weak': true,
+    },
+  ],
+  'next_quiz': {
+    'id': 1,
+    'title': 'Algebra basics',
+    'subject_id': 1,
+    'subject_name': 'Mathematics',
+  },
+};
+
+const notificationsJson = {
+  'new_content': true,
+  'new_quizzes': true,
+  'daily_reminder': true,
+  'streak': true,
+  'reminder_time': '19:00',
+};
+
+/// GET /quizzes/1: two questions, the second option is right.
+const quizJson = {
+  'id': 1,
+  'subject_id': 1,
+  'title': 'Algebra basics',
+  'is_premium': false,
+  'time_limit_minutes': null,
+  'questions': [
+    {
+      'id': 101,
+      'prompt': '2 + 2?',
+      'options': ['3', '4'],
+      'correct_index': 1,
+      'explanation': null,
+    },
+    {
+      'id': 102,
+      'prompt': '3 x 3?',
+      'options': ['6', '9'],
+      'correct_index': 1,
+      'explanation': null,
+    },
+  ],
+};
