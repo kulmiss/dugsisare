@@ -67,4 +67,23 @@ void main() {
     api.on('GET', '/catalog', (_) => (500, {'code': 'oops'}));
     expect((await repo.catalog()).subjects, isNotEmpty);
   });
+
+  test(
+    'a damaged saved quiz offline gives a clean error, not a crash',
+    () async {
+      SharedPreferences.setMockInitialValues({'cache:/quizzes/5': '{broken'});
+      final sp = await SharedPreferences.getInstance();
+      final c = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(sp),
+          dioProvider.overrideWithValue(FakeApi().dio()),
+        ],
+      );
+      addTearDown(c.dispose);
+      await expectLater(
+        c.read(contentRepositoryProvider).quiz(5),
+        throwsA(isA<ApiException>()),
+      );
+    },
+  );
 }

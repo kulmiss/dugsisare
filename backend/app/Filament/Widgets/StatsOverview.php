@@ -21,7 +21,7 @@ class StatsOverview extends StatsOverviewWidget
     protected function getStats(): array
     {
         $stats = app(Stats::class);
-        $s = $stats->summary();
+        $s = $stats->cachedSummary();
         $activePct = $s['students'] > 0 ? round($s['active_7d'] * 100 / $s['students']) : 0;
 
         return [

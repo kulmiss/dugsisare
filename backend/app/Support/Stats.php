@@ -10,10 +10,17 @@ use App\Models\Textbook;
 use App\Models\User;
 use App\Services\Progress\ProgressService;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 
 /** Numbers for the admin dashboard. Weeks start on Saturday and months follow Mogadishu time. */
 class Stats
 {
+    /** The dashboard asks for this from two widgets each minute: keep it for 30 seconds. */
+    public function cachedSummary(): array
+    {
+        return Cache::remember('admin:stats-summary', 30, fn () => $this->summary());
+    }
+
     public function summary(): array
     {
         $now = CarbonImmutable::now(ProgressService::tz());

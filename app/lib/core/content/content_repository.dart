@@ -26,13 +26,11 @@ class ContentRepository {
       await _prefs.setString(key, jsonEncode(data));
       return data;
     } on DioException catch (e) {
-      final saved = _prefs.getString(key);
+      final copy = saved(path);
       // A 4xx about this user (sign-in, premium) must reach the UI; network and server errors use the copy.
       final status = e.response?.statusCode;
       final userError = status != null && status >= 400 && status < 500;
-      if (saved != null && !userError) {
-        return jsonDecode(saved) as Map<String, dynamic>;
-      }
+      if (copy != null && !userError) return copy.data;
       throw toApiException(e);
     }
   }
@@ -56,7 +54,10 @@ class ContentRepository {
       final res = await _dio.get<Map<String, dynamic>>(path);
       final data = res.data!;
       final raw = jsonEncode(data);
-      await _prefs.setString('cache:$path', raw);
+      // Same answer as last time: no need to write it again.
+      if (_prefs.getString('cache:$path') != raw) {
+        await _prefs.setString('cache:$path', raw);
+      }
       return (data: data, raw: raw);
     } on DioException catch (e) {
       throw toApiException(e);
@@ -213,13 +214,21 @@ class SubjectController extends CachedController<SubjectDetail> {
 }
 
 class ConfigController extends CachedController<AppConfig> {
+  DateTime? _lastEvent;
+
   @override
   FutureOr<AppConfig> build() {
     // The server said something is switched off: fetch the switches now.
-    final sub = ref
-        .watch(featureOffEventsProvider)
-        .stream
-        .listen((_) => revalidate());
+    // Many refusals in a row (a queue of downloads) ask once, not once each.
+    final sub = ref.watch(featureOffEventsProvider).stream.listen((_) {
+      final now = DateTime.now();
+      final last = _lastEvent;
+      if (last != null && now.difference(last) < const Duration(seconds: 5)) {
+        return;
+      }
+      _lastEvent = now;
+      revalidate();
+    });
     ref.onDispose(sub.cancel);
     return super.build();
   }

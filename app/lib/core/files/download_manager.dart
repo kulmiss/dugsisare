@@ -9,6 +9,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/api_client.dart';
+import '../content/content_repository.dart';
 import '../content/models.dart';
 import '../storage/prefs.dart';
 import '../storage/secure_store.dart';
@@ -120,6 +121,12 @@ class DownloadManager extends Notifier<Map<String, DownloadState>> {
     if (state[key]?.status != DownloadStatus.queued) {
       return; // cancelled while waiting
     }
+    final f = ref.read(featuresProvider);
+    if (!f.downloads || !f.showsKind(item.kind)) {
+      // Switched off by the admin while waiting in the queue: do not ask the server.
+      _set(key, const DownloadState(DownloadStatus.none));
+      return;
+    }
     await _dir.create(recursive: true);
     final part = _part(key);
     var have = await part.exists() ? await part.length() : 0;
@@ -159,6 +166,10 @@ class DownloadManager extends Notifier<Map<String, DownloadState>> {
         } catch (_) {}
         if (status == 416) {
           await part.delete(); // our partial file is bad: start over next time
+        }
+        if (code == 'feature_off') {
+          // This request skips the usual error path, so tell the switches directly.
+          ref.read(featureOffEventsProvider).add(null);
         }
         throw ApiException(code, status);
       }
@@ -219,11 +230,14 @@ class DownloadManager extends Notifier<Map<String, DownloadState>> {
       );
     } catch (e) {
       final err = toApiException(e);
+      // Refused, not a network drop: do not keep a partial file.
+      // A pause by the admin is not a refusal of this file, so keep it then.
       if (err.status != null &&
           err.status! >= 400 &&
           err.status! < 500 &&
+          err.code != 'feature_off' &&
           await part.exists()) {
-        await part.delete(); // refused, not a network drop: do not keep a partial file
+        await part.delete();
       }
       if (CancelToken.isCancel(
         e is DioException ? e : DioException(requestOptions: RequestOptions()),

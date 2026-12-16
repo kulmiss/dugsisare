@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:dugsisare/core/api/api_client.dart';
+import 'package:dugsisare/core/content/content_repository.dart';
 import 'package:dugsisare/core/content/models.dart';
 import 'package:dugsisare/core/files/download_manager.dart';
 import 'package:dugsisare/core/storage/prefs.dart';
@@ -224,6 +226,44 @@ void main() {
         await c2.read(downloadManagerProvider.notifier).openBytes('exam:11'),
         pdf,
       );
+    },
+  );
+
+  test('downloads switched off: nothing is asked from the server', () async {
+    final (c, api, _) = await setup(
+      prefs: {'cache:/config': '{"features":{"downloads":false}}'},
+    );
+    api.on('GET', '/files/exam/11', (_) => (200, pdf));
+    await c.read(configProvider.future);
+    await c.read(downloadManagerProvider.notifier).download(item());
+    expect(api.requests.where((r) => r.path.startsWith('/files/')), isEmpty);
+    expect(
+      c.read(downloadManagerProvider)['exam:11']!.status,
+      DownloadStatus.none,
+    );
+  });
+
+  test(
+    'a "turned off" answer is shown and the switches are checked again',
+    () async {
+      final (c, api, _) = await setup();
+      api.on(
+        'GET',
+        '/files/exam/11',
+        (_) => (403, utf8.encode('{"code":"feature_off"}')),
+      );
+      var events = 0;
+      final sub = c
+          .read(featureOffEventsProvider)
+          .stream
+          .listen((_) => events++);
+      addTearDown(sub.cancel);
+      await c.read(downloadManagerProvider.notifier).download(item());
+      await Future<void>.delayed(Duration.zero);
+      final s = c.read(downloadManagerProvider)['exam:11']!;
+      expect(s.status, DownloadStatus.failed);
+      expect(s.error, 'feature_off');
+      expect(events, 1);
     },
   );
 }

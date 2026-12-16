@@ -8,6 +8,7 @@ use App\Models\Quiz;
 use App\Models\Subject;
 use App\Models\Textbook;
 use App\Services\Push\FcmClient;
+use App\Support\Features;
 use App\Support\Settings;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -49,6 +50,24 @@ class PushCommandsTest extends PushTestCase
         $this->travelTo($this->at('2026-12-17 19:05'));
         $this->artisan('dugsi:study-reminders');
         $this->assertCount(2, $this->sentMessages());
+    }
+
+    public function test_reminder_text_never_mentions_a_switched_off_feature(): void
+    {
+        $this->fakeFirebase();
+        $this->travelTo($this->at('2026-12-16 20:00'));
+        $bodies = [];
+        foreach ([[], ['streaks'], ['quizzes']] as $i => $off) {
+            app(Features::class)->set(['streaks' => true, 'quizzes' => true]);
+            app(Features::class)->set(array_fill_keys($off, false));
+            $this->studentWithPhone(['email' => "s$i@example.com"]);
+            $this->artisan('dugsi:study-reminders');
+            $bodies[] = collect($this->sentMessages())->last()['notification']['body'];
+        }
+        $this->assertStringContainsString('streak', $bodies[0]);
+        $this->assertStringNotContainsString('streak', $bodies[1]);
+        $this->assertStringContainsString('quiz', $bodies[1]);
+        $this->assertStringNotContainsString('quiz', $bodies[2]);
     }
 
     public function test_no_reminder_when_turned_off_or_already_studied_today(): void

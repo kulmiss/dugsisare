@@ -19,7 +19,7 @@ class ContentOverview extends StatsOverviewWidget
 
     protected function getStats(): array
     {
-        $s = app(Stats::class)->summary();
+        $s = app(Stats::class)->cachedSummary();
 
         return [
             Stat::make('Exam papers', number_format($s['exams'])),
