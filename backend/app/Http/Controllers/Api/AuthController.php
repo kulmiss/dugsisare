@@ -15,9 +15,6 @@ use Illuminate\Support\Facades\DB;
 
 class AuthController extends Controller
 {
-    /** Phones one account can be signed in on at the same time. */
-    public const MAX_PHONES = 5;
-
     /** Google sign-in: verify the ID token, then give this phone its own API token. */
     public function google(Request $request, GoogleIdTokenVerifier $verifier): JsonResponse
     {
@@ -67,17 +64,6 @@ class AuthController extends Controller
                 'token_id' => $token->accessToken->id,
                 'last_seen_at' => now(),
             ])->save();
-
-            // At most MAX_PHONES signed in at once: the phone unused the longest is signed out.
-            $user->devices()->where('id', '!=', $device->id)
-                ->orderByDesc('last_seen_at')->orderByDesc('id')
-                ->get()->slice(self::MAX_PHONES - 1)
-                ->each(function (Device $old) use ($user) {
-                    if ($old->token_id) {
-                        $user->tokens()->whereKey($old->token_id)->delete();
-                    }
-                    $old->delete();
-                });
 
             return response()->json([
                 'token' => $token->plainTextToken,
