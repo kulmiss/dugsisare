@@ -22,6 +22,7 @@ Past national exam papers, textbooks and short quizzes. Works offline. No ads.
 
 ## Guides
 
+- [Run the backend and admin panel with Docker](docs/local-docker.md)
 - [Deploy the backend to cPanel](docs/deploy-cpanel.md)
 - [Google sign-in setup](docs/google-sign-in.md)
 - [Release signing (keystore)](docs/release-signing.md)
