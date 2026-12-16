@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\User;
 use App\Services\Progress\ProgressService;
 use App\Services\Push\Push;
+use App\Support\Features;
 use Illuminate\Console\Command;
 
 /** Daily study reminder at the time each student picked (Somalia time). Runs every minute. */
@@ -14,9 +15,9 @@ class SendStudyReminders extends Command
 
     protected $description = 'Send the daily study reminder to students whose time has come.';
 
-    public function handle(Push $push, ProgressService $progress): int
+    public function handle(Push $push, ProgressService $progress, Features $features): int
     {
-        if (! $push->enabled()) {
+        if (! $push->enabled() || ! $features->on('notify_daily_reminder')) {
             return self::SUCCESS;
         }
         $now = $progress->now();

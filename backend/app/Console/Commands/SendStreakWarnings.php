@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\User;
 use App\Services\Progress\ProgressService;
 use App\Services\Push\Push;
+use App\Support\Features;
 use Illuminate\Console\Command;
 
 /**
@@ -17,9 +18,9 @@ class SendStreakWarnings extends Command
 
     protected $description = 'Warn students whose weekly streak ends tonight.';
 
-    public function handle(Push $push, ProgressService $progress): int
+    public function handle(Push $push, ProgressService $progress, Features $features): int
     {
-        if (! $push->enabled()) {
+        if (! $push->enabled() || ! $features->on('notify_streak') || ! $features->on('streaks')) {
             return self::SUCCESS;
         }
         $now = $progress->now();

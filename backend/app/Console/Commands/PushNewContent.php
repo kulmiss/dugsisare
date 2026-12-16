@@ -6,6 +6,7 @@ use App\Models\Exam;
 use App\Models\Quiz;
 use App\Models\Textbook;
 use App\Services\Push\Push;
+use App\Support\Features;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
@@ -20,7 +21,7 @@ class PushNewContent extends Command
 
     protected $description = 'Tell students about new exams, textbooks and quizzes.';
 
-    public function handle(Settings $settings, Push $push): int
+    public function handle(Settings $settings, Push $push, Features $features): int
     {
         $now = now();
         $since = $settings->get('push_content_since');
@@ -33,9 +34,10 @@ class PushNewContent extends Command
         }
 
         $since = CarbonImmutable::parse($since);
-        $exams = Exam::with('subject:id,name')->where('created_at', '>', $since)->where('created_at', '<=', $now)->get();
-        $books = Textbook::with('subject:id,name')->where('created_at', '>', $since)->where('created_at', '<=', $now)->get();
-        $quizzes = Quiz::visible()->with('subject:id,name')->where('approved_at', '>', $since)->where('approved_at', '<=', $now)->get();
+        $on = $features->all();
+        $exams = ! ($on['notify_new_content'] && $on['exams']) ? collect() : Exam::with('subject:id,name')->where('created_at', '>', $since)->where('created_at', '<=', $now)->get();
+        $books = ! ($on['notify_new_content'] && $on['textbooks']) ? collect() : Textbook::with('subject:id,name')->where('created_at', '>', $since)->where('created_at', '<=', $now)->get();
+        $quizzes = ! ($on['notify_new_quizzes'] && $on['quizzes']) ? collect() : Quiz::visible()->with('subject:id,name')->where('approved_at', '>', $since)->where('approved_at', '<=', $now)->get();
 
         $files = $exams->count() + $books->count();
         if ($files === 1) {

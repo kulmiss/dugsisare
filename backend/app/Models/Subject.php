@@ -41,9 +41,27 @@ class Subject extends Model
         return $this->hasMany(Quiz::class);
     }
 
-    /** Subjects with no files are hidden from students. */
-    public function scopeWithContent(Builder $q): Builder
+    /**
+     * Subjects with no files are hidden from students.
+     * $on: feature switches (exams, textbooks, quizzes); a switched-off kind does not count.
+     */
+    public function scopeWithContent(Builder $q, array $on = []): Builder
     {
-        return $q->where(fn ($w) => $w->whereHas('exams')->orWhereHas('textbooks')->orWhereHas('quizzes', fn ($z) => $z->visible()));
+        $exams = $on['exams'] ?? true;
+        $books = $on['textbooks'] ?? true;
+        $quizzes = $on['quizzes'] ?? true;
+
+        return $q->where(function ($w) use ($exams, $books, $quizzes) {
+            $w->whereRaw('1 = 0');
+            if ($exams) {
+                $w->orWhereHas('exams');
+            }
+            if ($books) {
+                $w->orWhereHas('textbooks');
+            }
+            if ($quizzes) {
+                $w->orWhereHas('quizzes', fn ($z) => $z->visible());
+            }
+        });
     }
 }

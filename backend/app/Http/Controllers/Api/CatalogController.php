@@ -9,48 +9,52 @@ use App\Models\Quiz;
 use App\Models\Subject;
 use App\Models\Textbook;
 use App\Services\Progress\ProgressService;
+use App\Support\Features;
 use App\Support\Settings;
 use Illuminate\Http\JsonResponse;
 
 /** Public lists. The app caches them so it works offline. */
 class CatalogController extends Controller
 {
-    public function config(Settings $s, ProgressService $progress): JsonResponse
+    public function config(Settings $s, ProgressService $progress, Features $features): JsonResponse
     {
         return response()->json([
             'maintenance' => $s->maintenance(),
             'announcement' => $s->announcement(),
             'min_app_version' => $s->minAppVersion(),
             'prices' => ['monthly' => $s->priceMonthly(), 'yearly' => $s->priceYearly(), 'currency' => 'USD'],
-            'exam' => $progress->exam(),
+            'exam' => $features->on('exam_countdown') ? $progress->exam() : ['date' => null, 'days_left' => null],
+            'features' => $features->all(),
             'support' => ['whatsapp' => $s->get('support_whatsapp'), 'email' => $s->get('support_email')],
         ]);
     }
 
-    public function catalog(): JsonResponse
+    public function catalog(Features $features): JsonResponse
     {
+        $on = $features->all();
         $grades = Grade::where('is_active', true)->orderBy('sort_order')->get()->map(fn (Grade $g) => [
             'id' => $g->id,
             'name' => $g->name,
-            'subjects' => Subject::where('grade_id', $g->id)->withContent()
+            'subjects' => Subject::where('grade_id', $g->id)->withContent($on)
                 ->withCount(['exams', 'textbooks', 'quizzes' => fn ($q) => $q->visible()])
                 ->orderBy('sort_order')->orderBy('name')->get()
                 ->map(fn (Subject $s) => [
                     'id' => $s->id,
                     'name' => $s->name,
                     'icon' => $s->icon,
-                    'exam_count' => $s->exams_count,
-                    'book_count' => $s->textbooks_count,
-                    'quiz_count' => $s->quizzes_count,
+                    'exam_count' => $on['exams'] ? $s->exams_count : 0,
+                    'book_count' => $on['textbooks'] ? $s->textbooks_count : 0,
+                    'quiz_count' => $on['quizzes'] ? $s->quizzes_count : 0,
                 ])->values(),
         ]);
 
         return response()->json(['grades' => $grades]);
     }
 
-    public function subject(Subject $subject): JsonResponse
+    public function subject(Subject $subject, Features $features): JsonResponse
     {
-        $exams = $subject->exams()->orderByDesc('year')->orderBy('paper')->get()->map(fn (Exam $e) => [
+        $on = $features->all();
+        $exams = ! $on['exams'] ? collect() : $subject->exams()->orderByDesc('year')->orderBy('paper')->get()->map(fn (Exam $e) => [
             'id' => $e->id,
             'title' => "{$subject->name} {$e->year} Paper {$e->paper}",
             'year' => $e->year,
@@ -61,7 +65,7 @@ class CatalogController extends Controller
             'sha256' => $e->file_sha256,
             'updated_at' => $e->updated_at?->toIso8601String(),
         ]);
-        $books = $subject->textbooks()->orderBy('sort_order')->orderBy('title')->get()->map(fn (Textbook $b) => [
+        $books = ! $on['textbooks'] ? collect() : $subject->textbooks()->orderBy('sort_order')->orderBy('title')->get()->map(fn (Textbook $b) => [
             'id' => $b->id,
             'title' => $b->title,
             'is_premium' => $b->is_premium,
@@ -70,7 +74,7 @@ class CatalogController extends Controller
             'sha256' => $b->file_sha256,
             'updated_at' => $b->updated_at?->toIso8601String(),
         ]);
-        $quizzes = $subject->quizzes()->visible()->withCount('questions')->orderBy('title')->get()->map(fn (Quiz $q) => [
+        $quizzes = ! $on['quizzes'] ? collect() : $subject->quizzes()->visible()->withCount('questions')->orderBy('title')->get()->map(fn (Quiz $q) => [
             'id' => $q->id,
             'title' => $q->title,
             'is_premium' => $q->is_premium,

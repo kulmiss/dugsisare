@@ -6,6 +6,7 @@ use App\Exceptions\ApiError;
 use App\Http\Controllers\Controller;
 use App\Models\Exam;
 use App\Models\Textbook;
+use App\Support\Features;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,6 +22,9 @@ class FileController extends Controller
 
     public function show(Request $request, string $type, int $id): Response
     {
+        if (in_array($type, ['exam', 'textbook'], true) && ! app(Features::class)->on($type.'s')) {
+            throw new ApiError('feature_off', 'This is turned off for now.', 403);
+        }
         $model = match ($type) {
             'exam' => Exam::findOrFail($id),
             'textbook' => Textbook::findOrFail($id),
