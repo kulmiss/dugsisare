@@ -1,0 +1,197 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/content/content_repository.dart';
+import '../../core/content/models.dart';
+import '../../core/files/download_manager.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/ds_rows.dart';
+import '../../core/widgets/format.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../premium/premium_access.dart';
+import 'open_item.dart';
+
+/// One exam paper or textbook with its download state on the right.
+class ItemRow extends ConsumerWidget {
+  const ItemRow({super.key, required this.item, this.trailing});
+  final ContentItem item;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final c = context.ds;
+    final t = Theme.of(context).textTheme;
+    final s = ref.watch(downloadManagerProvider)[item.key];
+    final locked = item.isPremium && !ref.watch(premiumActiveProvider);
+    final status = s?.status ?? DownloadStatus.none;
+
+    final meta = <Widget>[];
+    if (status == DownloadStatus.downloading) {
+      meta.add(
+        Text(
+          l.downloadingPercent((s!.progress * 100).round()),
+          style: t.bodySmall!.copyWith(color: c.accent),
+        ),
+      );
+    } else if (status == DownloadStatus.queued) {
+      meta.add(Text(l.waiting, style: t.bodySmall));
+    } else if (status == DownloadStatus.failed &&
+        s?.error != 'premium_required') {
+      meta.add(
+        Text(l.downloadFailed, style: t.bodySmall!.copyWith(color: c.danger)),
+      );
+    } else {
+      meta.add(
+        item.isPremium
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.lock_outline, size: 11, color: c.muted),
+                  const SizedBox(width: 3),
+                  Text(l.premium, style: t.bodySmall),
+                ],
+              )
+            : Text(
+                l.free,
+                style: t.bodySmall!.copyWith(
+                  color: c.accent,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+      );
+      if (item.isNew) meta.addAll([const SizedBox(width: 8), Tag(l.newTag)]);
+    }
+
+    return InkWell(
+      onTap: () => openOrDownload(context, ref, item),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            item.kind == ContentKind.exam
+                ? LeadBox(top: l.examYearLabel, bottom: '${item.year ?? ''}')
+                : const LeadBox(
+                    icon: Icons.menu_book_outlined,
+                    accentBar: true,
+                  ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.title,
+                    style: t.bodyMedium!.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 3),
+                  Row(children: meta),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            trailing ??
+                _StatusIcon(
+                  item: item,
+                  status: status,
+                  progress: s?.progress ?? 0,
+                  locked: locked,
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusIcon extends StatelessWidget {
+  const _StatusIcon({
+    required this.item,
+    required this.status,
+    required this.progress,
+    required this.locked,
+  });
+  final ContentItem item;
+  final DownloadStatus status;
+  final double progress;
+  final bool locked;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ds;
+    return SizedBox(
+      width: 28,
+      height: 28,
+      child: switch (status) {
+        DownloadStatus.done => Icon(
+          Icons.check,
+          key: Key('status-done-${item.key}'),
+          size: 18,
+          color: c.accent,
+        ),
+        DownloadStatus.downloading || DownloadStatus.queued => Padding(
+          padding: const EdgeInsets.all(4),
+          child: CircularProgressIndicator(
+            key: Key('status-progress-${item.key}'),
+            value: status == DownloadStatus.queued ? null : progress,
+            strokeWidth: 1.6,
+            color: c.accent,
+            backgroundColor: c.hairline,
+          ),
+        ),
+        _ when locked => Icon(Icons.lock_outline, size: 16, color: c.muted),
+        DownloadStatus.failed => Icon(Icons.refresh, size: 18, color: c.danger),
+        _ => Icon(Icons.download_outlined, size: 18, color: c.muted),
+      },
+    );
+  }
+}
+
+/// "Download all · 34.9 MB" for the files this student can open and has not saved yet.
+class DownloadAllButton extends ConsumerWidget {
+  const DownloadAllButton({super.key, required this.items});
+  final List<ContentItem> items;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final c = context.ds;
+    final states = ref.watch(downloadManagerProvider);
+    final premium = ref.watch(premiumActiveProvider);
+    final todo = items
+        .where(
+          (i) =>
+              (premium || !i.isPremium) &&
+              states[i.key]?.status != DownloadStatus.done,
+        )
+        .toList();
+    if (items.isEmpty || !ref.watch(featuresProvider).downloads) {
+      return const SizedBox.shrink();
+    }
+    final size = todo.fold<int>(0, (a, i) => a + i.size);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        style: TextButton.styleFrom(
+          padding: EdgeInsets.zero,
+          foregroundColor: todo.isEmpty ? c.muted : c.accent,
+        ),
+        onPressed: todo.isEmpty
+            ? null
+            : () {
+                if (!canStartQuiz(context, ref, isPremium: false)) {
+                  return; // same sign-in rule
+                }
+                ref.read(downloadManagerProvider.notifier).downloadAll(todo);
+              },
+        icon: Icon(
+          todo.isEmpty ? Icons.check : Icons.download_outlined,
+          size: 16,
+        ),
+        label: Text(
+          todo.isEmpty ? l.allDownloaded : l.downloadAll(formatBytes(size)),
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,1631 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'gen/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegates.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[Locale('en')];
+
+  /// No description provided for @appName.
+  ///
+  /// In en, this message translates to:
+  /// **'Dugsi Sare'**
+  String get appName;
+
+  /// No description provided for @splashTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'FORM 4 · EXAM PREPARATION'**
+  String get splashTagline;
+
+  /// No description provided for @next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get next;
+
+  /// No description provided for @skip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get skip;
+
+  /// No description provided for @getStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started'**
+  String get getStarted;
+
+  /// No description provided for @welcome1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Past exam papers'**
+  String get welcome1Title;
+
+  /// No description provided for @welcome1Body.
+  ///
+  /// In en, this message translates to:
+  /// **'National exam papers for every Form 4 subject, newest year first.'**
+  String get welcome1Body;
+
+  /// No description provided for @welcome2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Textbooks, offline'**
+  String get welcome2Title;
+
+  /// No description provided for @welcome2Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Download once. Read anywhere, even without internet.'**
+  String get welcome2Body;
+
+  /// No description provided for @welcome3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick quizzes'**
+  String get welcome3Title;
+
+  /// No description provided for @welcome3Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Practise with short quizzes. See your score and try again.'**
+  String get welcome3Body;
+
+  /// No description provided for @signInHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Prepare for\nForm 4, calmly.'**
+  String get signInHeadline;
+
+  /// No description provided for @signInBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything for the national exam in one quiet place. No ads.'**
+  String get signInBody;
+
+  /// No description provided for @signInPoint1.
+  ///
+  /// In en, this message translates to:
+  /// **'Past exam papers'**
+  String get signInPoint1;
+
+  /// No description provided for @signInPoint1Sub.
+  ///
+  /// In en, this message translates to:
+  /// **'All national exam subjects'**
+  String get signInPoint1Sub;
+
+  /// No description provided for @signInPoint2.
+  ///
+  /// In en, this message translates to:
+  /// **'Textbooks'**
+  String get signInPoint2;
+
+  /// No description provided for @signInPoint2Sub.
+  ///
+  /// In en, this message translates to:
+  /// **'Form 4 student books and guides'**
+  String get signInPoint2Sub;
+
+  /// No description provided for @signInPoint3.
+  ///
+  /// In en, this message translates to:
+  /// **'Quizzes'**
+  String get signInPoint3;
+
+  /// No description provided for @signInPoint3Sub.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice or exam mode'**
+  String get signInPoint3Sub;
+
+  /// No description provided for @continueWithGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get continueWithGoogle;
+
+  /// No description provided for @signInLegal.
+  ///
+  /// In en, this message translates to:
+  /// **'By continuing you agree to the Terms and Privacy Policy.'**
+  String get signInLegal;
+
+  /// No description provided for @signInFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in did not work. Please try again.'**
+  String get signInFailed;
+
+  /// No description provided for @signInRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to open files'**
+  String get signInRequired;
+
+  /// No description provided for @navHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get navHome;
+
+  /// No description provided for @navLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get navLibrary;
+
+  /// No description provided for @navDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads'**
+  String get navDownloads;
+
+  /// No description provided for @navProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get navProfile;
+
+  /// No description provided for @libraryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get libraryTitle;
+
+  /// No description provided for @downloadsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads'**
+  String get downloadsTitle;
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profileTitle;
+
+  /// No description provided for @goodMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get goodMorning;
+
+  /// No description provided for @goodAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get goodAfternoon;
+
+  /// No description provided for @goodEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get goodEvening;
+
+  /// No description provided for @greetingName.
+  ///
+  /// In en, this message translates to:
+  /// **'{greeting}, {name}'**
+  String greetingName(String greeting, String name);
+
+  /// No description provided for @subjects.
+  ///
+  /// In en, this message translates to:
+  /// **'SUBJECTS'**
+  String get subjects;
+
+  /// No description provided for @nothingYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet'**
+  String get nothingYet;
+
+  /// No description provided for @nothingYetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'New papers and books will appear here soon.'**
+  String get nothingYetBody;
+
+  /// No description provided for @signOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOut;
+
+  /// No description provided for @appearance.
+  ///
+  /// In en, this message translates to:
+  /// **'APPEARANCE'**
+  String get appearance;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get themeSystem;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// No description provided for @appVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String appVersion(String version);
+
+  /// No description provided for @subjectMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'{exams, plural, =1{1 exam} other{{exams} exams}} · {books, plural, =1{1 book} other{{books} books}} · {quizzes, plural, =1{1 quiz} other{{quizzes} quizzes}}'**
+  String subjectMeta(int exams, int books, int quizzes);
+
+  /// No description provided for @subjectCardMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'{exams, plural, =1{1 paper} other{{exams} papers}} · {books, plural, =1{1 book} other{{books} books}}'**
+  String subjectCardMeta(int exams, int books);
+
+  /// No description provided for @tabExams.
+  ///
+  /// In en, this message translates to:
+  /// **'Exams'**
+  String get tabExams;
+
+  /// No description provided for @tabTextbooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Textbooks'**
+  String get tabTextbooks;
+
+  /// No description provided for @tabQuizzes.
+  ///
+  /// In en, this message translates to:
+  /// **'Quizzes'**
+  String get tabQuizzes;
+
+  /// No description provided for @tabAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get tabAll;
+
+  /// No description provided for @free.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get free;
+
+  /// No description provided for @premium.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium'**
+  String get premium;
+
+  /// No description provided for @newTag.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get newTag;
+
+  /// No description provided for @downloadAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Download all · {size}'**
+  String downloadAll(String size);
+
+  /// No description provided for @allDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'All downloaded'**
+  String get allDownloaded;
+
+  /// No description provided for @downloadingPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {percent}%'**
+  String downloadingPercent(int percent);
+
+  /// No description provided for @downloadingOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading · {done} of {total}'**
+  String downloadingOf(String done, String total);
+
+  /// No description provided for @waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting…'**
+  String get waiting;
+
+  /// No description provided for @downloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Download stopped. Tap to try again.'**
+  String get downloadFailed;
+
+  /// No description provided for @premiumRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a Premium file.'**
+  String get premiumRequired;
+
+  /// No description provided for @examYearLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'EXAM'**
+  String get examYearLabel;
+
+  /// No description provided for @continueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'CONTINUE'**
+  String get continueLabel;
+
+  /// No description provided for @pageOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {total}'**
+  String pageOf(int page, int total);
+
+  /// No description provided for @page.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page}'**
+  String page(int page);
+
+  /// No description provided for @ofPages.
+  ///
+  /// In en, this message translates to:
+  /// **'of {total}'**
+  String ofPages(int total);
+
+  /// No description provided for @offline.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get offline;
+
+  /// No description provided for @encrypted.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted'**
+  String get encrypted;
+
+  /// No description provided for @fileDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'This file could not be opened. Delete it and download it again.'**
+  String get fileDamaged;
+
+  /// No description provided for @signInToOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to open files'**
+  String get signInToOpen;
+
+  /// No description provided for @signInToOpenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your downloads stay on this phone. Sign in again to open them.'**
+  String get signInToOpenBody;
+
+  /// No description provided for @downloadsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} files · {size}'**
+  String downloadsSummary(int count, String size);
+
+  /// No description provided for @downloadsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted. They open only in this app, with or without internet.'**
+  String get downloadsNote;
+
+  /// No description provided for @nothingSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing saved yet'**
+  String get nothingSaved;
+
+  /// No description provided for @nothingSavedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Download an exam or textbook to read it later without internet.'**
+  String get nothingSavedBody;
+
+  /// No description provided for @browseSubjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse subjects'**
+  String get browseSubjects;
+
+  /// No description provided for @deleteFileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this file?'**
+  String get deleteFileTitle;
+
+  /// No description provided for @deleteFileBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can download it again later.'**
+  String get deleteFileBody;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @couldNotLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load. Check your internet and try again.'**
+  String get couldNotLoad;
+
+  /// No description provided for @tryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tryAgain;
+
+  /// No description provided for @quizLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{subject} · QUIZ'**
+  String quizLabel(String subject);
+
+  /// No description provided for @questionsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 question} other{{count} questions}}'**
+  String questionsCount(int count);
+
+  /// No description provided for @minutesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute} other{{count} minutes}}'**
+  String minutesCount(int count);
+
+  /// No description provided for @bestScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Best {score}'**
+  String bestScore(String score);
+
+  /// No description provided for @mode.
+  ///
+  /// In en, this message translates to:
+  /// **'MODE'**
+  String get mode;
+
+  /// No description provided for @modePractice.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice'**
+  String get modePractice;
+
+  /// No description provided for @modePracticeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'See the answer and a short explanation after each question.'**
+  String get modePracticeBody;
+
+  /// No description provided for @modeExam.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam'**
+  String get modeExam;
+
+  /// No description provided for @modeExamBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer all questions first. Your score and review come at the end.'**
+  String get modeExamBody;
+
+  /// No description provided for @timer.
+  ///
+  /// In en, this message translates to:
+  /// **'Timer'**
+  String get timer;
+
+  /// No description provided for @startQuiz.
+  ///
+  /// In en, this message translates to:
+  /// **'Start quiz'**
+  String get startQuiz;
+
+  /// No description provided for @nextQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Next question'**
+  String get nextQuestion;
+
+  /// No description provided for @finish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get finish;
+
+  /// No description provided for @practiceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'PRACTICE'**
+  String get practiceLabel;
+
+  /// No description provided for @examLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'EXAM MODE'**
+  String get examLabel;
+
+  /// No description provided for @correct.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct'**
+  String get correct;
+
+  /// No description provided for @notQuite.
+  ///
+  /// In en, this message translates to:
+  /// **'Not quite'**
+  String get notQuite;
+
+  /// No description provided for @wellDoneBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Well done. A new best score.'**
+  String get wellDoneBest;
+
+  /// No description provided for @wellDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Well done.'**
+  String get wellDone;
+
+  /// No description provided for @keepGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep practising. You are getting there.'**
+  String get keepGoing;
+
+  /// No description provided for @accuracy.
+  ///
+  /// In en, this message translates to:
+  /// **'Accuracy'**
+  String get accuracy;
+
+  /// No description provided for @time.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get time;
+
+  /// No description provided for @sinceLastTry.
+  ///
+  /// In en, this message translates to:
+  /// **'Since last try'**
+  String get sinceLastTry;
+
+  /// No description provided for @answers.
+  ///
+  /// In en, this message translates to:
+  /// **'ANSWERS'**
+  String get answers;
+
+  /// No description provided for @youChose.
+  ///
+  /// In en, this message translates to:
+  /// **'You chose {chosen}. Answer: {answer}'**
+  String youChose(String chosen, String answer);
+
+  /// No description provided for @notAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'Not answered. Answer: {answer}'**
+  String notAnswered(String answer);
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
+  /// No description provided for @timeUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Time is up'**
+  String get timeUp;
+
+  /// No description provided for @quitQuizTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this quiz?'**
+  String get quitQuizTitle;
+
+  /// No description provided for @quitQuizBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answers will not be saved.'**
+  String get quitQuizBody;
+
+  /// No description provided for @leave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get leave;
+
+  /// No description provided for @stay.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay'**
+  String get stay;
+
+  /// No description provided for @premiumTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium'**
+  String get premiumTitle;
+
+  /// No description provided for @maintenanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Back soon'**
+  String get maintenanceTitle;
+
+  /// No description provided for @maintenanceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Dugsi Sare is being updated. Your downloads still open.'**
+  String get maintenanceBody;
+
+  /// No description provided for @subjectsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No subjects yet'**
+  String get subjectsEmpty;
+
+  /// No description provided for @itemsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet'**
+  String get itemsEmpty;
+
+  /// No description provided for @quizLabelPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'QUIZ'**
+  String get quizLabelPlain;
+
+  /// No description provided for @premiumKicker.
+  ///
+  /// In en, this message translates to:
+  /// **'DUGSI SARE PREMIUM'**
+  String get premiumKicker;
+
+  /// No description provided for @premiumHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything for the national exam.'**
+  String get premiumHeadline;
+
+  /// No description provided for @premiumBenefit1.
+  ///
+  /// In en, this message translates to:
+  /// **'Every past exam paper'**
+  String get premiumBenefit1;
+
+  /// No description provided for @premiumBenefit2.
+  ///
+  /// In en, this message translates to:
+  /// **'All textbooks'**
+  String get premiumBenefit2;
+
+  /// No description provided for @premiumBenefit3.
+  ///
+  /// In en, this message translates to:
+  /// **'All quizzes, with timer and score'**
+  String get premiumBenefit3;
+
+  /// No description provided for @premiumBenefit4.
+  ///
+  /// In en, this message translates to:
+  /// **'Download anything to read offline'**
+  String get premiumBenefit4;
+
+  /// No description provided for @planYearly.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly'**
+  String get planYearly;
+
+  /// No description provided for @planMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get planMonthly;
+
+  /// No description provided for @planSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {percent}%'**
+  String planSave(int percent);
+
+  /// No description provided for @planYearlySub.
+  ///
+  /// In en, this message translates to:
+  /// **'{perMonth} a month, paid once a year'**
+  String planYearlySub(String perMonth);
+
+  /// No description provided for @planMonthlySub.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid once a month'**
+  String get planMonthlySub;
+
+  /// No description provided for @walletNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet number'**
+  String get walletNumber;
+
+  /// No description provided for @walletNumberHint.
+  ///
+  /// In en, this message translates to:
+  /// **'61 234 5678'**
+  String get walletNumberHint;
+
+  /// No description provided for @walletNumberInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your 9-digit wallet number, like 61 234 5678.'**
+  String get walletNumberInvalid;
+
+  /// No description provided for @payWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {price} with WaafiPay'**
+  String payWith(String price);
+
+  /// No description provided for @payFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve the prompt on your phone. Premium does not renew by itself.'**
+  String get payFooter;
+
+  /// No description provided for @payWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve the payment on your phone…'**
+  String get payWaiting;
+
+  /// No description provided for @payFailedGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment did not go through. Please try again.'**
+  String get payFailedGeneric;
+
+  /// No description provided for @paySuccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You have Premium'**
+  String get paySuccessTitle;
+
+  /// No description provided for @payPendingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for WaafiPay'**
+  String get payPendingTitle;
+
+  /// No description provided for @payPendingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We have not heard back yet. If you approved it, Premium turns on soon. You were not charged twice.'**
+  String get payPendingBody;
+
+  /// No description provided for @checkAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get checkAgain;
+
+  /// No description provided for @restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get restore;
+
+  /// No description provided for @restoreNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No active Premium found for this account.'**
+  String get restoreNone;
+
+  /// No description provided for @signInToPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to pay'**
+  String get signInToPay;
+
+  /// No description provided for @premiumActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium'**
+  String get premiumActive;
+
+  /// No description provided for @premiumEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends {date}'**
+  String premiumEnds(String date);
+
+  /// No description provided for @premiumAddTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay again to add more time.'**
+  String get premiumAddTime;
+
+  /// No description provided for @getPremium.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Premium'**
+  String get getPremium;
+
+  /// No description provided for @getPremiumSub.
+  ///
+  /// In en, this message translates to:
+  /// **'{monthly} a month or {yearly} a year'**
+  String getPremiumSub(String monthly, String yearly);
+
+  /// No description provided for @premiumEndsInDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{Your Premium ends tomorrow} other{Your Premium ends in {days} days}}'**
+  String premiumEndsInDays(int days);
+
+  /// No description provided for @premiumEndsToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Premium ends today'**
+  String get premiumEndsToday;
+
+  /// No description provided for @renew.
+  ///
+  /// In en, this message translates to:
+  /// **'Renew'**
+  String get renew;
+
+  /// No description provided for @paymentHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment history'**
+  String get paymentHistory;
+
+  /// No description provided for @noPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments yet'**
+  String get noPayments;
+
+  /// No description provided for @receiptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt'**
+  String get receiptTitle;
+
+  /// No description provided for @statusPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get statusPaid;
+
+  /// No description provided for @statusFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get statusFailed;
+
+  /// No description provided for @statusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get statusPending;
+
+  /// No description provided for @statusExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Not completed'**
+  String get statusExpired;
+
+  /// No description provided for @receiptPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get receiptPlan;
+
+  /// No description provided for @receiptAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get receiptAmount;
+
+  /// No description provided for @receiptStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get receiptStatus;
+
+  /// No description provided for @receiptWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet'**
+  String get receiptWallet;
+
+  /// No description provided for @receiptReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference'**
+  String get receiptReference;
+
+  /// No description provided for @receiptTransaction.
+  ///
+  /// In en, this message translates to:
+  /// **'WaafiPay transaction'**
+  String get receiptTransaction;
+
+  /// No description provided for @receiptDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get receiptDate;
+
+  /// No description provided for @receiptPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium period'**
+  String get receiptPeriod;
+
+  /// No description provided for @receiptPeriodValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} to {end}'**
+  String receiptPeriodValue(String start, String end);
+
+  /// No description provided for @noPaymentsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your WaafiPay receipts will show here.'**
+  String get noPaymentsBody;
+
+  /// No description provided for @updateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Please update Dugsi Sare'**
+  String get updateTitle;
+
+  /// No description provided for @updateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This version is too old. Update from the Play Store to keep using the app. Your downloads are safe.'**
+  String get updateBody;
+
+  /// No description provided for @updateButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get updateButton;
+
+  /// No description provided for @helpSection.
+  ///
+  /// In en, this message translates to:
+  /// **'HELP'**
+  String get helpSection;
+
+  /// No description provided for @supportWhatsapp.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat on WhatsApp'**
+  String get supportWhatsapp;
+
+  /// No description provided for @supportEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email support'**
+  String get supportEmail;
+
+  /// No description provided for @shareApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Share Dugsi Sare'**
+  String get shareApp;
+
+  /// No description provided for @shareText.
+  ///
+  /// In en, this message translates to:
+  /// **'Past exams, textbooks and quizzes for Form 4. Get Dugsi Sare: {link}'**
+  String shareText(String link);
+
+  /// No description provided for @rateApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate the app'**
+  String get rateApp;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get privacyPolicy;
+
+  /// No description provided for @termsOfUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of use'**
+  String get termsOfUse;
+
+  /// No description provided for @deleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get deleteAccountTitle;
+
+  /// No description provided for @deleteAccountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account, Premium time and downloads on this phone will be deleted. This cannot be undone.'**
+  String get deleteAccountBody;
+
+  /// No description provided for @deleteAccountConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteAccountConfirm;
+
+  /// No description provided for @deleteAccountFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete the account. Check your connection and try again.'**
+  String get deleteAccountFailed;
+
+  /// No description provided for @navProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get navProgress;
+
+  /// No description provided for @progressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get progressTitle;
+
+  /// No description provided for @progressSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to keep your quiz scores, weak topics and weekly streak.'**
+  String get progressSignIn;
+
+  /// No description provided for @progressEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No quizzes yet'**
+  String get progressEmptyTitle;
+
+  /// No description provided for @progressEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish a quiz to see your scores and weak topics here.'**
+  String get progressEmptyBody;
+
+  /// No description provided for @streakWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 week streak} other{{count} week streak}}'**
+  String streakWeeks(int count);
+
+  /// No description provided for @streakShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} wk'**
+  String streakShort(int count);
+
+  /// No description provided for @streakDoneThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week is done. See you next week.'**
+  String get streakDoneThisWeek;
+
+  /// No description provided for @streakKeepGoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish 1 quiz this week to keep your streak.'**
+  String get streakKeepGoing;
+
+  /// No description provided for @streakStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish 1 quiz this week to start a streak.'**
+  String get streakStart;
+
+  /// No description provided for @streakBest.
+  ///
+  /// In en, this message translates to:
+  /// **'Best: {count} weeks'**
+  String streakBest(int count);
+
+  /// No description provided for @streakSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} week streak'**
+  String streakSemantics(int count);
+
+  /// No description provided for @badgesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'STREAK BADGES'**
+  String get badgesLabel;
+
+  /// No description provided for @badgeWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} weeks'**
+  String badgeWeeks(int count);
+
+  /// No description provided for @badgeEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}-week badge earned'**
+  String badgeEarned(int count);
+
+  /// No description provided for @badgeLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}-week badge, not earned yet'**
+  String badgeLocked(int count);
+
+  /// No description provided for @examCountdownDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{The national exam starts today} =1{1 day to the national exam} other{{count} days to the national exam}}'**
+  String examCountdownDays(int count);
+
+  /// No description provided for @examCountdownDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts {date}'**
+  String examCountdownDate(String date);
+
+  /// No description provided for @scoresLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'SCORES'**
+  String get scoresLabel;
+
+  /// No description provided for @averageScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Average'**
+  String get averageScore;
+
+  /// No description provided for @quizzesDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Quizzes'**
+  String get quizzesDone;
+
+  /// No description provided for @lastScores.
+  ///
+  /// In en, this message translates to:
+  /// **'Last {count} quizzes'**
+  String lastScores(int count);
+
+  /// No description provided for @subjectsProgressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'BY SUBJECT'**
+  String get subjectsProgressLabel;
+
+  /// No description provided for @weakTopics.
+  ///
+  /// In en, this message translates to:
+  /// **'Weak: {topics}'**
+  String weakTopics(String topics);
+
+  /// No description provided for @noWeakTopics.
+  ///
+  /// In en, this message translates to:
+  /// **'No weak topics'**
+  String get noWeakTopics;
+
+  /// No description provided for @percentValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{value}%'**
+  String percentValue(int value);
+
+  /// No description provided for @studyPlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Study plan'**
+  String get studyPlanTitle;
+
+  /// No description provided for @studyPlanPremiumBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A daily goal based on the days left, and the topics to practise first.'**
+  String get studyPlanPremiumBody;
+
+  /// No description provided for @studyPlanToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today: {done} of {goal} questions'**
+  String studyPlanToday(int done, int goal);
+
+  /// No description provided for @studyPlanOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open plan'**
+  String get studyPlanOpen;
+
+  /// No description provided for @dailyGoalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'DAILY GOAL'**
+  String get dailyGoalLabel;
+
+  /// No description provided for @dailyGoalHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions to answer each day.'**
+  String get dailyGoalHelp;
+
+  /// No description provided for @suggestedTag.
+  ///
+  /// In en, this message translates to:
+  /// **'SUGGESTED'**
+  String get suggestedTag;
+
+  /// No description provided for @goalSuggestedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested for the days left: {count} a day.'**
+  String goalSuggestedBody(int count);
+
+  /// No description provided for @thisWeekLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'THIS WEEK'**
+  String get thisWeekLabel;
+
+  /// No description provided for @focusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'PRACTISE FIRST'**
+  String get focusLabel;
+
+  /// No description provided for @focusEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No weak topics yet. Keep doing quizzes and we will show what to practise.'**
+  String get focusEmpty;
+
+  /// No description provided for @nextQuizLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'TODAY\'S QUIZ'**
+  String get nextQuizLabel;
+
+  /// No description provided for @goalSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Check your internet and try again.'**
+  String get goalSaveFailed;
+
+  /// No description provided for @notificationsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'NOTIFICATIONS'**
+  String get notificationsLabel;
+
+  /// No description provided for @notifyNewContent.
+  ///
+  /// In en, this message translates to:
+  /// **'New exams and textbooks'**
+  String get notifyNewContent;
+
+  /// No description provided for @notifyNewQuizzes.
+  ///
+  /// In en, this message translates to:
+  /// **'New quizzes'**
+  String get notifyNewQuizzes;
+
+  /// No description provided for @notifyDailyReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily study reminder'**
+  String get notifyDailyReminder;
+
+  /// No description provided for @notifyStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Streak warning'**
+  String get notifyStreak;
+
+  /// No description provided for @notifyStreakSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Friday evening, if no quiz yet this week'**
+  String get notifyStreakSub;
+
+  /// No description provided for @reminderTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder time'**
+  String get reminderTime;
+
+  /// No description provided for @weekdaySat.
+  ///
+  /// In en, this message translates to:
+  /// **'S'**
+  String get weekdaySat;
+
+  /// No description provided for @weekdaySun.
+  ///
+  /// In en, this message translates to:
+  /// **'S'**
+  String get weekdaySun;
+
+  /// No description provided for @weekdayMon.
+  ///
+  /// In en, this message translates to:
+  /// **'M'**
+  String get weekdayMon;
+
+  /// No description provided for @weekdayTue.
+  ///
+  /// In en, this message translates to:
+  /// **'T'**
+  String get weekdayTue;
+
+  /// No description provided for @weekdayWed.
+  ///
+  /// In en, this message translates to:
+  /// **'W'**
+  String get weekdayWed;
+
+  /// No description provided for @weekdayThu.
+  ///
+  /// In en, this message translates to:
+  /// **'T'**
+  String get weekdayThu;
+
+  /// No description provided for @weekdayFri.
+  ///
+  /// In en, this message translates to:
+  /// **'F'**
+  String get weekdayFri;
+
+  /// No description provided for @openNotification.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get openNotification;
+
+  /// No description provided for @countExams.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 exam} other{{count} exams}}'**
+  String countExams(int count);
+
+  /// No description provided for @countPapers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 paper} other{{count} papers}}'**
+  String countPapers(int count);
+
+  /// No description provided for @countBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 book} other{{count} books}}'**
+  String countBooks(int count);
+
+  /// No description provided for @countQuizzes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 quiz} other{{count} quizzes}}'**
+  String countQuizzes(int count);
+
+  /// No description provided for @featureOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned off for now'**
+  String get featureOffTitle;
+
+  /// No description provided for @featureOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This part of the app is paused. Please check again later.'**
+  String get featureOffBody;
+
+  /// No description provided for @purchasesPausedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Buying Premium is paused'**
+  String get purchasesPausedTitle;
+
+  /// No description provided for @purchasesPausedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot buy Premium in the app right now. Premium you already have keeps working.'**
+  String get purchasesPausedBody;
+
+  /// No description provided for @downloadsPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'New downloads are paused for now. Files already on your phone still open.'**
+  String get downloadsPaused;
+
+  /// No description provided for @signInBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This account is blocked. Contact support if you think this is a mistake.'**
+  String get signInBlocked;
+
+  /// No description provided for @signInConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This email is linked to a different Google account. Contact support.'**
+  String get signInConflict;
+
+  /// No description provided for @paymentInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'A payment is already waiting for approval on your phone. Wait a few minutes, then check again.'**
+  String get paymentInProgress;
+
+  /// No description provided for @tooManyPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many payment attempts. Please try again in 30 minutes.'**
+  String get tooManyPayments;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

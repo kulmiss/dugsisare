@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Device;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Laravel\Sanctum\PersonalAccessToken;
+
+/** Which notifications a student wants, and this phone's push token. */
+class NotificationController extends Controller
+{
+    public function show(Request $request): JsonResponse
+    {
+        return response()->json(self::settings($request->user()));
+    }
+
+    public function update(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'new_content' => ['sometimes', 'boolean'],
+            'new_quizzes' => ['sometimes', 'boolean'],
+            'daily_reminder' => ['sometimes', 'boolean'],
+            'streak' => ['sometimes', 'boolean'],
+            'reminder_time' => ['sometimes', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'],
+        ]);
+        $user = $request->user();
+        $map = [
+            'new_content' => 'notify_new_content',
+            'new_quizzes' => 'notify_new_quizzes',
+            'daily_reminder' => 'notify_daily_reminder',
+            'streak' => 'notify_streak',
+            'reminder_time' => 'reminder_time',
+        ];
+        $changes = [];
+        foreach ($map as $in => $column) {
+            if (array_key_exists($in, $data)) {
+                $changes[$column] = $data[$in];
+            }
+        }
+        if (isset($changes['reminder_time']) && $changes['reminder_time'] !== $user->reminder_time) {
+            $changes['reminded_on'] = null; // a new time today may still fire today
+        }
+        $user->forceFill($changes)->save();
+
+        return response()->json(self::settings($user));
+    }
+
+    /** Saves (or clears, with null) the push token of the phone making this call. */
+    public function pushToken(Request $request): Response
+    {
+        $data = $request->validate(['token' => ['present', 'nullable', 'string', 'max:4096']]);
+        $token = $request->user()->currentAccessToken();
+        if ($token instanceof PersonalAccessToken) {
+            if ($data['token'] !== null) {
+                // A token belongs to one phone: take it off any other account that had it.
+                Device::where('push_token', $data['token'])->where('token_id', '!=', $token->id)->update(['push_token' => null]);
+            }
+            Device::where('token_id', $token->id)->update(['push_token' => $data['token']]);
+        }
+
+        return response()->noContent();
+    }
+
+    public static function settings(User $u): array
+    {
+        return [
+            'new_content' => (bool) $u->notify_new_content,
+            'new_quizzes' => (bool) $u->notify_new_quizzes,
+            'daily_reminder' => (bool) $u->notify_daily_reminder,
+            'streak' => (bool) $u->notify_streak,
+            'reminder_time' => $u->reminder_time ?? '19:00',
+        ];
+    }
+}

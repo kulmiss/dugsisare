@@ -1,0 +1,162 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/api/api_client.dart';
+import 'premium_access.dart';
+
+enum PremiumPlan { monthly, yearly }
+
+/// One WaafiPay payment, as the server records it.
+class Payment {
+  const Payment({
+    required this.id,
+    required this.referenceId,
+    required this.plan,
+    required this.amount,
+    required this.currency,
+    required this.phone,
+    required this.status,
+    required this.createdAt,
+    this.transactionId,
+    this.message,
+    this.periodStart,
+    this.periodEnd,
+    this.paidAt,
+  });
+
+  final int id;
+  final String referenceId;
+  final String plan;
+  final String amount;
+  final String currency;
+  final String phone;
+  final String status;
+  final String? transactionId;
+  final String? message;
+  final DateTime? periodStart;
+  final DateTime? periodEnd;
+  final DateTime? paidAt;
+  final DateTime createdAt;
+
+  bool get isPaid => status == 'approved' || status == 'manual';
+  bool get isPending => status == 'pending';
+
+  static DateTime? _d(Object? v) =>
+      v == null ? null : DateTime.parse(v as String);
+
+  factory Payment.fromJson(Map<String, dynamic> j) => Payment(
+    id: j['id'] as int,
+    referenceId: j['reference_id'] as String,
+    plan: j['plan'] as String,
+    amount: j['amount'] as String,
+    currency: j['currency'] as String,
+    phone: j['phone'] as String? ?? '',
+    status: j['status'] as String,
+    transactionId: j['transaction_id'] as String?,
+    message: j['message'] as String?,
+    periodStart: _d(j['period_start']),
+    periodEnd: _d(j['period_end']),
+    paidAt: _d(j['paid_at']),
+    createdAt: _d(j['created_at'])!,
+  );
+}
+
+sealed class PayResult {
+  const PayResult();
+}
+
+class PayApproved extends PayResult {
+  const PayApproved(this.payment);
+  final Payment payment;
+}
+
+class PayPending extends PayResult {
+  const PayPending(this.payment);
+
+  /// Null when the app lost the connection before the server answered.
+  final Payment? payment;
+}
+
+class PayFailed extends PayResult {
+  const PayFailed(this.message);
+  final String? message;
+}
+
+/// Keeps only digits; accepts "61 234 5678", "0612345678" or "+252 61 234 5678".
+/// Returns the 9-digit local number, or null when it is not a wallet number.
+String? normalizeWalletNumber(String input) {
+  var d = input.replaceAll(RegExp(r'\D'), '');
+  if (d.startsWith('252') && d.length == 12) d = d.substring(3);
+  if (d.startsWith('0') && d.length == 10) d = d.substring(1);
+  return RegExp(r'^[679]\d{8}$').hasMatch(d) ? d : null;
+}
+
+class PaymentsRepository {
+  PaymentsRepository(this.ref);
+  final Ref ref;
+
+  Dio get _dio => ref.read(dioProvider);
+
+  /// Starts a payment. The server asks WaafiPay and waits for the student
+  /// to approve on the phone, so this can take up to about 2 minutes.
+  Future<PayResult> pay(PremiumPlan plan, String phone) async {
+    try {
+      final res = await _dio.post<Map<String, dynamic>>(
+        '/payments',
+        data: {'plan': plan.name, 'phone': phone},
+        options: Options(
+          receiveTimeout: const Duration(minutes: 3),
+          validateStatus: (s) => s != null && (s < 300 || s == 402),
+        ),
+      );
+      final body = res.data!;
+      final payment = Payment.fromJson(body['payment'] as Map<String, dynamic>);
+      if (res.statusCode == 402) return PayFailed(body['message'] as String?);
+      if (res.statusCode == 202) return PayPending(payment);
+      final premium = body['premium'] as Map<String, dynamic>?;
+      final controller = ref.read(premiumControllerProvider.notifier);
+      if (premium == null || !await controller.accept(premium)) {
+        await controller.refresh();
+      }
+      return PayApproved(payment);
+    } on DioException catch (e) {
+      // Timeout or no network: the payment may still finish on the server.
+      if (e.type == DioExceptionType.receiveTimeout) {
+        return const PayPending(null);
+      }
+      throw toApiException(e);
+    }
+  }
+
+  /// Asks the server about one payment again.
+  Future<Payment> check(int id) async {
+    try {
+      final res = await _dio.get<Map<String, dynamic>>('/payments/$id');
+      final p = Payment.fromJson(res.data!['payment'] as Map<String, dynamic>);
+      if (p.isPaid) {
+        await ref.read(premiumControllerProvider.notifier).refresh();
+      }
+      return p;
+    } on DioException catch (e) {
+      throw toApiException(e);
+    }
+  }
+
+  Future<List<Payment>> history() async {
+    try {
+      final res = await _dio.get<Map<String, dynamic>>('/payments');
+      return [
+        for (final p in res.data!['payments'] as List)
+          Payment.fromJson(p as Map<String, dynamic>),
+      ];
+    } on DioException catch (e) {
+      throw toApiException(e);
+    }
+  }
+}
+
+final paymentsRepositoryProvider = Provider(PaymentsRepository.new);
+
+final paymentHistoryProvider = FutureProvider.autoDispose<List<Payment>>(
+  (ref) => ref.read(paymentsRepositoryProvider).history(),
+);

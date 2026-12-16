@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Filament\Resources\Exams\Tables;
+
+use App\Filament\Support\BulkPremium;
+use App\Filament\Support\DateRangeFilter;
+use App\Models\Exam;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
+use Filament\Tables\Table;
+use Illuminate\Support\Number;
+
+class ExamsTable
+{
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->defaultSort('year', 'desc')
+            ->striped()
+            ->paginated([25, 50, 100])
+            ->persistFiltersInSession()
+            ->columns([
+                TextColumn::make('subject.name')->sortable()->searchable(),
+                TextColumn::make('year')->sortable(),
+                TextColumn::make('paper')->sortable()->formatStateUsing(fn ($state) => "Paper $state"),
+                IconColumn::make('is_premium')->label('Premium')->boolean()
+                    ->trueIcon('heroicon-o-lock-closed')->falseIcon('heroicon-o-lock-open'),
+                TextColumn::make('file_size')->label('Size')->sortable()->formatStateUsing(fn ($state) => Number::fileSize((int) $state, 1)),
+                TextColumn::make('download_count')->label('Downloads')->sortable()->numeric(),
+                TextColumn::make('created_at')->label('Uploaded')->since()->sortable(),
+            ])
+            ->filters([
+                SelectFilter::make('subject')->relationship('subject', 'name')->searchable()->preload(),
+                SelectFilter::make('year')->options(fn () => Exam::query()->distinct()->orderByDesc('year')->pluck('year', 'year')->all()),
+                SelectFilter::make('paper')->options([1 => 'Paper 1', 2 => 'Paper 2']),
+                TernaryFilter::make('is_premium')->label('Premium'),
+                DateRangeFilter::make('created_at', 'Uploaded'),
+            ])
+            ->recordActions([EditAction::make(), DeleteAction::make()])
+            ->toolbarActions([BulkActionGroup::make([...BulkPremium::actions(), DeleteBulkAction::make()])]);
+    }
+}

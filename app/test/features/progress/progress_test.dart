@@ -1,0 +1,359 @@
+import 'dart:convert';
+
+import 'package:dugsisare/core/router/router.dart';
+import 'package:dugsisare/core/storage/prefs.dart';
+import 'package:dugsisare/features/auth/auth_controller.dart';
+import 'package:dugsisare/features/notifications/notification_settings.dart';
+import 'package:dugsisare/features/notifications/push_bridge.dart';
+import 'package:dugsisare/features/notifications/push_service.dart';
+import 'package:dugsisare/features/premium/premium_access.dart';
+import 'package:dugsisare/features/progress/progress_models.dart';
+import 'package:dugsisare/features/progress/progress_repository.dart';
+import 'package:dugsisare/l10n/gen/app_localizations_en.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../helpers/fake_api.dart';
+import '../../helpers/premium_signer.dart';
+import '../../helpers/pump_app.dart';
+import '../../helpers/sample_data.dart';
+
+final l = AppLocalizationsEn();
+
+FakeApi api() => FakeApi()
+  ..on('GET', '/catalog', (_) => (200, catalogJson))
+  ..on('GET', '/config', (_) => (200, configWithExamJson))
+  ..on('GET', '/progress', (_) => (200, progressJson))
+  ..on('GET', '/notifications', (_) => (200, notificationsJson))
+  ..on('GET', '/subjects/1', (_) => (200, subjectJson))
+  ..on('GET', '/quizzes/1', (_) => (200, quizJson));
+
+class RecordingPush extends NoPushService {
+  final subscribed = <String>{};
+  @override
+  Future<bool> start() async => true;
+  @override
+  Future<String?> token() async => 'fcm-token-1';
+  @override
+  Future<void> subscribe(String topic) async => subscribed.add(topic);
+  @override
+  Future<void> unsubscribe(String topic) async => subscribed.remove(topic);
+}
+
+void main() {
+  group('models', () {
+    test('progress parses and finds weak topics', () {
+      final p = ProgressSummary.fromJson(progressJson);
+      expect(p.streak.current, 3);
+      expect(p.streak.badges.where((b) => b.earned).map((b) => b.weeks), [4]);
+      expect(p.history.last.percent, 70);
+      expect(p.subjects.first.weakTopics.single.topic, 'Quadratic equations');
+      expect(p.exam.daysLeft, 157);
+    });
+
+    test('missing fields fall back safely', () {
+      final p = ProgressSummary.fromJson(const {});
+      expect(p.quizzesDone, 0);
+      expect(p.averagePercent, isNull);
+      expect(p.streak.current, 0);
+      expect(p.streak.badges, hasLength(3));
+      expect(p.exam.isSet, isFalse);
+    });
+
+    test('study plan fraction is capped', () {
+      final plan = StudyPlan.fromJson(planJson(goal: 10));
+      expect(plan.todayFraction, 1.0);
+      expect(StudyPlan.fromJson(planJson()).todayFraction, closeTo(0.33, 0.01));
+    });
+
+    test('reminder time is shown in 12-hour time', () {
+      expect(formatReminderTime('19:00'), '7:00 PM');
+      expect(formatReminderTime('00:05'), '12:05 AM');
+      expect(formatReminderTime('12:30'), '12:30 PM');
+    });
+
+    test('tapped notifications open the right screen', () {
+      expect(pushRoute({'type': 'streak'}), '/progress');
+      expect(pushRoute({'type': 'daily_reminder'}), '/progress');
+      expect(pushRoute({'type': 'new_quizzes', 'quiz_id': '7'}), '/quiz/7');
+      expect(
+        pushRoute({'type': 'new_content', 'subject_id': '3'}),
+        '/subject/3',
+      );
+      expect(pushRoute({'type': 'announcements'}), isNull);
+    });
+  });
+
+  group('progress tab', () {
+    testWidgets('shows streak, countdown, scores and weak topics', (t) async {
+      await pumpApp(t, prefs: signedInPrefs, api: api(), location: '/progress');
+      expect(find.text(l.streakWeeks(3)), findsOneWidget);
+      expect(find.text(l.examCountdownDays(157)), findsOneWidget);
+      expect(find.byKey(const Key('study-plan-locked')), findsOneWidget);
+      await scrollToCenter(t, find.text('Mathematics'));
+      expect(find.text(l.weakTopics('Quadratic equations')), findsOneWidget);
+      expect(find.text(l.noWeakTopics), findsOneWidget);
+    });
+
+    testWidgets('signed out: countdown is free, progress needs sign-in', (
+      t,
+    ) async {
+      await pumpApp(
+        t,
+        prefs: const {'onboarding_done': true},
+        api: api(),
+        location: '/progress',
+      );
+      expect(find.text(l.examCountdownDays(157)), findsOneWidget);
+      expect(find.text(l.progressSignIn), findsOneWidget);
+    });
+
+    testWidgets('offline: shows the saved copy', (t) async {
+      final prefs = {...signedInPrefs, 'progress:1': jsonEncode(progressJson)};
+      await pumpApp(
+        t,
+        prefs: prefs,
+        api: FakeApi()..on('GET', '/catalog', (_) => (200, catalogJson)),
+        location: '/progress',
+      );
+      expect(find.text(l.streakWeeks(3)), findsOneWidget);
+    });
+
+    testWidgets('no quizzes yet shows a calm empty state', (t) async {
+      final fake = api()
+        ..on('GET', '/progress', (_) => (200, {'quizzes_done': 0}));
+      await pumpApp(t, prefs: signedInPrefs, api: fake, location: '/progress');
+      expect(find.text(l.progressEmptyTitle), findsOneWidget);
+      expect(find.text(l.streakWeeks(0)), findsOneWidget);
+      expect(find.text(l.streakStart), findsOneWidget);
+    });
+  });
+
+  testWidgets('home shows the streak badge and the exam countdown', (t) async {
+    await pumpApp(t, prefs: signedInPrefs, api: api(), location: '/home');
+    expect(find.byKey(const Key('streak-chip')), findsOneWidget);
+    expect(find.text(l.streakShort(3)), findsOneWidget);
+    expect(find.byKey(const Key('exam-countdown')), findsOneWidget);
+  });
+
+  testWidgets('a finished quiz is saved, and kept for later when offline', (
+    t,
+  ) async {
+    var online = false;
+    final posted = <Map<String, dynamic>>[];
+    final fake = api()
+      ..on('POST', '/attempts', (o) {
+        if (!online) return (503, {'code': 'down'});
+        posted.add((o.data as Map).cast<String, dynamic>());
+        return (201, {'attempt': {}, 'streak': {}});
+      });
+    final (_, c) = await pumpApp(
+      t,
+      prefs: signedInPrefs,
+      api: fake,
+      location: '/home',
+    );
+    final repo = c.read(progressRepositoryProvider);
+    c.read(routerProvider).push('/quiz/1', extra: 'Mathematics');
+    await settle(t);
+    await t.tap(find.text(l.startQuiz));
+    await settle(t);
+    await t.tap(find.text('4'));
+    await settle(t);
+    await t.tap(find.text(l.nextQuestion));
+    await settle(t);
+    await t.tap(find.text('6'));
+    await settle(t);
+    await t.tap(find.text(l.finish));
+    await settle(t);
+    expect(find.text('50%'), findsOneWidget);
+
+    expect(repo.pending(), hasLength(1));
+    final saved = repo.pending().single;
+    expect(saved['quiz_id'], 1);
+    expect(saved['mode'], 'practice');
+    expect(saved['answers'], [
+      {'question_id': 101, 'chosen': 1},
+      {'question_id': 102, 'chosen': 0},
+    ]);
+
+    online = true;
+    await t.runAsync(repo.flush);
+    expect(posted.single['client_id'], saved['client_id']);
+    expect(repo.pending(), isEmpty);
+  });
+
+  testWidgets('a refused attempt is dropped so the queue never gets stuck', (
+    t,
+  ) async {
+    final fake = api()
+      ..on('POST', '/attempts', (_) => (404, {'code': 'quiz_not_found'}));
+    final (_, c) = await pumpApp(t, prefs: signedInPrefs, api: fake);
+    final repo = c.read(progressRepositoryProvider);
+    await c.read(sharedPreferencesProvider).setStringList(
+      'pending_attempts:1',
+      [
+        jsonEncode({
+          'client_id': 'a',
+          'quiz_id': 9,
+          'mode': 'exam',
+          'answers': [],
+        }),
+      ],
+    );
+    await t.runAsync(repo.flush);
+    expect(repo.pending(), isEmpty);
+  });
+
+  group('study plan', () {
+    late PremiumSigner signer;
+    setUpAll(() async => signer = await PremiumSigner.create());
+
+    Future<FakeApi> openPlan(WidgetTester t) async {
+      final fake = api()
+        ..on('GET', '/study-plan', (_) => (200, planJson()))
+        ..on('PUT', '/study-plan', (o) {
+          final g = (o.data as Map)['daily_goal'] as int?;
+          return (200, planJson(goal: g ?? 10, custom: g != null));
+        });
+      await pumpApp(
+        t,
+        prefs: {
+          ...signedInPrefs,
+          'premium_status': jsonEncode(await signer.sign()),
+        },
+        api: fake,
+        location: '/progress',
+        overrides: [
+          premiumPublicKeyProvider.overrideWithValue(signer.publicKeyB64),
+        ],
+      );
+      return fake;
+    }
+
+    testWidgets('premium students open the plan and change the goal', (
+      t,
+    ) async {
+      final fake = await openPlan(t);
+      expect(find.text(l.studyPlanToday(10, 30)), findsOneWidget);
+      await t.tap(find.byKey(const Key('study-plan-card')));
+      await settle(t);
+      expect(find.text('Quadratic equations'), findsOneWidget);
+      await t.tap(find.byKey(const Key('goal-40')));
+      await settle(t);
+      final put = fake.requests.where((r) => r.method == 'PUT').single;
+      expect(put.data, {'daily_goal': 40});
+      expect(find.text(l.studyPlanToday(10, 40)), findsOneWidget);
+    });
+
+    testWidgets('picking the suggested goal follows the suggestion', (t) async {
+      final fake = await openPlan(t);
+      await t.tap(find.byKey(const Key('study-plan-card')));
+      await settle(t);
+      await t.tap(find.byKey(const Key('goal-10')));
+      await settle(t);
+      expect(fake.requests.where((r) => r.method == 'PUT').single.data, {
+        'daily_goal': null,
+      });
+    });
+  });
+
+  group('notifications', () {
+    testWidgets('signing in sends the push token and joins topics', (t) async {
+      final push = RecordingPush();
+      final fake = api()..on('PUT', '/push-token', (_) => (204, null));
+      await pumpApp(t, prefs: signedInPrefs, api: fake, push: push);
+      final put = fake.requests.where((r) => r.path == '/push-token').single;
+      expect(put.data, {'token': 'fcm-token-1'});
+      expect(push.subscribed, {'announcements', 'new_content', 'new_quizzes'});
+    });
+
+    testWidgets('turning a type off saves it and leaves the topic', (t) async {
+      final push = RecordingPush();
+      final fake = api()
+        ..on('PUT', '/push-token', (_) => (204, null))
+        ..on('PUT', '/notifications', (o) => (200, o.data));
+      final (_, c) = await pumpApp(
+        t,
+        prefs: signedInPrefs,
+        api: fake,
+        location: '/profile',
+        push: push,
+      );
+      await scrollToCenter(t, find.byKey(const Key('notify-quizzes')));
+      await t.tap(find.byKey(const Key('notify-quizzes')));
+      await settle(t);
+      final put = fake.requests
+          .where((r) => r.method == 'PUT' && r.path == '/notifications')
+          .single;
+      expect((put.data as Map)['new_quizzes'], false);
+      expect(push.subscribed, isNot(contains('new_quizzes')));
+      expect(c.read(notificationSettingsProvider).newQuizzes, isFalse);
+    });
+
+    testWidgets('a failed save puts the switch back', (t) async {
+      final fake = api()
+        ..on('PUT', '/notifications', (_) => (500, {'code': 'x'}));
+      final (_, c) = await pumpApp(
+        t,
+        prefs: signedInPrefs,
+        api: fake,
+        location: '/profile',
+      );
+      await scrollToCenter(t, find.byKey(const Key('notify-streak')));
+      await t.tap(find.byKey(const Key('notify-streak')));
+      await settle(t);
+      expect(c.read(notificationSettingsProvider).streak, isTrue);
+      expect(find.text(l.goalSaveFailed), findsOneWidget);
+    });
+
+    testWidgets('profile shows streak badges', (t) async {
+      await pumpApp(t, prefs: signedInPrefs, api: api(), location: '/profile');
+      final semantics = t.ensureSemantics();
+      await scrollToCenter(t, find.byKey(const Key('badge-4')));
+      expect(find.bySemanticsLabel(l.badgeEarned(4)), findsOneWidget);
+      expect(find.bySemanticsLabel(l.badgeLocked(8)), findsOneWidget);
+      expect(find.bySemanticsLabel(l.badgeLocked(12)), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets('signing out clears saved choices', (t) async {
+      final (_, c) = await pumpApp(t, prefs: signedInPrefs, api: api());
+      await t.runAsync(c.read(authControllerProvider.notifier).signOut);
+      await settle(t);
+      expect(c.read(notificationSettingsProvider).newQuizzes, isTrue);
+    });
+  });
+
+  testWidgets('tapping Finish twice counts the quiz once', (t) async {
+    final fake = api()
+      ..on('POST', '/attempts', (_) => (201, {'attempt': {}, 'streak': {}}));
+    final (_, c) = await pumpApp(t, prefs: signedInPrefs, api: fake);
+    c.read(routerProvider).push('/quiz/1', extra: 'Mathematics');
+    await settle(t);
+    await t.tap(find.text(l.startQuiz));
+    await settle(t);
+    await t.tap(find.text('4'));
+    await settle(t);
+    await t.tap(find.text(l.nextQuestion));
+    await settle(t);
+    await t.tap(find.text('9'));
+    await t.pump();
+    await t.tap(find.text(l.finish));
+    await t.tap(find.text(l.finish), warnIfMissed: false);
+    await settle(t);
+    expect(fake.requests.where((r) => r.path == '/attempts'), hasLength(1));
+    expect(find.text('100%'), findsOneWidget);
+  });
+
+  testWidgets('signing out removes saved progress from the phone', (t) async {
+    final (_, c) = await pumpApp(
+      t,
+      prefs: {...signedInPrefs, 'progress:1': jsonEncode(progressJson)},
+      api: api(),
+    );
+    await t.runAsync(c.read(authControllerProvider.notifier).signOut);
+    await settle(t);
+    expect(c.read(sharedPreferencesProvider).getString('progress:1'), isNull);
+  });
+}

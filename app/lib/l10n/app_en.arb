@@ -1,0 +1,588 @@
+{
+  "@@locale": "en",
+  "appName": "Dugsi Sare",
+  "splashTagline": "FORM 4 · EXAM PREPARATION",
+  "next": "Next",
+  "skip": "Skip",
+  "getStarted": "Get started",
+  "welcome1Title": "Past exam papers",
+  "welcome1Body": "National exam papers for every Form 4 subject, newest year first.",
+  "welcome2Title": "Textbooks, offline",
+  "welcome2Body": "Download once. Read anywhere, even without internet.",
+  "welcome3Title": "Quick quizzes",
+  "welcome3Body": "Practise with short quizzes. See your score and try again.",
+  "signInHeadline": "Prepare for\nForm 4, calmly.",
+  "signInBody": "Everything for the national exam in one quiet place. No ads.",
+  "signInPoint1": "Past exam papers",
+  "signInPoint1Sub": "All national exam subjects",
+  "signInPoint2": "Textbooks",
+  "signInPoint2Sub": "Form 4 student books and guides",
+  "signInPoint3": "Quizzes",
+  "signInPoint3Sub": "Practice or exam mode",
+  "continueWithGoogle": "Continue with Google",
+  "signInLegal": "By continuing you agree to the Terms and Privacy Policy.",
+  "signInFailed": "Sign-in did not work. Please try again.",
+  "signInRequired": "Sign in to open files",
+  "navHome": "Home",
+  "navLibrary": "Library",
+  "navDownloads": "Downloads",
+  "navProfile": "Profile",
+  "libraryTitle": "Library",
+  "downloadsTitle": "Downloads",
+  "profileTitle": "Profile",
+  "goodMorning": "Good morning",
+  "goodAfternoon": "Good afternoon",
+  "goodEvening": "Good evening",
+  "greetingName": "{greeting}, {name}",
+  "@greetingName": {
+    "placeholders": {
+      "greeting": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "subjects": "SUBJECTS",
+  "nothingYet": "Nothing here yet",
+  "nothingYetBody": "New papers and books will appear here soon.",
+  "signOut": "Sign out",
+  "appearance": "APPEARANCE",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "appVersion": "Version {version}",
+  "@appVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "subjectMeta": "{exams, plural, =1{1 exam} other{{exams} exams}} · {books, plural, =1{1 book} other{{books} books}} · {quizzes, plural, =1{1 quiz} other{{quizzes} quizzes}}",
+  "@subjectMeta": {
+    "placeholders": {
+      "exams": {
+        "type": "int"
+      },
+      "books": {
+        "type": "int"
+      },
+      "quizzes": {
+        "type": "int"
+      }
+    }
+  },
+  "subjectCardMeta": "{exams, plural, =1{1 paper} other{{exams} papers}} · {books, plural, =1{1 book} other{{books} books}}",
+  "@subjectCardMeta": {
+    "placeholders": {
+      "exams": {
+        "type": "int"
+      },
+      "books": {
+        "type": "int"
+      }
+    }
+  },
+  "tabExams": "Exams",
+  "tabTextbooks": "Textbooks",
+  "tabQuizzes": "Quizzes",
+  "tabAll": "All",
+  "free": "Free",
+  "premium": "Premium",
+  "newTag": "New",
+  "downloadAll": "Download all · {size}",
+  "@downloadAll": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "allDownloaded": "All downloaded",
+  "downloadingPercent": "Downloading {percent}%",
+  "@downloadingPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadingOf": "Downloading · {done} of {total}",
+  "@downloadingOf": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "waiting": "Waiting…",
+  "downloadFailed": "Download stopped. Tap to try again.",
+  "premiumRequired": "This is a Premium file.",
+  "examYearLabel": "EXAM",
+  "continueLabel": "CONTINUE",
+  "pageOf": "Page {page} of {total}",
+  "@pageOf": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "page": "Page {page}",
+  "@page": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "ofPages": "of {total}",
+  "@ofPages": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "offline": "Offline",
+  "encrypted": "Encrypted",
+  "fileDamaged": "This file could not be opened. Delete it and download it again.",
+  "signInToOpen": "Sign in to open files",
+  "signInToOpenBody": "Your downloads stay on this phone. Sign in again to open them.",
+  "downloadsSummary": "{count} files · {size}",
+  "@downloadsSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsNote": "Encrypted. They open only in this app, with or without internet.",
+  "nothingSaved": "Nothing saved yet",
+  "nothingSavedBody": "Download an exam or textbook to read it later without internet.",
+  "browseSubjects": "Browse subjects",
+  "deleteFileTitle": "Delete this file?",
+  "deleteFileBody": "You can download it again later.",
+  "delete": "Delete",
+  "cancel": "Cancel",
+  "couldNotLoad": "Could not load. Check your internet and try again.",
+  "tryAgain": "Try again",
+  "quizLabel": "{subject} · QUIZ",
+  "@quizLabel": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "questionsCount": "{count, plural, =1{1 question} other{{count} questions}}",
+  "@questionsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "minutesCount": "{count, plural, =1{1 minute} other{{count} minutes}}",
+  "@minutesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bestScore": "Best {score}",
+  "@bestScore": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "mode": "MODE",
+  "modePractice": "Practice",
+  "modePracticeBody": "See the answer and a short explanation after each question.",
+  "modeExam": "Exam",
+  "modeExamBody": "Answer all questions first. Your score and review come at the end.",
+  "timer": "Timer",
+  "startQuiz": "Start quiz",
+  "nextQuestion": "Next question",
+  "finish": "Finish",
+  "practiceLabel": "PRACTICE",
+  "examLabel": "EXAM MODE",
+  "correct": "Correct",
+  "notQuite": "Not quite",
+  "wellDoneBest": "Well done. A new best score.",
+  "wellDone": "Well done.",
+  "keepGoing": "Keep practising. You are getting there.",
+  "accuracy": "Accuracy",
+  "time": "Time",
+  "sinceLastTry": "Since last try",
+  "answers": "ANSWERS",
+  "youChose": "You chose {chosen}. Answer: {answer}",
+  "@youChose": {
+    "placeholders": {
+      "chosen": {
+        "type": "String"
+      },
+      "answer": {
+        "type": "String"
+      }
+    }
+  },
+  "notAnswered": "Not answered. Answer: {answer}",
+  "@notAnswered": {
+    "placeholders": {
+      "answer": {
+        "type": "String"
+      }
+    }
+  },
+  "done": "Done",
+  "timeUp": "Time is up",
+  "quitQuizTitle": "Leave this quiz?",
+  "quitQuizBody": "Your answers will not be saved.",
+  "leave": "Leave",
+  "stay": "Stay",
+  "premiumTitle": "Premium",
+  "maintenanceTitle": "Back soon",
+  "maintenanceBody": "Dugsi Sare is being updated. Your downloads still open.",
+  "subjectsEmpty": "No subjects yet",
+  "itemsEmpty": "Nothing here yet",
+  "quizLabelPlain": "QUIZ",
+  "premiumKicker": "DUGSI SARE PREMIUM",
+  "premiumHeadline": "Everything for the national exam.",
+  "premiumBenefit1": "Every past exam paper",
+  "premiumBenefit2": "All textbooks",
+  "premiumBenefit3": "All quizzes, with timer and score",
+  "premiumBenefit4": "Download anything to read offline",
+  "planYearly": "Yearly",
+  "planMonthly": "Monthly",
+  "planSave": "Save {percent}%",
+  "@planSave": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "planYearlySub": "{perMonth} a month, paid once a year",
+  "@planYearlySub": {
+    "placeholders": {
+      "perMonth": {
+        "type": "String"
+      }
+    }
+  },
+  "planMonthlySub": "Paid once a month",
+  "walletNumber": "Wallet number",
+  "walletNumberHint": "61 234 5678",
+  "walletNumberInvalid": "Enter your 9-digit wallet number, like 61 234 5678.",
+  "payWith": "Pay {price} with WaafiPay",
+  "@payWith": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "payFooter": "Approve the prompt on your phone. Premium does not renew by itself.",
+  "payWaiting": "Approve the payment on your phone…",
+  "payFailedGeneric": "The payment did not go through. Please try again.",
+  "paySuccessTitle": "You have Premium",
+  "payPendingTitle": "Waiting for WaafiPay",
+  "payPendingBody": "We have not heard back yet. If you approved it, Premium turns on soon. You were not charged twice.",
+  "checkAgain": "Check again",
+  "restore": "Restore",
+  "restoreNone": "No active Premium found for this account.",
+  "signInToPay": "Sign in to pay",
+  "premiumActive": "Premium",
+  "premiumEnds": "Ends {date}",
+  "@premiumEnds": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "premiumAddTime": "Pay again to add more time.",
+  "getPremium": "Get Premium",
+  "getPremiumSub": "{monthly} a month or {yearly} a year",
+  "@getPremiumSub": {
+    "placeholders": {
+      "monthly": {
+        "type": "String"
+      },
+      "yearly": {
+        "type": "String"
+      }
+    }
+  },
+  "premiumEndsInDays": "{days, plural, =1{Your Premium ends tomorrow} other{Your Premium ends in {days} days}}",
+  "@premiumEndsInDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "premiumEndsToday": "Your Premium ends today",
+  "renew": "Renew",
+  "paymentHistory": "Payment history",
+  "noPayments": "No payments yet",
+  "receiptTitle": "Receipt",
+  "statusPaid": "Paid",
+  "statusFailed": "Failed",
+  "statusPending": "Waiting",
+  "statusExpired": "Not completed",
+  "receiptPlan": "Plan",
+  "receiptAmount": "Amount",
+  "receiptStatus": "Status",
+  "receiptWallet": "Wallet",
+  "receiptReference": "Reference",
+  "receiptTransaction": "WaafiPay transaction",
+  "receiptDate": "Date",
+  "receiptPeriod": "Premium period",
+  "receiptPeriodValue": "{start} to {end}",
+  "@receiptPeriodValue": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "noPaymentsBody": "Your WaafiPay receipts will show here.",
+  "updateTitle": "Please update Dugsi Sare",
+  "updateBody": "This version is too old. Update from the Play Store to keep using the app. Your downloads are safe.",
+  "updateButton": "Update",
+  "helpSection": "HELP",
+  "supportWhatsapp": "Chat on WhatsApp",
+  "supportEmail": "Email support",
+  "shareApp": "Share Dugsi Sare",
+  "shareText": "Past exams, textbooks and quizzes for Form 4. Get Dugsi Sare: {link}",
+  "@shareText": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "rateApp": "Rate the app",
+  "privacyPolicy": "Privacy policy",
+  "termsOfUse": "Terms of use",
+  "deleteAccount": "Delete account",
+  "deleteAccountTitle": "Delete your account?",
+  "deleteAccountBody": "Your account, Premium time and downloads on this phone will be deleted. This cannot be undone.",
+  "deleteAccountConfirm": "Delete",
+  "deleteAccountFailed": "Could not delete the account. Check your connection and try again.",
+  "navProgress": "Progress",
+  "progressTitle": "Progress",
+  "progressSignIn": "Sign in to keep your quiz scores, weak topics and weekly streak.",
+  "progressEmptyTitle": "No quizzes yet",
+  "progressEmptyBody": "Finish a quiz to see your scores and weak topics here.",
+  "streakWeeks": "{count, plural, =1{1 week streak} other{{count} week streak}}",
+  "@streakWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "streakShort": "{count} wk",
+  "@streakShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "streakDoneThisWeek": "This week is done. See you next week.",
+  "streakKeepGoing": "Finish 1 quiz this week to keep your streak.",
+  "streakStart": "Finish 1 quiz this week to start a streak.",
+  "streakBest": "Best: {count} weeks",
+  "@streakBest": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "streakSemantics": "{count} week streak",
+  "@streakSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "badgesLabel": "STREAK BADGES",
+  "badgeWeeks": "{count} weeks",
+  "@badgeWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "badgeEarned": "{count}-week badge earned",
+  "@badgeEarned": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "badgeLocked": "{count}-week badge, not earned yet",
+  "@badgeLocked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "examCountdownDays": "{count, plural, =0{The national exam starts today} =1{1 day to the national exam} other{{count} days to the national exam}}",
+  "@examCountdownDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "examCountdownDate": "Starts {date}",
+  "@examCountdownDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "scoresLabel": "SCORES",
+  "averageScore": "Average",
+  "quizzesDone": "Quizzes",
+  "lastScores": "Last {count} quizzes",
+  "@lastScores": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "subjectsProgressLabel": "BY SUBJECT",
+  "weakTopics": "Weak: {topics}",
+  "@weakTopics": {
+    "placeholders": {
+      "topics": {
+        "type": "String"
+      }
+    }
+  },
+  "noWeakTopics": "No weak topics",
+  "percentValue": "{value}%",
+  "@percentValue": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "studyPlanTitle": "Study plan",
+  "studyPlanPremiumBody": "A daily goal based on the days left, and the topics to practise first.",
+  "studyPlanToday": "Today: {done} of {goal} questions",
+  "@studyPlanToday": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "studyPlanOpen": "Open plan",
+  "dailyGoalLabel": "DAILY GOAL",
+  "dailyGoalHelp": "Questions to answer each day.",
+  "suggestedTag": "SUGGESTED",
+  "goalSuggestedBody": "Suggested for the days left: {count} a day.",
+  "@goalSuggestedBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "thisWeekLabel": "THIS WEEK",
+  "focusLabel": "PRACTISE FIRST",
+  "focusEmpty": "No weak topics yet. Keep doing quizzes and we will show what to practise.",
+  "nextQuizLabel": "TODAY'S QUIZ",
+  "goalSaveFailed": "Could not save. Check your internet and try again.",
+  "notificationsLabel": "NOTIFICATIONS",
+  "notifyNewContent": "New exams and textbooks",
+  "notifyNewQuizzes": "New quizzes",
+  "notifyDailyReminder": "Daily study reminder",
+  "notifyStreak": "Streak warning",
+  "notifyStreakSub": "Friday evening, if no quiz yet this week",
+  "reminderTime": "Reminder time",
+  "weekdaySat": "S",
+  "weekdaySun": "S",
+  "weekdayMon": "M",
+  "weekdayTue": "T",
+  "weekdayWed": "W",
+  "weekdayThu": "T",
+  "weekdayFri": "F",
+  "openNotification": "Open",
+  "countExams": "{count, plural, =1{1 exam} other{{count} exams}}",
+  "@countExams": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countPapers": "{count, plural, =1{1 paper} other{{count} papers}}",
+  "@countPapers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countBooks": "{count, plural, =1{1 book} other{{count} books}}",
+  "@countBooks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countQuizzes": "{count, plural, =1{1 quiz} other{{count} quizzes}}",
+  "@countQuizzes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "featureOffTitle": "Turned off for now",
+  "featureOffBody": "This part of the app is paused. Please check again later.",
+  "purchasesPausedTitle": "Buying Premium is paused",
+  "purchasesPausedBody": "You cannot buy Premium in the app right now. Premium you already have keeps working.",
+  "downloadsPaused": "New downloads are paused for now. Files already on your phone still open.",
+  "signInBlocked": "This account is blocked. Contact support if you think this is a mistake.",
+  "signInConflict": "This email is linked to a different Google account. Contact support.",
+  "paymentInProgress": "A payment is already waiting for approval on your phone. Wait a few minutes, then check again.",
+  "tooManyPayments": "Too many payment attempts. Please try again in 30 minutes."
+}

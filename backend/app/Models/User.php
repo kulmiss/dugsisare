@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\UserFactory;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
+use SensitiveParameter;
+
+#[Fillable(['name', 'email', 'password', 'google_id', 'avatar_url', 'is_admin', 'banned_at', 'last_seen_at', 'app_authentication_secret', 'premium_until',
+    'daily_goal', 'notify_new_content', 'notify_new_quizzes', 'notify_daily_reminder', 'notify_streak', 'reminder_time', 'reminded_on', 'streak_warned_on'])]
+#[Hidden(['password', 'remember_token', 'app_authentication_secret', 'app_authentication_recovery_codes'])]
+class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery
+{
+    /** @use HasFactory<UserFactory> */
+    use HasApiTokens, HasFactory, Notifiable;
+
+    /** Same defaults as the database, so a new student has them before reloading. */
+    protected $attributes = [
+        'notify_new_content' => true,
+        'notify_new_quizzes' => true,
+        'notify_daily_reminder' => true,
+        'notify_streak' => true,
+        'reminder_time' => '19:00',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',
+            'is_admin' => 'boolean',
+            'banned_at' => 'datetime',
+            'last_seen_at' => 'datetime',
+            'premium_until' => 'datetime',
+            'daily_goal' => 'integer',
+            'notify_new_content' => 'boolean',
+            'notify_new_quizzes' => 'boolean',
+            'notify_daily_reminder' => 'boolean',
+            'notify_streak' => 'boolean',
+            'reminded_on' => 'date',
+            'streak_warned_on' => 'date',
+            'app_authentication_secret' => 'encrypted',
+            'app_authentication_recovery_codes' => 'encrypted:array',
+        ];
+    }
+
+    public function devices(): HasMany
+    {
+        return $this->hasMany(Device::class);
+    }
+
+    public function quizAttempts(): HasMany
+    {
+        return $this->hasMany(QuizAttempt::class);
+    }
+
+    /** Push tokens of this student's signed-in phones. */
+    public function pushTokens(): array
+    {
+        return $this->devices()->whereNotNull('push_token')->pluck('push_token')->all();
+    }
+
+    public function hasPremium(): bool
+    {
+        return $this->premium_until !== null && $this->premium_until->isFuture();
+    }
+
+    public function isBanned(): bool
+    {
+        return $this->banned_at !== null;
+    }
+
+    /** Signs this user out on every phone. */
+    public function signOutEverywhere(): void
+    {
+        $this->tokens()->delete();
+        $this->devices()->delete();
+    }
+
+    // ---- Admin panel ----
+
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $this->is_admin && ! $this->isBanned() && $this->password !== null;
+    }
+
+    public function getAppAuthenticationSecret(): ?string
+    {
+        return $this->app_authentication_secret;
+    }
+
+    public function saveAppAuthenticationSecret(#[SensitiveParameter] ?string $secret): void
+    {
+        $this->app_authentication_secret = $secret;
+        $this->save();
+    }
+
+    public function getAppAuthenticationHolderName(): string
+    {
+        return $this->email;
+    }
+
+    public function getAppAuthenticationRecoveryCodes(): ?array
+    {
+        return $this->app_authentication_recovery_codes;
+    }
+
+    public function saveAppAuthenticationRecoveryCodes(#[SensitiveParameter] ?array $codes): void
+    {
+        $this->app_authentication_recovery_codes = $codes;
+        $this->save();
+    }
+}

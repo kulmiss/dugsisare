@@ -1,0 +1,205 @@
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../core/api/api_client.dart';
+import '../../core/content/content_repository.dart';
+import '../../core/storage/prefs.dart';
+import '../../core/widgets/format.dart';
+import '../auth/auth_controller.dart';
+import '../quiz/quiz_engine.dart';
+import 'progress_models.dart';
+
+/// Progress lives on the server. The last copy is kept per student for offline use,
+/// and finished quizzes wait in a queue until the phone is online.
+class ProgressRepository {
+  ProgressRepository(this._dio, this._prefs, this._userId, this._now);
+  final Dio _dio;
+  final SharedPreferences _prefs;
+  final int? _userId;
+  final DateTime Function() _now;
+
+  String get _cacheKey => 'progress:$_userId';
+  String get _queueKey => 'pending_attempts:$_userId';
+
+  ProgressSummary? saved() {
+    final raw = _prefs.getString(_cacheKey);
+    if (raw == null) return null;
+    try {
+      return ProgressSummary.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Sends any waiting quizzes first, then loads the latest progress.
+  /// Offline: the saved copy, if there is one.
+  Future<ProgressSummary> load() async {
+    if (_userId == null) throw ApiException('signed_out', 401);
+    await flush();
+    try {
+      final res = await _dio.get<Map<String, dynamic>>('/progress');
+      await _prefs.setString(_cacheKey, jsonEncode(res.data));
+      return ProgressSummary.fromJson(res.data!);
+    } on DioException catch (e) {
+      final copy = saved();
+      if (copy != null && e.response?.statusCode != 401) return copy;
+      throw toApiException(e);
+    }
+  }
+
+  // ------------------------------------------------------------ attempts
+
+  List<Map<String, dynamic>> pending() {
+    final raw = _prefs.getStringList(_queueKey) ?? const [];
+    return [for (final s in raw) ?_decode(s)];
+  }
+
+  Map<String, dynamic>? _decode(String s) {
+    try {
+      return jsonDecode(s) as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Keeps a finished quiz on the phone and tries to send it.
+  Future<void> recordAttempt({
+    required int quizId,
+    required QuizMode mode,
+    required QuizResult result,
+  }) async {
+    if (_userId == null) return;
+    final attempt = {
+      'client_id': const Uuid().v4(),
+      'quiz_id': quizId,
+      'mode': mode.name,
+      'duration_seconds': result.elapsed.inSeconds,
+      'completed_at': _now().toUtc().toIso8601String(),
+      'answers': [
+        for (final i in result.items)
+          {'question_id': i.question.id, 'chosen': i.chosen},
+      ],
+    };
+    final list = _prefs.getStringList(_queueKey) ?? <String>[];
+    // A very long offline spell should not fill the phone: keep the newest 100.
+    final next = [...list, jsonEncode(attempt)];
+    await _prefs.setStringList(
+      _queueKey,
+      next.length > 100 ? next.sublist(next.length - 100) : next,
+    );
+    await flush();
+  }
+
+  bool _flushing = false;
+
+  /// Sends waiting quizzes in order. Stops at the first network problem and tries again later.
+  Future<void> flush() async {
+    if (_flushing || _userId == null) return;
+    _flushing = true;
+    try {
+      while (true) {
+        final list = _prefs.getStringList(_queueKey) ?? const [];
+        if (list.isEmpty) return;
+        final item = _decode(list.first);
+        var drop = item == null;
+        if (item != null) {
+          try {
+            await _dio.post<Map<String, dynamic>>('/attempts', data: item);
+            drop = true;
+          } on DioException catch (e) {
+            final s = e.response?.statusCode;
+            // The server refused this one for good (quiz removed, bad data): drop it.
+            // Offline, server trouble, sign-in, rate limit or quizzes paused by the admin: keep it for later.
+            final paused = toApiException(e).code == 'feature_off';
+            if (s != null &&
+                s >= 400 &&
+                s < 500 &&
+                s != 401 &&
+                s != 429 &&
+                !paused) {
+              drop = true;
+            } else {
+              return;
+            }
+          }
+        }
+        if (drop) {
+          final now = _prefs.getStringList(_queueKey) ?? const [];
+          await _prefs.setStringList(_queueKey, now.skip(1).toList());
+        }
+      }
+    } finally {
+      _flushing = false;
+    }
+  }
+
+  // ---------------------------------------------------------- study plan
+
+  Future<StudyPlan> plan() async {
+    try {
+      final res = await _dio.get<Map<String, dynamic>>('/study-plan');
+      return StudyPlan.fromJson(res.data!);
+    } on DioException catch (e) {
+      throw toApiException(e);
+    }
+  }
+
+  Future<StudyPlan> setGoal(int? goal) async {
+    try {
+      final res = await _dio.put<Map<String, dynamic>>(
+        '/study-plan',
+        data: {'daily_goal': goal},
+      );
+      return StudyPlan.fromJson(res.data!);
+    } on DioException catch (e) {
+      throw toApiException(e);
+    }
+  }
+}
+
+final progressRepositoryProvider = Provider<ProgressRepository>((ref) {
+  final auth = ref.watch(authControllerProvider);
+  return ProgressRepository(
+    ref.watch(dioProvider),
+    ref.watch(sharedPreferencesProvider),
+    auth is SignedIn ? auth.user.id : null,
+    ref.watch(clockProvider),
+  );
+});
+
+/// Latest progress. Shows the saved copy at once, then the fresh one.
+final progressProvider = FutureProvider<ProgressSummary?>((ref) async {
+  final repo = ref.watch(progressRepositoryProvider);
+  if (ref.watch(authControllerProvider) is! SignedIn) return null;
+  final f = ref.watch(featuresProvider);
+  // Nothing on screen uses it while both are switched off.
+  if (!f.progress && !f.streaks) return repo.saved();
+  return repo.load();
+});
+
+/// The streak to show on Home: fresh if loaded, else the saved copy.
+final streakProvider = Provider<Streak?>((ref) {
+  if (ref.watch(authControllerProvider) is! SignedIn) return null;
+  return ref.watch(progressProvider).value?.streak ??
+      ref.watch(progressRepositoryProvider).saved()?.streak;
+});
+
+/// The Premium study plan. Changing the goal shows the server's new plan at once.
+class StudyPlanController extends AsyncNotifier<StudyPlan> {
+  @override
+  Future<StudyPlan> build() => ref.watch(progressRepositoryProvider).plan();
+
+  /// null goes back to the suggested goal. Throws [ApiException] on failure.
+  Future<void> setGoal(int? goal) async {
+    final plan = await ref.read(progressRepositoryProvider).setGoal(goal);
+    if (ref.mounted) state = AsyncData(plan);
+  }
+}
+
+final studyPlanProvider = AsyncNotifierProvider<StudyPlanController, StudyPlan>(
+  StudyPlanController.new,
+);

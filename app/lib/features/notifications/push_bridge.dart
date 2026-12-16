@@ -1,0 +1,95 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/router/router.dart';
+import '../../l10n/gen/app_localizations.dart';
+import '../progress/progress_repository.dart';
+import 'notification_settings.dart';
+import 'push_service.dart';
+
+/// Shows messages that arrive while the app is open.
+final rootMessengerKey = GlobalKey<ScaffoldMessengerState>();
+
+/// Where a tapped notification should go.
+String? pushRoute(Map<String, dynamic> data) {
+  int? id(String k) => int.tryParse('${data[k] ?? ''}');
+  return switch (data['type']) {
+    'daily_reminder' || 'streak' => '/progress',
+    _ when id('quiz_id') != null => '/quiz/${id('quiz_id')}',
+    _ when id('subject_id') != null => '/subject/${id('subject_id')}',
+    _ => null,
+  };
+}
+
+/// Starts push for signed-in students and handles taps on notifications.
+class PushBridge extends ConsumerStatefulWidget {
+  const PushBridge({super.key, required this.child});
+  final Widget child;
+
+  @override
+  ConsumerState<PushBridge> createState() => _PushBridgeState();
+}
+
+class _PushBridgeState extends ConsumerState<PushBridge> {
+  final _subs = <StreamSubscription<PushMessage>>[];
+
+  @override
+  void initState() {
+    super.initState();
+    final push = ref.read(pushServiceProvider);
+    // Builds the settings controller, which registers this phone when signed in.
+    ref.read(notificationSettingsProvider);
+    push.start().then((ready) {
+      if (!ready || !mounted) return;
+      _subs.add(push.onOpened.listen(_open));
+      _subs.add(push.onForeground.listen(_show));
+    });
+  }
+
+  @override
+  void dispose() {
+    for (final s in _subs) {
+      s.cancel();
+    }
+    super.dispose();
+  }
+
+  void _open(PushMessage m) {
+    final route = pushRoute(m.data);
+    if (route == null) return;
+    final router = ref.read(routerProvider);
+    if (route == '/progress') {
+      router.go(route);
+    } else {
+      router.push(route);
+    }
+  }
+
+  void _show(PushMessage m) {
+    if (m.data['type'] == 'streak' || m.data['type'] == 'daily_reminder') {
+      ref.invalidate(progressProvider);
+    }
+    final text = [m.title, m.body].whereType<String>().join(' · ');
+    if (text.isEmpty) return;
+    final messenger = rootMessengerKey.currentState;
+    final ctx = rootMessengerKey.currentContext;
+    if (messenger == null || ctx == null) return;
+    final route = pushRoute(m.data);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(text),
+        action: route == null
+            ? null
+            : SnackBarAction(
+                label: AppLocalizations.of(ctx).openNotification,
+                onPressed: () => _open(m),
+              ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}

@@ -1,0 +1,3 @@
+# Only docker/ is copied into the image; the backend is mounted at run time.
+*
+!docker/

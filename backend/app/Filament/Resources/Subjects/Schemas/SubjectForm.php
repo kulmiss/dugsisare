@@ -1,0 +1,27 @@
+<?php
+
+namespace App\Filament\Resources\Subjects\Schemas;
+
+use App\Models\Grade;
+use App\Models\Subject;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+
+class SubjectForm
+{
+    public static function configure(Schema $schema): Schema
+    {
+        return $schema->components([
+            Section::make()->columns(2)->schema([
+                Select::make('grade_id')->label('Grade')->relationship('grade', 'name')->required()->preload()
+                    ->default(fn () => Grade::query()->value('id')),
+                TextInput::make('name')->required()->maxLength(80),
+                Select::make('icon')->options(Subject::ICONS)->default('book')->required()
+                    ->helperText('Line icon shown in the app.'),
+                TextInput::make('sort_order')->numeric()->default(0)->label('Order'),
+            ]),
+        ]);
+    }
+}

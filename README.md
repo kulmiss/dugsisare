@@ -20,6 +20,16 @@ Past national exam papers, textbooks and short quizzes. Works offline. No ads.
 
 > **Reminder:** this repo should be made **private** before launch.
 
+## Guides
+
+- [Run the backend and admin panel with Docker](docs/local-docker.md)
+- [Deploy the backend to cPanel](docs/deploy-cpanel.md)
+- [Google sign-in setup](docs/google-sign-in.md)
+- [Release signing (keystore)](docs/release-signing.md)
+- [WaafiPay setup](docs/waafipay.md)
+- [Push notifications (Firebase)](docs/push-notifications.md)
+- [Launch checklist (Google Play)](docs/play-launch.md)
+
 ## Run the tests
 
 ```bash
