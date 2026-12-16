@@ -10,7 +10,7 @@ class CreateAdmin extends Command
 {
     protected $signature = 'dugsi:create-admin {email} {--name=Owner} {--password=}';
 
-    protected $description = 'Create the single superadmin for /admin (password + authenticator app).';
+    protected $description = 'Create the single superadmin for /admin (password; authenticator app optional in Profile).';
 
     public function handle(): int
     {
@@ -41,7 +41,7 @@ class CreateAdmin extends Command
             'is_admin' => true,
         ])->forceFill(['email_verified_at' => now()])->save();
 
-        $this->info('Admin created. Open /admin, sign in, then scan the QR code with your authenticator app.');
+        $this->info('Admin created. Open /admin and sign in. To add 2FA: Profile > Authenticator app > Set up.');
 
         return self::SUCCESS;
     }

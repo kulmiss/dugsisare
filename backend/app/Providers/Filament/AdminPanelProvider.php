@@ -34,6 +34,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
+            ->profile(isSimple: false) // where an admin turns the authenticator app on or off
             ->brandName('Dugsi Sare')
             ->brandLogo(asset('images/wordmark-light.svg'))
             ->darkModeBrandLogo(asset('images/wordmark-dark.svg'))
@@ -48,9 +49,10 @@ class AdminPanelProvider extends PanelProvider
             ->defaultAvatarProvider(InitialsAvatarProvider::class)
             ->maxContentWidth(Width::SevenExtraLarge)
             ->sidebarCollapsibleOnDesktop()
+            // Optional: an admin who turns on the authenticator app in their profile is asked for the code at every sign-in.
             ->multiFactorAuthentication([
                 AppAuthentication::make()->recoverable(),
-            ], isRequired: true)
+            ], isRequired: false)
             ->navigationGroups(['Content', 'Students', 'App'])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')

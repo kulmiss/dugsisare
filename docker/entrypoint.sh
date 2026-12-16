@@ -14,6 +14,18 @@ if [ ! -f vendor/autoload.php ] || [ composer.lock -nt vendor/autoload.php ]; th
   touch vendor/autoload.php
 fi
 
+# Write the Docker database settings into .env. "php artisan serve" starts its web
+# workers with .env only, so the settings must be there, not just in the environment.
+set_env() {
+  sed -i -E "/^#? ?$1=/d" .env
+  printf '%s=%s\n' "$1" "$2" >> .env
+}
+for var in DB_CONNECTION DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD APP_URL QUEUE_CONNECTION; do
+  value="$(printenv "$var" || true)"
+  if [ -n "$value" ]; then set_env "$var" "$value"; fi
+done
+rm -f bootstrap/cache/config.php
+
 if ! grep -q '^APP_KEY=base64:' .env; then
   php artisan key:generate --force
 fi
@@ -40,7 +52,7 @@ echo ""
 echo "  Admin panel: ${APP_URL:-http://localhost:8000}/admin"
 echo "  Email:       ${LOCAL_ADMIN_EMAIL:-admin@dugsisare.test}"
 echo "  Password:    ${LOCAL_ADMIN_PASSWORD:-dugsisare-local}"
-echo "  First sign-in shows a QR code: scan it with Google Authenticator or Microsoft Authenticator."
+echo "  2FA is optional: Profile > Authenticator app > Set up."
 echo ""
 
 exec php artisan serve --host=0.0.0.0 --port=8000

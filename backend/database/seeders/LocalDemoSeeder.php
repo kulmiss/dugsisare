@@ -21,8 +21,8 @@ use RuntimeException;
  * Made-up data for trying the admin panel on your own computer (Docker).
  * Never runs in production. Runs once: it does nothing when an admin already exists.
  *
- * Admin: LOCAL_ADMIN_EMAIL / LOCAL_ADMIN_PASSWORD (defaults below). No authenticator yet:
- * the first sign-in shows a QR code to scan, like on the real server.
+ * Admin: LOCAL_ADMIN_EMAIL / LOCAL_ADMIN_PASSWORD (defaults below). Signs in with the password;
+ * the authenticator app (2FA) is optional and turned on from Profile.
  */
 class LocalDemoSeeder extends Seeder
 {

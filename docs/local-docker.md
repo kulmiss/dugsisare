@@ -27,14 +27,15 @@ The first start takes a few minutes: it builds the image, installs PHP packages,
 - Email: `admin@dugsisare.test`
 - Password: `dugsisare-local`
 
-The first sign-in asks you to set up two-factor authentication, like on the real server:
+Two-factor authentication (2FA) is optional. To turn it on:
 
-1. Click **Set up**.
-2. Scan the QR code with Google Authenticator or Microsoft Authenticator on your phone.
-3. Type the 6-digit code from the app and your password (`dugsisare-local`), then click **Next**.
-4. Save the recovery codes, click **Enable authenticator app**, then **Continue**.
+1. Click your initials (top right) > **Profile**.
+2. Under **Authenticator app**, click **Set up**.
+3. Scan the QR code with Google Authenticator or Microsoft Authenticator on your phone.
+4. Type the 6-digit code from the app and your password, then click **Next**.
+5. Save the recovery codes and click **Enable authenticator app**.
 
-After that, each sign-in asks for the email, the password and the 6-digit code.
+After that, each sign-in also asks for the 6-digit code. You can turn it off again in Profile.
 
 ## Everyday commands
 

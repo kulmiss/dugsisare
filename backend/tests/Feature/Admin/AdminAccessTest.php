@@ -3,8 +3,10 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\User;
+use Filament\Auth\Pages\Login;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class AdminAccessTest extends TestCase
@@ -22,12 +24,34 @@ class AdminAccessTest extends TestCase
         $this->actingAs($student)->get('/admin')->assertForbidden();
     }
 
-    public function test_admin_without_authenticator_app_must_set_it_up_first(): void
+    public function test_admin_without_authenticator_app_can_open_the_panel(): void
     {
         $admin = User::factory()->admin()->create(['app_authentication_secret' => null]);
-        $res = $this->actingAs($admin)->get('/admin');
-        $res->assertRedirect();
-        $this->assertStringContainsString('multi-factor-authentication', $res->headers->get('Location'));
+        $this->actingAs($admin)->get('/admin')->assertOk();
+    }
+
+    public function test_admin_can_turn_on_the_authenticator_app_from_the_profile(): void
+    {
+        $admin = User::factory()->admin()->create(['app_authentication_secret' => null]);
+        $this->actingAs($admin)->get('/admin/profile')->assertOk()->assertSee('Authenticator app');
+    }
+
+    public function test_password_alone_signs_in_an_admin_without_the_authenticator_app(): void
+    {
+        $admin = User::factory()->admin()->create(['app_authentication_secret' => null, 'password' => 'a-long-password-1']);
+        Livewire::test(Login::class)
+            ->fillForm(['email' => $admin->email, 'password' => 'a-long-password-1'])
+            ->call('authenticate');
+        $this->assertAuthenticatedAs($admin);
+    }
+
+    public function test_admin_with_the_authenticator_app_still_needs_the_code(): void
+    {
+        $admin = User::factory()->admin()->create(['password' => 'a-long-password-1']);
+        Livewire::test(Login::class)
+            ->fillForm(['email' => $admin->email, 'password' => 'a-long-password-1'])
+            ->call('authenticate');
+        $this->assertGuest();
     }
 
     public function test_admin_with_authenticator_app_can_open_the_panel(): void

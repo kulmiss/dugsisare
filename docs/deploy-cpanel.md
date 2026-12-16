@@ -51,7 +51,7 @@ php artisan config:cache && php artisan route:cache && php artisan view:cache
 ```
 Make sure `storage/` and `bootstrap/cache/` are writable (755 folders is usually enough on cPanel).
 
-Open `https://api.yourdomain.com/admin`, sign in, and set up the authenticator app (2FA). **Save the recovery codes.**
+Open `https://api.yourdomain.com/admin` and sign in. 2FA is optional, but strongly recommended on the live server: click your initials (top right) > **Profile** > **Authenticator app** > **Set up**. **Save the recovery codes.**
 
 ## 5. Cron (one line)
 cPanel → *Cron Jobs* → *Every minute*:
@@ -77,4 +77,4 @@ Turn on **Maintenance** in the admin (App settings) first if the update is big.
 ## 7. Check it works
 - `https://api.yourdomain.com/api/v1/config` shows prices.
 - `https://api.yourdomain.com/privacy`, `/terms` and `/delete-account` open.
-- The admin panel asks for the 2FA code.
+- The admin panel asks for the 2FA code (if you turned on the authenticator app).
