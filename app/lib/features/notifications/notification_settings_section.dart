@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/content/content_repository.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -17,6 +18,9 @@ class NotificationSettingsSection extends ConsumerWidget {
     final t = Theme.of(context).textTheme;
     final s = ref.watch(notificationSettingsProvider);
     final ctrl = ref.read(notificationSettingsProvider.notifier);
+    final f = ref.watch(featuresProvider);
+    // Types the admin switched off are not sent, so they are not shown.
+    if (!f.anyNotification) return const SizedBox.shrink();
 
     Future<void> save(NotificationSettings next) async {
       final messenger = ScaffoldMessenger.of(context);
@@ -48,25 +52,28 @@ class NotificationSettingsSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionLabel(l.notificationsLabel),
-        toggle(
-          'content',
-          l.notifyNewContent,
-          s.newContent,
-          (v) => s.copyWith(newContent: v),
-        ),
-        toggle(
-          'quizzes',
-          l.notifyNewQuizzes,
-          s.newQuizzes,
-          (v) => s.copyWith(newQuizzes: v),
-        ),
-        toggle(
-          'reminder',
-          l.notifyDailyReminder,
-          s.dailyReminder,
-          (v) => s.copyWith(dailyReminder: v),
-        ),
-        if (s.dailyReminder)
+        if (f.notifyNewContent)
+          toggle(
+            'content',
+            l.notifyNewContent,
+            s.newContent,
+            (v) => s.copyWith(newContent: v),
+          ),
+        if (f.notifyNewQuizzes)
+          toggle(
+            'quizzes',
+            l.notifyNewQuizzes,
+            s.newQuizzes,
+            (v) => s.copyWith(newQuizzes: v),
+          ),
+        if (f.notifyDailyReminder)
+          toggle(
+            'reminder',
+            l.notifyDailyReminder,
+            s.dailyReminder,
+            (v) => s.copyWith(dailyReminder: v),
+          ),
+        if (f.notifyDailyReminder && s.dailyReminder)
           ListTile(
             key: const Key('reminder-time'),
             contentPadding: const EdgeInsets.only(left: 16),
@@ -94,13 +101,14 @@ class NotificationSettingsSection extends ConsumerWidget {
               );
             },
           ),
-        toggle(
-          'streak',
-          l.notifyStreak,
-          s.streak,
-          (v) => s.copyWith(streak: v),
-          subtitle: l.notifyStreakSub,
-        ),
+        if (f.notifyStreak && f.streaks)
+          toggle(
+            'streak',
+            l.notifyStreak,
+            s.streak,
+            (v) => s.copyWith(streak: v),
+            subtitle: l.notifyStreakSub,
+          ),
       ],
     );
   }

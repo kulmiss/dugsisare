@@ -543,5 +543,42 @@
   "weekdayWed": "W",
   "weekdayThu": "T",
   "weekdayFri": "F",
-  "openNotification": "Open"
+  "openNotification": "Open",
+  "countExams": "{count, plural, =1{1 exam} other{{count} exams}}",
+  "@countExams": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countPapers": "{count, plural, =1{1 paper} other{{count} papers}}",
+  "@countPapers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countBooks": "{count, plural, =1{1 book} other{{count} books}}",
+  "@countBooks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "countQuizzes": "{count, plural, =1{1 quiz} other{{count} quizzes}}",
+  "@countQuizzes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "featureOffTitle": "Turned off for now",
+  "featureOffBody": "This part of the app is paused. Please check again later.",
+  "purchasesPausedTitle": "Buying Premium is paused",
+  "purchasesPausedBody": "You cannot buy Premium in the app right now. Premium you already have keeps working.",
+  "downloadsPaused": "New downloads are paused for now. Files already on your phone still open."
 }

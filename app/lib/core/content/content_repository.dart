@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -34,9 +37,30 @@ class ContentRepository {
     }
   }
 
-  Map<String, dynamic>? _saved(String path) {
-    final s = _prefs.getString('cache:$path');
-    return s == null ? null : jsonDecode(s) as Map<String, dynamic>;
+  Map<String, dynamic>? _saved(String path) => saved(path)?.data;
+
+  /// The last copy kept on the phone, or null if there is none or it is damaged.
+  ({Map<String, dynamic> data, String raw})? saved(String path) {
+    final raw = _prefs.getString('cache:$path');
+    if (raw == null) return null;
+    try {
+      return (data: jsonDecode(raw) as Map<String, dynamic>, raw: raw);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Always asks the server, then keeps the answer as the new copy.
+  Future<({Map<String, dynamic> data, String raw})> fetch(String path) async {
+    try {
+      final res = await _dio.get<Map<String, dynamic>>(path);
+      final data = res.data!;
+      final raw = jsonEncode(data);
+      await _prefs.setString('cache:$path', raw);
+      return (data: data, raw: raw);
+    } on DioException catch (e) {
+      throw toApiException(e);
+    }
   }
 
   Future<Catalog> catalog() async =>
@@ -69,14 +93,169 @@ final contentRepositoryProvider = Provider<ContentRepository>(
   ),
 );
 
-final catalogProvider = FutureProvider<Catalog>(
-  (ref) => ref.watch(contentRepositoryProvider).catalog(),
+/// Shows the copy saved on the phone at once, then checks the server in the
+/// background and updates the screen only if something changed.
+/// With no saved copy (first open) it waits for the server.
+abstract class CachedController<T> extends AsyncNotifier<T> {
+  String get path;
+  T parse(Map<String, dynamic> json);
+
+  /// Used when there is no copy and the server cannot be reached. Null shows an error.
+  T? get fallback => null;
+
+  /// Check the server again when the app comes back to the front.
+  bool get refreshOnResume => false;
+
+  /// Coming back sooner than this after the last check does not ask again.
+  @visibleForTesting
+  static Duration resumeGap = const Duration(seconds: 30);
+
+  String? _raw;
+  DateTime? _lastChecked;
+  int _generation = 0;
+
+  @override
+  FutureOr<T> build() {
+    final repo = ref.watch(contentRepositoryProvider);
+    final gen = ++_generation;
+    if (refreshOnResume) {
+      final lifecycle = AppLifecycleListener(
+        onResume: () => revalidate(minGap: resumeGap),
+      );
+      ref.onDispose(lifecycle.dispose);
+    }
+    final saved = repo.saved(path);
+    if (saved != null) {
+      try {
+        final value = parse(saved.data);
+        _raw = saved.raw;
+        Future.microtask(() => _check(gen, quiet: true));
+        return value;
+      } catch (_) {
+        // A damaged copy: fall through and ask the server.
+      }
+    }
+    return _first(repo, gen);
+  }
+
+  Future<T> _first(ContentRepository repo, int gen) async {
+    try {
+      final fresh = await repo.fetch(path);
+      if (gen == _generation) {
+        _raw = fresh.raw;
+        _lastChecked = DateTime.now();
+      }
+      return parse(fresh.data);
+    } catch (e) {
+      final f = fallback;
+      if (f != null) return f;
+      rethrow;
+    }
+  }
+
+  /// Background check. Keeps what is shown if the server cannot be reached.
+  Future<void> revalidate({Duration minGap = Duration.zero}) async {
+    final last = _lastChecked;
+    if (last != null && DateTime.now().difference(last) < minGap) return;
+    await _check(_generation, quiet: true);
+  }
+
+  /// Pull to refresh: asks the server now. Errors show only if nothing is on screen yet.
+  Future<void> reload() => _check(_generation, quiet: false);
+
+  Future<void>? _inFlight;
+
+  /// One request at a time: a second call while one runs waits for it.
+  Future<void> _check(int gen, {required bool quiet}) {
+    final running = _inFlight;
+    if (running != null) return running;
+    final next = _checkNow(gen, quiet: quiet);
+    _inFlight = next;
+    return next.whenComplete(() {
+      if (identical(_inFlight, next)) _inFlight = null;
+    });
+  }
+
+  Future<void> _checkNow(int gen, {required bool quiet}) async {
+    if (!ref.mounted || gen != _generation) return;
+    _lastChecked = DateTime.now();
+    try {
+      final fresh = await ref.read(contentRepositoryProvider).fetch(path);
+      if (!ref.mounted || gen != _generation) return;
+      if (fresh.raw == _raw && state.hasValue) return;
+      final value = parse(fresh.data);
+      _raw = fresh.raw;
+      state = AsyncData(value);
+    } catch (e, st) {
+      if (!ref.mounted || gen != _generation) return;
+      if (!quiet && !state.hasValue) state = AsyncError(e, st);
+    }
+  }
+}
+
+class CatalogController extends CachedController<Catalog> {
+  @override
+  String get path => '/catalog';
+  @override
+  bool get refreshOnResume => true;
+  @override
+  Catalog parse(Map<String, dynamic> json) => Catalog.fromJson(json);
+}
+
+class SubjectController extends CachedController<SubjectDetail> {
+  SubjectController(this.id);
+  final int id;
+  @override
+  String get path => '/subjects/$id';
+  @override
+  SubjectDetail parse(Map<String, dynamic> json) =>
+      SubjectDetail.fromJson(json);
+}
+
+class ConfigController extends CachedController<AppConfig> {
+  @override
+  FutureOr<AppConfig> build() {
+    // The server said something is switched off: fetch the switches now.
+    final sub = ref
+        .watch(featureOffEventsProvider)
+        .stream
+        .listen((_) => revalidate());
+    ref.onDispose(sub.cancel);
+    return super.build();
+  }
+
+  @override
+  String get path => '/config';
+  @override
+  bool get refreshOnResume => true;
+  @override
+  AppConfig get fallback => AppConfig.fallback;
+  @override
+  AppConfig parse(Map<String, dynamic> json) => AppConfig.fromJson(json);
+}
+
+/// Subjects as the server last sent them. Screens use [visibleCatalogProvider].
+final catalogProvider = AsyncNotifierProvider<CatalogController, Catalog>(
+  CatalogController.new,
 );
 
-final subjectProvider = FutureProvider.family<SubjectDetail, int>(
-  (ref, id) => ref.watch(contentRepositoryProvider).subject(id),
+/// The catalog without anything the admin has switched off.
+final visibleCatalogProvider = Provider<AsyncValue<Catalog>>((ref) {
+  final f = ref.watch(featuresProvider);
+  return ref.watch(catalogProvider).whenData((c) => c.visible(f));
+});
+
+/// Opened again each time the subject screen opens, so its list is checked in the background.
+final subjectProvider = AsyncNotifierProvider.autoDispose
+    .family<SubjectController, SubjectDetail, int>(SubjectController.new);
+
+final configProvider = AsyncNotifierProvider<ConfigController, AppConfig>(
+  ConfigController.new,
 );
 
-final configProvider = FutureProvider<AppConfig>(
-  (ref) => ref.watch(contentRepositoryProvider).config(),
+/// What the admin has switched on. All on until the server says otherwise.
+final featuresProvider = Provider<AppFeatures>(
+  (ref) => ref.watch(
+    configProvider.select((c) => c.value?.features ?? const AppFeatures()),
+  ),
 );

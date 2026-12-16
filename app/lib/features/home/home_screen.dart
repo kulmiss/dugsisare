@@ -12,6 +12,7 @@ import '../../core/widgets/ds_widgets.dart';
 import '../../core/widgets/format.dart';
 import '../../core/widgets/subject_icon.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../gate/feature_gate.dart';
 import '../premium/premium_reminder.dart';
 import '../auth/auth_controller.dart';
 import '../progress/progress_repository.dart';
@@ -34,25 +35,27 @@ class HomeScreen extends ConsumerWidget {
     final title = auth is SignedIn
         ? l.greetingName(greeting, auth.user.firstName)
         : greeting;
-    final catalog = ref.watch(catalogProvider);
+    final catalog = ref.watch(visibleCatalogProvider);
     final config = ref.watch(configProvider).value;
+    final f = ref.watch(featuresProvider);
     final last = ref.watch(lastReadProvider);
     final downloads = ref.watch(downloadManagerProvider);
     final streak = ref.watch(streakProvider);
+    final lastDownload = last == null ? null : downloads[last.key];
     final lastItem =
-        last != null && downloads[last.key]?.status == DownloadStatus.done
-        ? downloads[last.key]!.item
+        lastDownload?.status == DownloadStatus.done &&
+            lastDownload?.item != null &&
+            f.showsKind(lastDownload!.item!.kind)
+        ? lastDownload.item
         : null;
 
     return SafeArea(
       child: PhoneWidth(
         child: RefreshIndicator(
-          onRefresh: () async {
-            ref.invalidate(configProvider);
-            await ref
-                .refresh(catalogProvider.future)
-                .catchError((_) => const Catalog(gradeName: '', subjects: []));
-          },
+          onRefresh: () => Future.wait([
+            ref.read(configProvider.notifier).reload(),
+            ref.read(catalogProvider.notifier).reload(),
+          ]),
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             children: [
@@ -73,10 +76,10 @@ class HomeScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  if (streak != null && streak.current > 0) ...[
+                  if (f.streaks && streak != null && streak.current > 0) ...[
                     StreakChip(
                       weeks: streak.current,
-                      onTap: () => context.go('/progress'),
+                      onTap: f.progress ? () => context.go('/progress') : null,
                     ),
                     const SizedBox(width: 8),
                   ],
@@ -133,7 +136,8 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 ),
               ],
-              if (config?.exam case final e? when e.isSet) ...[
+              if (config?.exam case final e?
+                  when e.isSet && f.examCountdown) ...[
                 const SizedBox(height: 18),
                 ExamCountdownCard(exam: e, compact: true),
               ],
@@ -183,7 +187,7 @@ class HomeScreen extends ConsumerWidget {
                           title: l.nothingYet,
                           body: l.nothingYetBody,
                         )
-                      : SubjectGrid(subjects: value.subjects),
+                      : SubjectGrid(subjects: value.subjects, features: f),
                 AsyncError() => LoadError(
                   message: l.couldNotLoad,
                   retryLabel: l.tryAgain,
@@ -207,8 +211,13 @@ class HomeScreen extends ConsumerWidget {
 
 /// Two-column grid with hairline dividers, like the design.
 class SubjectGrid extends StatelessWidget {
-  const SubjectGrid({super.key, required this.subjects});
+  const SubjectGrid({
+    super.key,
+    required this.subjects,
+    this.features = const AppFeatures(),
+  });
   final List<SubjectSummary> subjects;
+  final AppFeatures features;
 
   @override
   Widget build(BuildContext context) {
@@ -264,7 +273,13 @@ class SubjectGrid extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              l.subjectCardMeta(s.examCount, s.bookCount),
+              subjectCardMetaText(
+                l,
+                features,
+                exams: s.examCount,
+                books: s.bookCount,
+                quizzes: s.quizCount,
+              ),
               style: t.bodySmall,
             ),
           ],

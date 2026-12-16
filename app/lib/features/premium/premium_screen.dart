@@ -186,6 +186,8 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
     final status = ref.watch(premiumControllerProvider);
     final active = ref.watch(premiumActiveProvider);
     final paying = _phase == _Phase.paying;
+    // The admin paused buying. A payment already started still finishes.
+    final paused = !ref.watch(featuresProvider).premiumPurchase && !paying;
     final benefits = [
       l.premiumBenefit1,
       l.premiumBenefit2,
@@ -238,95 +240,123 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
             ),
           ),
         ],
-        const SizedBox(height: 16),
-        _PlanCard(
-          selected: _plan == PremiumPlan.yearly,
-          title: l.planYearly,
-          badge: save > 0 ? l.planSave(save) : null,
-          sub: l.planYearlySub(formatUsd(yearly / 12)),
-          price: formatUsd(yearly),
-          onTap: paying
-              ? null
-              : () => setState(() => _plan = PremiumPlan.yearly),
-        ),
-        const SizedBox(height: 10),
-        _PlanCard(
-          selected: _plan == PremiumPlan.monthly,
-          title: l.planMonthly,
-          sub: l.planMonthlySub,
-          price: formatUsd(monthly),
-          onTap: paying
-              ? null
-              : () => setState(() => _plan = PremiumPlan.monthly),
-        ),
-        if (signedIn) ...[
+        if (paused) ...[
           const SizedBox(height: 20),
-          Text(l.walletNumber, style: t.labelLarge!.copyWith(color: c.muted)),
-          const SizedBox(height: 8),
-          TextField(
-            key: const Key('wallet-number'),
-            controller: _phone,
-            enabled: !paying,
-            keyboardType: TextInputType.phone,
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[\d ]')),
-              LengthLimitingTextInputFormatter(12),
-            ],
-            style: t.titleMedium,
-            decoration: InputDecoration(
-              hintText: l.walletNumberHint,
-              prefixIcon: Padding(
-                padding: const EdgeInsets.only(left: 16, right: 12),
-                child: Text(
-                  '+252',
-                  style: t.titleMedium!.copyWith(color: c.muted),
+          Hairline(
+            key: const Key('purchases-paused'),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.pause_circle_outline, size: 18, color: c.accent),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l.purchasesPausedTitle,
+                        style: t.bodyMedium!.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(l.purchasesPausedBody, style: t.bodySmall),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ] else ...[
+          const SizedBox(height: 16),
+          _PlanCard(
+            selected: _plan == PremiumPlan.yearly,
+            title: l.planYearly,
+            badge: save > 0 ? l.planSave(save) : null,
+            sub: l.planYearlySub(formatUsd(yearly / 12)),
+            price: formatUsd(yearly),
+            onTap: paying
+                ? null
+                : () => setState(() => _plan = PremiumPlan.yearly),
+          ),
+          const SizedBox(height: 10),
+          _PlanCard(
+            selected: _plan == PremiumPlan.monthly,
+            title: l.planMonthly,
+            sub: l.planMonthlySub,
+            price: formatUsd(monthly),
+            onTap: paying
+                ? null
+                : () => setState(() => _plan = PremiumPlan.monthly),
+          ),
+          if (signedIn) ...[
+            const SizedBox(height: 20),
+            Text(l.walletNumber, style: t.labelLarge!.copyWith(color: c.muted)),
+            const SizedBox(height: 8),
+            TextField(
+              key: const Key('wallet-number'),
+              controller: _phone,
+              enabled: !paying,
+              keyboardType: TextInputType.phone,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[\d ]')),
+                LengthLimitingTextInputFormatter(12),
+              ],
+              style: t.titleMedium,
+              decoration: InputDecoration(
+                hintText: l.walletNumberHint,
+                prefixIcon: Padding(
+                  padding: const EdgeInsets.only(left: 16, right: 12),
+                  child: Text(
+                    '+252',
+                    style: t.titleMedium!.copyWith(color: c.muted),
+                  ),
+                ),
+                prefixIconConstraints: const BoxConstraints(
+                  minWidth: 0,
+                  minHeight: 0,
                 ),
               ),
-              prefixIconConstraints: const BoxConstraints(
-                minWidth: 0,
-                minHeight: 0,
-              ),
+              onChanged: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
             ),
-            onChanged: (_) {
-              if (_error != null) setState(() => _error = null);
-            },
+          ],
+          if (_error != null) ...[
+            const SizedBox(height: 10),
+            Text(_error!, style: t.bodyMedium!.copyWith(color: c.danger)),
+          ],
+          const SizedBox(height: 24),
+          FilledButton(
+            onPressed: paying ? null : () => _pay(l),
+            child: paying
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: c.muted,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Flexible(
+                        child: Text(
+                          l.payWaiting,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  )
+                : Text(signedIn ? l.payWith(price) : l.signInToPay),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            l.payFooter,
+            textAlign: TextAlign.center,
+            style: t.bodySmall!.copyWith(color: c.muted),
           ),
         ],
-        if (_error != null) ...[
-          const SizedBox(height: 10),
-          Text(_error!, style: t.bodyMedium!.copyWith(color: c.danger)),
-        ],
-        const SizedBox(height: 24),
-        FilledButton(
-          onPressed: paying ? null : () => _pay(l),
-          child: paying
-              ? Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: c.muted,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Flexible(
-                      child: Text(
-                        l.payWaiting,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                )
-              : Text(signedIn ? l.payWith(price) : l.signInToPay),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          l.payFooter,
-          textAlign: TextAlign.center,
-          style: t.bodySmall!.copyWith(color: c.muted),
-        ),
       ],
     );
   }

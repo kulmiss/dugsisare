@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth/sign_in_screen.dart';
+import '../../features/gate/feature_gate.dart';
 import '../../features/premium/payment_history_screen.dart';
 import '../../features/premium/payments.dart';
 import '../../features/premium/premium_screen.dart';
@@ -71,7 +72,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/study-plan',
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => const StudyPlanScreen(),
+        builder: (context, state) => FeatureGate(
+          isOn: (f) => f.studyPlan,
+          child: const StudyPlanScreen(),
+        ),
       ),
       GoRoute(
         path: '/subject/:id',
@@ -88,9 +92,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/quiz/:id',
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => QuizFlowScreen(
-          quizId: int.parse(state.pathParameters['id']!),
-          subjectName: (state.extra as String?) ?? '',
+        builder: (context, state) => FeatureGate(
+          isOn: (f) => f.quizzes,
+          child: QuizFlowScreen(
+            quizId: int.parse(state.pathParameters['id']!),
+            subjectName: (state.extra as String?) ?? '',
+          ),
         ),
       ),
       StatefulShellRoute.indexedStack(
@@ -113,7 +120,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/progress',
-                builder: (_, _) => const ProgressScreen(),
+                builder: (_, _) => FeatureGate(
+                  isOn: (f) => f.progress,
+                  page: false,
+                  child: const ProgressScreen(),
+                ),
               ),
             ],
           ),

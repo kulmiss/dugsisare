@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/content/content_repository.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/format.dart';
@@ -31,6 +32,10 @@ class PremiumReminder extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final days = ref.watch(premiumDaysLeftProvider);
     if (days == null || days < 0 || days > 3) return const SizedBox.shrink();
+    // "Renew" makes no sense while the admin has paused buying.
+    if (!ref.watch(featuresProvider).premiumPurchase) {
+      return const SizedBox.shrink();
+    }
     final l = AppLocalizations.of(context);
     final c = context.ds;
     final t = Theme.of(context).textTheme;

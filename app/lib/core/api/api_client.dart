@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,11 +17,20 @@ class ApiException implements Exception {
   String toString() => 'ApiException($code, $status)';
 }
 
+/// Fires when the server answers "feature_off". The config listens and fetches the switches.
+/// Kept apart from the config so the network layer does not depend on it.
+final featureOffEventsProvider = Provider<StreamController<void>>((ref) {
+  final c = StreamController<void>.broadcast();
+  ref.onDispose(c.close);
+  return c;
+});
+
 /// Tests swap the network layer here and keep the real interceptors.
 final httpAdapterProvider = Provider<HttpClientAdapter?>((ref) => null);
 
 final dioProvider = Provider<Dio>((ref) {
   final store = ref.watch(secureStoreProvider);
+  final featureOff = ref.watch(featureOffEventsProvider);
   final dio = Dio(
     BaseOptions(
       baseUrl: Env.apiBaseUrl,
@@ -45,6 +56,10 @@ final dioProvider = Provider<Dio>((ref) {
         if ((status == 401 || banned) &&
             e.requestOptions.headers.containsKey('Authorization')) {
           ref.read(authControllerProvider.notifier).forceSignedOut();
+        }
+        // The admin switched something off since the last check: fetch the switches now.
+        if (status == 403 && data is Map && data['code'] == 'feature_off') {
+          featureOff.add(null);
         }
         h.next(e);
       },

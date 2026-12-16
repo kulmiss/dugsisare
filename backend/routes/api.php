@@ -38,7 +38,7 @@ Route::prefix('v1')->group(function () {
         Route::get('payments/{id}', [PaymentController::class, 'show'])->whereNumber('id');
         Route::post('payments', [PaymentController::class, 'store'])->middleware([BlockDuringMaintenance::class, RequireFeature::class.':premium_purchase', 'throttle:6,1,pay']);
 
-        Route::get('progress', [ProgressController::class, 'show'])->middleware([RequireFeature::class.':progress', 'throttle:60,1,progress']);
+        Route::get('progress', [ProgressController::class, 'show'])->middleware([RequireFeature::class.':progress|streaks', 'throttle:60,1,progress']);
         Route::post('attempts', [ProgressController::class, 'storeAttempt'])->middleware([RequireFeature::class.':quizzes', 'throttle:60,1,attempts']);
         Route::get('study-plan', [ProgressController::class, 'plan'])->middleware([RequireFeature::class.':study_plan', 'throttle:60,1,plan']);
         Route::put('study-plan', [ProgressController::class, 'updatePlan'])->middleware([RequireFeature::class.':study_plan', 'throttle:30,1,plan-save']);

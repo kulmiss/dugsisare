@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/content/content_repository.dart';
 import '../../core/content/models.dart';
 import '../../core/files/download_manager.dart';
 import '../../core/theme/app_theme.dart';
@@ -164,7 +165,9 @@ class DownloadAllButton extends ConsumerWidget {
               states[i.key]?.status != DownloadStatus.done,
         )
         .toList();
-    if (items.isEmpty) return const SizedBox.shrink();
+    if (items.isEmpty || !ref.watch(featuresProvider).downloads) {
+      return const SizedBox.shrink();
+    }
     final size = todo.fold<int>(0, (a, i) => a + i.size);
     return Align(
       alignment: Alignment.centerLeft,

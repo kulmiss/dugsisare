@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/content/content_repository.dart';
+import '../../core/content/models.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
@@ -25,7 +26,8 @@ class ProgressScreen extends ConsumerWidget {
     final t = Theme.of(context).textTheme;
     final c = context.ds;
     final auth = ref.watch(authControllerProvider);
-    final exam = ref.watch(configProvider).value?.exam;
+    final f = ref.watch(featuresProvider);
+    final exam = f.examCountdown ? ref.watch(configProvider).value?.exam : null;
 
     if (auth is! SignedIn) {
       return SafeArea(
@@ -56,8 +58,9 @@ class ProgressScreen extends ConsumerWidget {
       child: PhoneWidth(
         child: RefreshIndicator(
           onRefresh: () async {
-            ref.invalidate(configProvider);
+            final config = ref.read(configProvider.notifier).reload();
             await ref.refresh(progressProvider.future).catchError((_) => null);
+            await config;
           },
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -77,7 +80,13 @@ class ProgressScreen extends ConsumerWidget {
                   ),
                 )
               else
-                ..._content(context, ref, data, exam ?? data.exam),
+                ..._content(
+                  context,
+                  ref,
+                  data,
+                  f,
+                  f.examCountdown ? (exam ?? data.exam) : const ExamCountdown(),
+                ),
               const SizedBox(height: 24),
             ],
           ),
@@ -90,19 +99,22 @@ class ProgressScreen extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     ProgressSummary p,
+    AppFeatures f,
     ExamCountdown exam,
   ) {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
     final c = context.ds;
     return [
-      StreakCard(streak: p.streak),
-      if (exam.isSet) ...[
+      if (f.streaks) ...[
+        StreakCard(streak: p.streak),
         const SizedBox(height: 12),
-        ExamCountdownCard(exam: exam),
       ],
-      const SizedBox(height: 12),
-      const StudyPlanCard(),
+      if (exam.isSet) ...[
+        ExamCountdownCard(exam: exam),
+        const SizedBox(height: 12),
+      ],
+      if (f.studyPlan) const StudyPlanCard(),
       SectionLabel(l.scoresLabel),
       if (p.quizzesDone == 0)
         EmptyState(

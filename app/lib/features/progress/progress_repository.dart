@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/content/content_repository.dart';
 import '../../core/storage/prefs.dart';
 import '../../core/widgets/format.dart';
 import '../auth/auth_controller.dart';
@@ -112,8 +113,14 @@ class ProgressRepository {
           } on DioException catch (e) {
             final s = e.response?.statusCode;
             // The server refused this one for good (quiz removed, bad data): drop it.
-            // Offline, server trouble, sign-in or rate limit: keep it for later.
-            if (s != null && s >= 400 && s < 500 && s != 401 && s != 429) {
+            // Offline, server trouble, sign-in, rate limit or quizzes paused by the admin: keep it for later.
+            final paused = toApiException(e).code == 'feature_off';
+            if (s != null &&
+                s >= 400 &&
+                s < 500 &&
+                s != 401 &&
+                s != 429 &&
+                !paused) {
               drop = true;
             } else {
               return;
@@ -168,6 +175,9 @@ final progressRepositoryProvider = Provider<ProgressRepository>((ref) {
 final progressProvider = FutureProvider<ProgressSummary?>((ref) async {
   final repo = ref.watch(progressRepositoryProvider);
   if (ref.watch(authControllerProvider) is! SignedIn) return null;
+  final f = ref.watch(featuresProvider);
+  // Nothing on screen uses it while both are switched off.
+  if (!f.progress && !f.streaks) return repo.saved();
   return repo.load();
 });
 

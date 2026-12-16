@@ -1,18 +1,63 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/content/content_repository.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/gen/app_localizations.dart';
 
 /// Bottom navigation with Home, Library, Progress, Downloads and Profile.
-class AppShell extends StatelessWidget {
+/// Progress leaves the bar while the admin has it switched off.
+class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
 
+  static const progressBranch = 2;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
+    final showProgress = ref.watch(featuresProvider.select((f) => f.progress));
+    // Bar position -> branch index.
+    final branches = [
+      for (var i = 0; i < 5; i++)
+        if (showProgress || i != progressBranch) i,
+    ];
+    final selected = branches.indexOf(shell.currentIndex);
+    if (selected < 0) {
+      // The open tab was just switched off: go Home.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) shell.goBranch(0);
+      });
+    }
+    final destinations = [
+      NavigationDestination(
+        icon: const Icon(Icons.home_outlined),
+        selectedIcon: const Icon(Icons.home),
+        label: l.navHome,
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.grid_view_outlined),
+        selectedIcon: const Icon(Icons.grid_view),
+        label: l.navLibrary,
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.insights_outlined),
+        selectedIcon: const Icon(Icons.insights),
+        label: l.navProgress,
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.download_outlined),
+        selectedIcon: const Icon(Icons.download),
+        label: l.navDownloads,
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.person_outline),
+        selectedIcon: const Icon(Icons.person),
+        label: l.navProfile,
+      ),
+    ];
     return Scaffold(
       body: shell,
       bottomNavigationBar: DecoratedBox(
@@ -20,38 +65,13 @@ class AppShell extends StatelessWidget {
           border: Border(top: BorderSide(color: context.ds.hairline)),
         ),
         child: NavigationBar(
-          selectedIndex: shell.currentIndex,
+          selectedIndex: selected < 0 ? 0 : selected,
           onDestinationSelected: (i) {
             HapticFeedback.selectionClick();
-            shell.goBranch(i, initialLocation: i == shell.currentIndex);
+            final b = branches[i];
+            shell.goBranch(b, initialLocation: b == shell.currentIndex);
           },
-          destinations: [
-            NavigationDestination(
-              icon: const Icon(Icons.home_outlined),
-              selectedIcon: const Icon(Icons.home),
-              label: l.navHome,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.grid_view_outlined),
-              selectedIcon: const Icon(Icons.grid_view),
-              label: l.navLibrary,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.insights_outlined),
-              selectedIcon: const Icon(Icons.insights),
-              label: l.navProgress,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.download_outlined),
-              selectedIcon: const Icon(Icons.download),
-              label: l.navDownloads,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.person_outline),
-              selectedIcon: const Icon(Icons.person),
-              label: l.navProfile,
-            ),
-          ],
+          destinations: [for (final b in branches) destinations[b]],
         ),
       ),
     );

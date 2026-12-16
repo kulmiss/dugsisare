@@ -32,6 +32,7 @@ class ProfileScreen extends ConsumerWidget {
     final auth = ref.watch(authControllerProvider);
     final t = Theme.of(context).textTheme;
     final c = context.ds;
+    final f = ref.watch(featuresProvider);
     return SafeArea(
       child: PhoneWidth(
         child: ListView(
@@ -70,8 +71,10 @@ class ProfileScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 20),
               const Divider(),
-              const PremiumRow(),
-              const Divider(),
+              if (f.premiumPurchase || ref.watch(premiumActiveProvider)) ...[
+                const PremiumRow(),
+                const Divider(),
+              ],
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(l.paymentHistory),
@@ -79,10 +82,12 @@ class ProfileScreen extends ConsumerWidget {
                 onTap: () => context.push('/payments'),
               ),
               const Divider(),
-              SectionLabel(l.badgesLabel),
-              BadgeRow(
-                badges: (ref.watch(streakProvider) ?? Streak.empty).badges,
-              ),
+              if (f.streaks) ...[
+                SectionLabel(l.badgesLabel),
+                BadgeRow(
+                  badges: (ref.watch(streakProvider) ?? Streak.empty).badges,
+                ),
+              ],
               const NotificationSettingsSection(),
             ] else ...[
               PageTitle(l.profileTitle),
@@ -194,11 +199,12 @@ class HelpLinks extends ConsumerWidget {
               ),
             ),
           ),
-        row(
-          l.shareApp,
-          Icons.share_outlined,
-          () => ext.share(l.shareText(playStoreUrl.toString())),
-        ),
+        if (ref.watch(featuresProvider).shareApp)
+          row(
+            l.shareApp,
+            Icons.share_outlined,
+            () => ext.share(l.shareText(playStoreUrl.toString())),
+          ),
         row(l.rateApp, Icons.star_outline, () => ext.openUrl(playStoreUrl)),
         row(
           l.privacyPolicy,

@@ -9,6 +9,7 @@ import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
 import '../../core/widgets/subject_icon.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../gate/feature_gate.dart';
 import '../premium/premium_access.dart';
 import 'item_row.dart';
 import 'open_item.dart';
@@ -66,71 +67,100 @@ class _SubjectScreenState extends ConsumerState<SubjectScreen> {
     TextTheme t,
   ) {
     final c = context.ds;
-    final tabs = [l.tabExams, l.tabTextbooks, l.tabQuizzes];
-    final items = switch (_tab) {
-      0 => s.exams,
-      1 => s.textbooks,
-      _ => <ContentItem>[],
+    final f = ref.watch(featuresProvider);
+    // Only the kinds the admin has switched on get a tab.
+    final kinds = [
+      if (f.exams) _Kind.exams,
+      if (f.textbooks) _Kind.textbooks,
+      if (f.quizzes) _Kind.quizzes,
+    ];
+    if (kinds.isEmpty) return const FeatureOffView(showBack: true);
+    final kind = kinds[_tab.clamp(0, kinds.length - 1)];
+    final tabs = [
+      for (final k in kinds)
+        switch (k) {
+          _Kind.exams => l.tabExams,
+          _Kind.textbooks => l.tabTextbooks,
+          _Kind.quizzes => l.tabQuizzes,
+        },
+    ];
+    final items = switch (kind) {
+      _Kind.exams => s.exams,
+      _Kind.textbooks => s.textbooks,
+      _Kind.quizzes => <ContentItem>[],
     };
-    return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      children: [
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            SquareIconButton(
-              icon: Icons.chevron_left,
-              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-              onTap: () => context.pop(),
+    return RefreshIndicator(
+      onRefresh: () =>
+          ref.read(subjectProvider(widget.subjectId).notifier).reload(),
+      child: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        children: [
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              SquareIconButton(
+                icon: Icons.chevron_left,
+                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                onTap: () => context.pop(),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          Icon(subjectIcon(s.icon), size: 22, color: c.text),
+          const SizedBox(height: 10),
+          Text(s.name, style: t.headlineMedium),
+          const SizedBox(height: 6),
+          Text(
+            subjectMetaText(
+              l,
+              f,
+              exams: s.exams.length,
+              books: s.textbooks.length,
+              quizzes: s.quizzes.length,
             ),
-          ],
-        ),
-        const SizedBox(height: 24),
-        Icon(subjectIcon(s.icon), size: 22, color: c.text),
-        const SizedBox(height: 10),
-        Text(s.name, style: t.headlineMedium),
-        const SizedBox(height: 6),
-        Text(
-          l.subjectMeta(s.exams.length, s.textbooks.length, s.quizzes.length),
-          style: t.bodySmall,
-        ),
-        const SizedBox(height: 18),
-        TextTabs(
-          labels: tabs,
-          index: _tab,
-          onChanged: (i) => setState(() => _tab = i),
-        ),
-        if (_tab < 2) ...[
-          const SizedBox(height: 8),
-          DownloadAllButton(items: items),
-          if (items.isEmpty)
-            EmptyState(
-              icon: Icons.inbox_outlined,
-              title: l.itemsEmpty,
-              body: l.nothingYetBody,
+            style: t.bodySmall,
+          ),
+          const SizedBox(height: 18),
+          if (tabs.length > 1)
+            TextTabs(
+              labels: tabs,
+              index: kinds.indexOf(kind),
+              onChanged: (i) => setState(() => _tab = i),
             ),
-          for (final (i, item) in items.indexed) ...[
-            ItemRow(item: item),
-            if (i < items.length - 1) const Divider(),
+          if (kind != _Kind.quizzes) ...[
+            const SizedBox(height: 8),
+            DownloadAllButton(items: items),
+            if (items.isEmpty)
+              EmptyState(
+                icon: Icons.inbox_outlined,
+                title: l.itemsEmpty,
+                body: l.nothingYetBody,
+              ),
+            for (final (i, item) in items.indexed) ...[
+              ItemRow(item: item),
+              if (i < items.length - 1) const Divider(),
+            ],
+          ] else ...[
+            const SizedBox(height: 8),
+            if (s.quizzes.isEmpty)
+              EmptyState(
+                icon: Icons.inbox_outlined,
+                title: l.itemsEmpty,
+                body: l.nothingYetBody,
+              ),
+            for (final q in s.quizzes) ...[
+              _QuizRow(subject: s, quiz: q),
+              const Divider(),
+            ],
           ],
-        ] else ...[
-          const SizedBox(height: 8),
-          if (s.quizzes.isEmpty)
-            EmptyState(
-              icon: Icons.inbox_outlined,
-              title: l.itemsEmpty,
-              body: l.nothingYetBody,
-            ),
-          for (final q in s.quizzes) ...[
-            _QuizRow(subject: s, quiz: q),
-            const Divider(),
-          ],
+          const SizedBox(height: 24),
         ],
-        const SizedBox(height: 24),
-      ],
+      ),
     );
   }
 }
+
+enum _Kind { exams, textbooks, quizzes }
 
 class _QuizRow extends ConsumerWidget {
   const _QuizRow({required this.subject, required this.quiz});

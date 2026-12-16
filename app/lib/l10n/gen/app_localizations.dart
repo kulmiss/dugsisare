@@ -1518,6 +1518,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open'**
   String get openNotification;
+
+  /// No description provided for @countExams.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 exam} other{{count} exams}}'**
+  String countExams(int count);
+
+  /// No description provided for @countPapers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 paper} other{{count} papers}}'**
+  String countPapers(int count);
+
+  /// No description provided for @countBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 book} other{{count} books}}'**
+  String countBooks(int count);
+
+  /// No description provided for @countQuizzes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 quiz} other{{count} quizzes}}'**
+  String countQuizzes(int count);
+
+  /// No description provided for @featureOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned off for now'**
+  String get featureOffTitle;
+
+  /// No description provided for @featureOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This part of the app is paused. Please check again later.'**
+  String get featureOffBody;
+
+  /// No description provided for @purchasesPausedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Buying Premium is paused'**
+  String get purchasesPausedTitle;
+
+  /// No description provided for @purchasesPausedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot buy Premium in the app right now. Premium you already have keeps working.'**
+  String get purchasesPausedBody;
+
+  /// No description provided for @downloadsPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'New downloads are paused for now. Files already on your phone still open.'**
+  String get downloadsPaused;
 }
 
 class _AppLocalizationsDelegate

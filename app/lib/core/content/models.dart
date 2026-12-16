@@ -34,6 +34,25 @@ class Catalog {
   final String gradeName;
   final List<SubjectSummary> subjects;
 
+  /// Only what the admin has switched on, so a saved list never shows hidden content.
+  Catalog visible(AppFeatures f) => Catalog(
+    gradeName: gradeName,
+    subjects: [
+      for (final s in subjects)
+        if ((f.exams && s.examCount > 0) ||
+            (f.textbooks && s.bookCount > 0) ||
+            (f.quizzes && s.quizCount > 0))
+          SubjectSummary(
+            id: s.id,
+            name: s.name,
+            icon: s.icon,
+            examCount: f.exams ? s.examCount : 0,
+            bookCount: f.textbooks ? s.bookCount : 0,
+            quizCount: f.quizzes ? s.quizCount : 0,
+          ),
+    ],
+  );
+
   factory Catalog.fromJson(Map<String, dynamic> j) {
     final grades = (j['grades'] as List).cast<Map<String, dynamic>>();
     if (grades.isEmpty) return const Catalog(gradeName: '', subjects: []);
@@ -180,9 +199,60 @@ class SubjectDetail {
   }
 }
 
+/// What the admin has switched on. Everything is on unless the server says it is off.
+class AppFeatures {
+  const AppFeatures([this._off = const {}]);
+  final Set<String> _off;
+
+  factory AppFeatures.fromJson(Map<String, dynamic>? j) => AppFeatures({
+    for (final e in (j ?? const {}).entries)
+      if (e.value == false) e.key,
+  });
+
+  bool on(String key) => !_off.contains(key);
+  bool get exams => on('exams');
+  bool get textbooks => on('textbooks');
+  bool get quizzes => on('quizzes');
+  bool get downloads => on('downloads');
+  bool get premiumPurchase => on('premium_purchase');
+  bool get progress => on('progress');
+  bool get studyPlan => on('study_plan');
+  bool get streaks => on('streaks');
+  bool get examCountdown => on('exam_countdown');
+  bool get notifyNewContent => on('notify_new_content');
+  bool get notifyNewQuizzes => on('notify_new_quizzes');
+  bool get notifyDailyReminder => on('notify_daily_reminder');
+  bool get notifyStreak => on('notify_streak');
+  bool get ratingPrompt => on('rating_prompt');
+  bool get shareApp => on('share_app');
+
+  /// Exam papers and textbooks hide with their own switch.
+  bool showsKind(ContentKind k) => switch (k) {
+    ContentKind.exam => exams,
+    ContentKind.textbook => textbooks,
+  };
+
+  /// Any notification type the student can still turn on or off.
+  bool get anyNotification =>
+      notifyNewContent ||
+      notifyNewQuizzes ||
+      notifyDailyReminder ||
+      (notifyStreak && streaks);
+
+  @override
+  bool operator ==(Object other) =>
+      other is AppFeatures &&
+      other._off.length == _off.length &&
+      other._off.containsAll(_off);
+
+  @override
+  int get hashCode => Object.hashAllUnordered(_off);
+}
+
 class AppConfig {
   const AppConfig({
     this.exam = const ExamCountdown(),
+    this.features = const AppFeatures(),
     required this.maintenance,
     required this.minAppVersion,
     required this.priceMonthly,
@@ -202,6 +272,9 @@ class AppConfig {
 
   /// National exam date and days left, set by the admin.
   final ExamCountdown exam;
+
+  /// Which features the admin has switched on.
+  final AppFeatures features;
 
   static const fallback = AppConfig(
     maintenance: false,
@@ -223,6 +296,9 @@ class AppConfig {
       supportEmail: s['email'] as String?,
       exam: ExamCountdown.fromJson(
         (j['exam'] as Map?)?.cast<String, dynamic>(),
+      ),
+      features: AppFeatures.fromJson(
+        (j['features'] as Map?)?.cast<String, dynamic>(),
       ),
     );
   }

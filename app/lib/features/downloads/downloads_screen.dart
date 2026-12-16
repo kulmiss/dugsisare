@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/content/content_repository.dart';
 import '../../core/content/models.dart';
 import '../../core/files/download_manager.dart';
 import '../../core/theme/app_theme.dart';
@@ -67,7 +68,12 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
         )
         .map((s) => s.item!)
         .toList();
-    final all = [...active, ...saved.map((d) => d.item)];
+    final f = ref.watch(featuresProvider);
+    // Files of a kind the admin switched off stay on the phone but are hidden.
+    final all = [
+      ...active,
+      ...saved.map((d) => d.item),
+    ].where((i) => f.showsKind(i.kind)).toList();
     final shown = switch (_filter) {
       1 => all.where((i) => i.kind == ContentKind.exam).toList(),
       2 => all.where((i) => i.kind == ContentKind.textbook).toList(),
@@ -133,31 +139,32 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               ),
               const Divider(),
               const SizedBox(height: 6),
-              Row(
-                children: [
-                  for (final (i, label) in [
-                    l.tabAll,
-                    l.tabExams,
-                    l.tabTextbooks,
-                  ].indexed)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 18),
-                      child: GestureDetector(
-                        onTap: () => setState(() => _filter = i),
-                        child: Text(
-                          label,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: i == _filter
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                            color: i == _filter ? c.text : c.muted,
+              if (f.exams && f.textbooks)
+                Row(
+                  children: [
+                    for (final (i, label) in [
+                      l.tabAll,
+                      l.tabExams,
+                      l.tabTextbooks,
+                    ].indexed)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 18),
+                        child: GestureDetector(
+                          onTap: () => setState(() => _filter = i),
+                          child: Text(
+                            label,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: i == _filter
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: i == _filter ? c.text : c.muted,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
-              ),
+                  ],
+                ),
               const SizedBox(height: 6),
               for (final item in shown) ...[
                 ItemRow(

@@ -886,4 +886,66 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openNotification => 'Open';
+
+  @override
+  String countExams(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count exams',
+      one: '1 exam',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String countPapers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count papers',
+      one: '1 paper',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String countBooks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count books',
+      one: '1 book',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String countQuizzes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count quizzes',
+      one: '1 quiz',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get featureOffTitle => 'Turned off for now';
+
+  @override
+  String get featureOffBody =>
+      'This part of the app is paused. Please check again later.';
+
+  @override
+  String get purchasesPausedTitle => 'Buying Premium is paused';
+
+  @override
+  String get purchasesPausedBody =>
+      'You cannot buy Premium in the app right now. Premium you already have keeps working.';
+
+  @override
+  String get downloadsPaused =>
+      'New downloads are paused for now. Files already on your phone still open.';
 }

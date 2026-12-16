@@ -51,6 +51,7 @@ Future<(FakeApi, ProviderContainer)> pumpApp(
   String? location,
   FakeApi? api,
   PushService push = const NoPushService(),
+  bool realInterceptors = false,
 }) async {
   setPhoneSize(tester);
   SharedPreferences.setMockInitialValues(prefs);
@@ -62,7 +63,11 @@ Future<(FakeApi, ProviderContainer)> pumpApp(
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(sp),
-        dioProvider.overrideWithValue(fake.dio()),
+        // With realInterceptors the app's own Dio (sign-out, switches) talks to the fake.
+        if (realInterceptors)
+          httpAdapterProvider.overrideWithValue(fake)
+        else
+          dioProvider.overrideWithValue(fake.dio()),
         secureStoreProvider.overrideWithValue(
           MemorySecureStore({'api_token': 't'}),
         ),

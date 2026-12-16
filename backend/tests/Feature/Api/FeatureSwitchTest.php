@@ -103,6 +103,8 @@ class FeatureSwitchTest extends TestCase
         $this->postJson('/api/v1/attempts', $attempt)->assertStatus(403);
 
         $this->off('progress', 'study_plan', 'premium_purchase');
+        $this->getJson('/api/v1/progress')->assertOk(); // streaks still need it
+        $this->off('streaks');
         $this->getJson('/api/v1/progress')->assertStatus(403);
         $this->getJson('/api/v1/study-plan')->assertStatus(403);
         $this->putJson('/api/v1/study-plan', ['daily_goal' => 10])->assertStatus(403);
