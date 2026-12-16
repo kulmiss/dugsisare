@@ -93,18 +93,28 @@ class AuthController extends Notifier<AuthState> {
       // Offline is fine: the local token is removed anyway.
     }
     await ref.read(secureStoreProvider).delete('api_token');
-    await ref.read(sharedPreferencesProvider).remove(_userKey);
+    await _clearPersonalData();
     try {
       await ref.read(googleAuthProvider).signOut();
     } catch (_) {}
     state = const SignedOut();
   }
 
+  /// Removes what belongs to this student from the phone, so the next person
+  /// who signs in on a shared phone does not see it. Downloads stay (locked).
+  Future<void> _clearPersonalData() async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    await prefs.remove(_userKey);
+    for (final k in prefs.getKeys().toList()) {
+      if (k.startsWith('progress:')) await prefs.remove(k);
+    }
+  }
+
   /// Called when the server says our token is no longer valid
   /// (signed out by admin, banned, or account deleted).
   Future<void> forceSignedOut() async {
     await ref.read(secureStoreProvider).delete('api_token');
-    await ref.read(sharedPreferencesProvider).remove(_userKey);
+    await _clearPersonalData();
     state = const SignedOut();
   }
 }

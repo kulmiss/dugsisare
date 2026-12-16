@@ -87,4 +87,13 @@ void main() {
       throwsA(isA<VaultException>()),
     );
   });
+
+  test('a failed encryption leaves no half-written file behind', () async {
+    final out = File('${dir.path}/a.enc');
+    await expectLater(
+      FileVault(key).encryptFile(File('${dir.path}/missing.part'), out),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(dir.listSync(), isEmpty);
+  });
 }

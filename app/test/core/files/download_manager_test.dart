@@ -183,4 +183,47 @@ void main() {
       pdf,
     );
   });
+
+  test(
+    'leftover files from a crash are removed at start, real downloads stay',
+    () async {
+      final (c, api, dir) = await setup();
+      api.on('GET', '/files/exam/11', (_) => (200, pdf));
+      await c.read(downloadManagerProvider.notifier).download(item());
+      final files = Directory('${dir.path}/files');
+      final strayEnc = File('${files.path}/exam_99.enc')..writeAsBytesSync([1]);
+      final strayTmp = File('${files.path}/exam_98.enc.tmp')
+        ..writeAsBytesSync([1]);
+      final oldPart = File('${files.path}/exam_97.part')..writeAsBytesSync([1]);
+      oldPart.setLastModifiedSync(
+        DateTime.now().subtract(const Duration(days: 8)),
+      );
+      final freshPart = File('${files.path}/exam_96.part')
+        ..writeAsBytesSync([1]);
+
+      final c2 = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(
+            c.read(sharedPreferencesProvider),
+          ),
+          secureStoreProvider.overrideWithValue(c.read(secureStoreProvider)),
+          dioProvider.overrideWithValue(api.dio()),
+          filesDirProvider.overrideWithValue(dir),
+        ],
+      );
+      addTearDown(c2.dispose);
+      c2.read(downloadManagerProvider);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+
+      expect(strayEnc.existsSync(), isFalse);
+      expect(strayTmp.existsSync(), isFalse);
+      expect(oldPart.existsSync(), isFalse);
+      expect(freshPart.existsSync(), isTrue, reason: 'may still be resumed');
+      expect(File('${files.path}/exam_11.enc').existsSync(), isTrue);
+      expect(
+        await c2.read(downloadManagerProvider.notifier).openBytes('exam:11'),
+        pdf,
+      );
+    },
+  );
 }

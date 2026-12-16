@@ -61,6 +61,7 @@ class DownloadManager extends Notifier<Map<String, DownloadState>> {
         (k, v) => _index[k] = (v as Map).cast<String, dynamic>(),
       );
     }
+    Future.microtask(_removeStrayFiles);
     return {
       for (final e in _index.entries)
         e.key: DownloadState(
@@ -248,6 +249,34 @@ class DownloadManager extends Notifier<Map<String, DownloadState>> {
     _cancel[key]?.cancel();
     if (state[key]?.status == DownloadStatus.queued) {
       _set(key, const DownloadState(DownloadStatus.none));
+    }
+  }
+
+  /// Removes files no download points to: leftovers from a crash, an unfinished
+  /// encryption, or a partial download nobody resumed within a week.
+  Future<void> _removeStrayFiles() async {
+    try {
+      final dir = _dir;
+      if (!await dir.exists()) return;
+      final keep = {
+        for (final k in _index.keys) _enc(k).path,
+        for (final e in state.entries)
+          if (e.value.status == DownloadStatus.downloading ||
+              e.value.status == DownloadStatus.queued)
+            _part(e.key).path,
+      };
+      final weekAgo = DateTime.now().subtract(const Duration(days: 7));
+      await for (final f in dir.list()) {
+        if (f is! File || keep.contains(f.path)) continue;
+        final p = f.path;
+        final stale =
+            p.endsWith('.tmp') ||
+            p.endsWith('.enc') ||
+            (p.endsWith('.part') && (await f.lastModified()).isBefore(weekAgo));
+        if (stale) await f.delete();
+      }
+    } catch (_) {
+      // Cleaning up is best effort.
     }
   }
 

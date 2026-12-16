@@ -324,4 +324,36 @@ void main() {
       expect(c.read(notificationSettingsProvider).newQuizzes, isTrue);
     });
   });
+
+  testWidgets('tapping Finish twice counts the quiz once', (t) async {
+    final fake = api()
+      ..on('POST', '/attempts', (_) => (201, {'attempt': {}, 'streak': {}}));
+    final (_, c) = await pumpApp(t, prefs: signedInPrefs, api: fake);
+    c.read(routerProvider).push('/quiz/1', extra: 'Mathematics');
+    await settle(t);
+    await t.tap(find.text(l.startQuiz));
+    await settle(t);
+    await t.tap(find.text('4'));
+    await settle(t);
+    await t.tap(find.text(l.nextQuestion));
+    await settle(t);
+    await t.tap(find.text('9'));
+    await t.pump();
+    await t.tap(find.text(l.finish));
+    await t.tap(find.text(l.finish), warnIfMissed: false);
+    await settle(t);
+    expect(fake.requests.where((r) => r.path == '/attempts'), hasLength(1));
+    expect(find.text('100%'), findsOneWidget);
+  });
+
+  testWidgets('signing out removes saved progress from the phone', (t) async {
+    final (_, c) = await pumpApp(
+      t,
+      prefs: {...signedInPrefs, 'progress:1': jsonEncode(progressJson)},
+      api: api(),
+    );
+    await t.runAsync(c.read(authControllerProvider.notifier).signOut);
+    await settle(t);
+    expect(c.read(sharedPreferencesProvider).getString('progress:1'), isNull);
+  });
 }

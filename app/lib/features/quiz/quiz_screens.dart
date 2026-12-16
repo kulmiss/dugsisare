@@ -101,17 +101,27 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
     });
   }
 
+  /// True from the first tap on Finish (or the timer running out) until the result shows,
+  /// so a double tap cannot count the same quiz twice.
+  bool _finishing = false;
+
   Future<void> _finish() async {
+    if (_finishing || _result != null) return;
+    _finishing = true;
+    // Kept here: the student may leave the screen while scores are saved.
+    final container = ProviderScope.containerOf(context, listen: false);
     _watch.stop();
     _tick?.cancel();
     final r = _session!.result(elapsed: _watch.elapsed);
-    final (best, prev) = await ref
+    final (best, prev) = await container
         .read(quizScoresProvider)
         .record(widget.quizId, r.correct);
     HapticFeedback.mediumImpact();
-    ref.read(ratingPromptProvider).quizFinished();
+    container.read(ratingPromptProvider).quizFinished();
     // Saved on the server for progress and streaks. Offline: kept and sent later.
-    unawaited(_saveAttempt(_session!, r));
+    unawaited(_saveAttempt(container, _session!, r));
+    _finishing = false;
+    if (!mounted) return;
     setState(() {
       _result = r;
       _newBest = best;
@@ -119,13 +129,15 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
     });
   }
 
-  Future<void> _saveAttempt(QuizSession s, QuizResult r) async {
-    // The student may leave the result screen before this finishes.
-    final container = ProviderScope.containerOf(context, listen: false);
+  static Future<void> _saveAttempt(
+    ProviderContainer container,
+    QuizSession s,
+    QuizResult r,
+  ) async {
     try {
       await container
           .read(progressRepositoryProvider)
-          .recordAttempt(quizId: widget.quizId, mode: s.mode, result: r);
+          .recordAttempt(quizId: s.quiz.id, mode: s.mode, result: r);
     } catch (_) {
       // Never block the result screen.
     }

@@ -34,9 +34,13 @@ class FileVault {
     return b.buffer.asUint8List();
   }
 
+  /// Writes to a temporary file first and renames it at the end, so a crash or a
+  /// full disk never leaves a half-written file that looks finished.
   Future<void> encryptFile(File source, File target) async {
+    final tmp = File('${target.path}.tmp');
     final raf = await source.open();
-    final out = target.openWrite();
+    final out = tmp.openWrite();
+    var ok = false;
     try {
       final total = await raf.length();
       out.add(_magic);
@@ -59,9 +63,15 @@ class FileVault {
         index++;
       } while (done < total);
       await out.flush();
+      ok = true;
     } finally {
       await out.close();
       await raf.close();
+      if (ok) {
+        await tmp.rename(target.path);
+      } else if (await tmp.exists()) {
+        await tmp.delete();
+      }
     }
   }
 

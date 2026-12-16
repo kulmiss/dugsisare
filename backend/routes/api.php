@@ -39,7 +39,7 @@ Route::prefix('v1')->group(function () {
         Route::post('attempts', [ProgressController::class, 'storeAttempt'])->middleware('throttle:60,1');
         Route::get('study-plan', [ProgressController::class, 'plan'])->middleware('throttle:60,1');
         Route::put('study-plan', [ProgressController::class, 'updatePlan'])->middleware('throttle:30,1');
-        Route::get('notifications', [NotificationController::class, 'show']);
+        Route::get('notifications', [NotificationController::class, 'show'])->middleware('throttle:60,1');
         Route::put('notifications', [NotificationController::class, 'update'])->middleware('throttle:30,1');
         Route::put('push-token', [NotificationController::class, 'pushToken'])->middleware('throttle:30,1');
 

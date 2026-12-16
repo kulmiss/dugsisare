@@ -43,6 +43,17 @@ class WaafiWebhookController extends Controller
             return response('duplicate', 200); // already handled
         }
 
+        try {
+            return $this->handle($body, $premium);
+        } catch (\Throwable $e) {
+            // Forget this event so WaafiPay's retry is processed, not skipped as a duplicate.
+            DB::table('webhook_events')->where('event_id', $eventId)->delete();
+            throw $e;
+        }
+    }
+
+    private function handle(array $body, PremiumService $premium): Response
+    {
         $pay = $body['payment'] ?? [];
         $payment = Payment::where('reference_id', $pay['reference_id'] ?? '')->first();
         if (! $payment || ($body['event'] ?? '') !== 'authorization') {

@@ -70,7 +70,8 @@ class FileController extends Controller
             $h = fopen($path, 'rb');
             fseek($h, $start);
             $left = $end - $start + 1;
-            while ($left > 0 && ! feof($h)) {
+            // Stop reading when the phone hangs up, so a dropped download does not keep the server busy.
+            while ($left > 0 && ! feof($h) && ! connection_aborted()) {
                 $buf = fread($h, min(self::CHUNK, $left));
                 $left -= strlen($buf);
                 echo $buf;

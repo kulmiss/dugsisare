@@ -36,12 +36,16 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   @override
   void initState() {
     super.initState();
-    _page = ref.read(lastReadProvider.notifier).pageFor(widget.item.key);
+    _lastRead = ref.read(lastReadProvider.notifier);
+    _page = _lastRead.pageFor(widget.item.key);
     if (widget.item.isPremium) SecureScreen.set(true);
   }
 
+  late final LastReadController _lastRead;
+
   @override
   void dispose() {
+    _lastRead.flush();
     if (widget.item.isPremium) SecureScreen.set(false);
     super.dispose();
   }

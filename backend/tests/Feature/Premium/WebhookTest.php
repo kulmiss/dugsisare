@@ -4,8 +4,11 @@ namespace Tests\Feature\Premium;
 
 use App\Models\Payment;
 use App\Models\User;
+use App\Services\Premium\PremiumService;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class WebhookTest extends TestCase
@@ -105,5 +108,38 @@ class WebhookTest extends TestCase
         config(['services.waafipay.webhook_secret' => null]);
         $p = $this->pending();
         $this->send($this->event($p))->assertStatus(503);
+    }
+
+    public function test_a_failed_attempt_is_processed_when_waafipay_retries(): void
+    {
+        $p = $this->pending();
+        $this->mock(PremiumService::class, function ($m) {
+            $m->shouldReceive('approve')->once()->andThrow(new \RuntimeException('database busy'));
+        });
+        $this->withoutExceptionHandling();
+        try {
+            $this->send($this->event($p));
+            $this->fail('expected the error to reach WaafiPay as a 500');
+        } catch (\RuntimeException) {
+        }
+        $this->assertDatabaseMissing('webhook_events', ['event_id' => 'evt_1']);
+
+        $this->forgetMock(PremiumService::class);
+        $this->app->forgetInstance(PremiumService::class);
+        $this->send($this->event($p))->assertOk();
+        $this->assertSame(Payment::APPROVED, $p->fresh()->status);
+    }
+
+    public function test_old_webhook_ids_are_pruned_daily(): void
+    {
+        DB::table('webhook_events')->insert([
+            ['event_id' => 'old', 'created_at' => now()->subDays(31)],
+            ['event_id' => 'new', 'created_at' => now()->subDays(2)],
+        ]);
+        $event = collect(app(Schedule::class)->events())
+            ->first(fn ($e) => $e->description === 'prune-webhook-events');
+        $event->run($this->app);
+        $this->assertDatabaseMissing('webhook_events', ['event_id' => 'old']);
+        $this->assertDatabaseHas('webhook_events', ['event_id' => 'new']);
     }
 }

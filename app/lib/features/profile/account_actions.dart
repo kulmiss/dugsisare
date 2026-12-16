@@ -22,7 +22,12 @@ Future<void> deleteAccount(WidgetRef ref) async {
   await ref.read(premiumControllerProvider.notifier).clear();
   final prefs = ref.read(sharedPreferencesProvider);
   for (final k in prefs.getKeys().toList()) {
-    if (k == 'last_read' || k.startsWith('page:') || k.startsWith('quiz_')) {
+    if (k == 'last_read' ||
+        k == 'notification_settings' ||
+        k.startsWith('page:') ||
+        k.startsWith('quiz_') ||
+        k.startsWith('progress:') ||
+        k.startsWith('pending_attempts:')) {
       await prefs.remove(k);
     }
   }
