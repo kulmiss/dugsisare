@@ -52,7 +52,7 @@ echo ""
 echo "  Admin panel: ${APP_URL:-http://localhost:8000}/admin"
 echo "  Email:       ${LOCAL_ADMIN_EMAIL:-admin@dugsisare.test}"
 echo "  Password:    ${LOCAL_ADMIN_PASSWORD:-dugsisare-local}"
-echo "  First sign-in shows a QR code: scan it with Google Authenticator or Microsoft Authenticator."
+echo "  2FA is optional: Profile > Authenticator app > Set up."
 echo ""
 
 exec php artisan serve --host=0.0.0.0 --port=8000

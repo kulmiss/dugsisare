@@ -15,7 +15,7 @@ class LocalDemoSeederTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_it_fills_demo_data_once_with_an_admin_who_must_set_up_the_authenticator(): void
+    public function test_it_fills_demo_data_once_with_an_admin_without_the_authenticator_app(): void
     {
         Storage::fake('content');
 
