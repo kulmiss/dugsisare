@@ -48,7 +48,7 @@ class ProgressService
 
     // ---------------------------------------------------------------- streaks
 
-    /** @return array{current:int,best:int,active_this_week:bool,badges:list<array{weeks:int,earned:bool}>} */
+    /** @return array{current:int,best:int,active_this_week:bool,recent_weeks:list<bool>,badges:list<array{weeks:int,earned:bool}>} */
     public function streak(User $user): array
     {
         $weeks = $this->activeWeeks($user);
@@ -77,6 +77,8 @@ class ProgressService
             'current' => $current,
             'best' => $best,
             'active_this_week' => $active,
+            // The last 12 weeks, oldest first, the current week last.
+            'recent_weeks' => array_map(fn (int $i) => isset($weeks[$thisWeek->subWeeks($i)->toDateString()]), range(11, 0)),
             'badges' => array_map(fn (int $n) => ['weeks' => $n, 'earned' => $best >= $n], self::BADGES),
         ];
     }

@@ -36,6 +36,8 @@ class QuizForm
                     ->itemLabel(fn (array $state) => str($state['prompt'] ?? 'Question')->limit(60))
                     ->schema([
                         Textarea::make('prompt')->required()->rows(2),
+                        TextInput::make('topic')->maxLength(120)->placeholder('Uses the quiz title')
+                            ->helperText('Short topic, like "Quadratic equations". Students see their weak topics by this name.'),
                         Repeater::make('options')
                             ->simple(TextInput::make('text')->required()->maxLength(300))
                             ->minItems(2)->maxItems(6)->required()

@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Support\Settings;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -17,7 +18,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 
-/** Prices, maintenance switch, home banner, forced update, support contacts. */
+/** Prices, maintenance switch, home banner, forced update, exam date, support contacts. */
 class AppSettings extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
@@ -50,6 +51,11 @@ class AppSettings extends Page
                 TextInput::make('min_app_version')->label('Minimum app version')->required()
                     ->regex('/^\d+\.\d+\.\d+$/')->helperText('Older apps must update. Example: 1.0.0'),
             ]),
+            Section::make('National exam')->schema([
+                DatePicker::make('exam_date')->label('Exam date (first day)')->native(false)
+                    ->displayFormat('d M Y')
+                    ->helperText('Students see a countdown. The study plan suggests a daily goal from the days left. Leave empty to hide.'),
+            ]),
             Section::make('Support (shown in Profile)')->columns(2)->schema([
                 TextInput::make('support_whatsapp')->label('WhatsApp number')->tel()->maxLength(20),
                 TextInput::make('support_email')->label('Email')->email()->maxLength(120),
@@ -73,6 +79,7 @@ class AppSettings extends Page
         $data['maintenance'] = ! empty($data['maintenance']) ? '1' : '0';
         $data['price_monthly'] = number_format((float) $data['price_monthly'], 2, '.', '');
         $data['price_yearly'] = number_format((float) $data['price_yearly'], 2, '.', '');
+        $data['exam_date'] = empty($data['exam_date']) ? null : substr((string) $data['exam_date'], 0, 10);
         $settings->set($data);
         Notification::make()->title('Saved')->success()->send();
     }

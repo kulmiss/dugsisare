@@ -1,0 +1,169 @@
+<?php
+
+namespace Tests\Feature\Push;
+
+use App\Models\Device;
+use App\Models\Exam;
+use App\Models\Quiz;
+use App\Models\Subject;
+use App\Models\Textbook;
+use App\Services\Push\FcmClient;
+use App\Support\Settings;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+
+class PushCommandsTest extends PushTestCase
+{
+    public function test_without_firebase_nothing_is_sent_and_nothing_breaks(): void
+    {
+        Http::fake();
+        config(['services.firebase.credentials' => null]);
+        $this->studentWithPhone(['reminder_time' => '00:00']);
+        $this->artisan('dugsi:study-reminders')->assertSuccessful();
+        $this->artisan('dugsi:streak-warnings')->assertSuccessful();
+        $this->artisan('dugsi:push-new-content')->assertSuccessful();
+        Http::assertNothingSent();
+        $this->assertFalse(app(FcmClient::class)->isConfigured());
+    }
+
+    public function test_daily_reminder_goes_out_at_the_students_time_once(): void
+    {
+        $this->fakeFirebase();
+        $u = $this->studentWithPhone(['reminder_time' => '19:00']);
+
+        $this->travelTo($this->at('2026-12-16 18:59'));
+        $this->artisan('dugsi:study-reminders');
+        $this->assertSame([], $this->sentMessages());
+
+        $this->travelTo($this->at('2026-12-16 19:00'));
+        $this->artisan('dugsi:study-reminders');
+        $this->artisan('dugsi:study-reminders');
+        $sent = $this->sentMessages();
+        $this->assertCount(1, $sent);
+        $this->assertSame('tok', $sent[0]['token']);
+        $this->assertSame('Time to study', $sent[0]['notification']['title']);
+        $this->assertSame('daily_reminder', $sent[0]['data']['type']);
+        $this->assertAuthorizedFcmCall();
+        $this->assertSame('2026-12-16', $u->fresh()->reminded_on->toDateString());
+
+        $this->travelTo($this->at('2026-12-17 19:05'));
+        $this->artisan('dugsi:study-reminders');
+        $this->assertCount(2, $this->sentMessages());
+    }
+
+    public function test_no_reminder_when_turned_off_or_already_studied_today(): void
+    {
+        $this->fakeFirebase();
+        $this->travelTo($this->at('2026-12-16 20:00'));
+        $this->studentWithPhone(['notify_daily_reminder' => false]);
+        $studied = $this->studentWithPhone();
+        $this->attempt($studied, $this->at('2026-12-16 08:00'));
+        $this->studentWithPhone(['banned_at' => now()]);
+
+        $this->artisan('dugsi:study-reminders');
+        $this->assertSame([], $this->sentMessages());
+    }
+
+    public function test_a_token_firebase_no_longer_knows_is_removed(): void
+    {
+        $this->fakeFirebase(['fcm.googleapis.com/*' => Http::response(['error' => ['status' => 'NOT_FOUND', 'details' => [['errorCode' => 'UNREGISTERED']]]], 404)]);
+        $this->travelTo($this->at('2026-12-16 20:00'));
+        $u = $this->studentWithPhone();
+        $this->artisan('dugsi:study-reminders');
+        $this->assertSame([], $u->pushTokens());
+        $this->assertSame(1, Device::count());
+    }
+
+    public function test_streak_warning_on_friday_for_students_about_to_lose_it(): void
+    {
+        $this->fakeFirebase();
+        $atRisk = $this->studentWithPhone([], 'risk');
+        $this->attempt($atRisk, $this->at('2026-12-01 10:00')); // week of 28 Nov
+        $this->attempt($atRisk, $this->at('2026-12-08 10:00')); // last week (5-11 Dec)
+        $safe = $this->studentWithPhone([], 'safe');
+        $this->attempt($safe, $this->at('2026-12-08 10:00'));
+        $this->attempt($safe, $this->at('2026-12-14 10:00')); // already active this week
+        $off = $this->studentWithPhone(['notify_streak' => false], 'off');
+        $this->attempt($off, $this->at('2026-12-08 10:00'));
+        $this->studentWithPhone([], 'nostreak');
+
+        $this->travelTo($this->at('2026-12-18 18:00'));
+        $this->artisan('dugsi:streak-warnings');
+        $this->artisan('dugsi:streak-warnings');
+
+        $sent = $this->sentMessages();
+        $this->assertCount(1, $sent);
+        $this->assertSame('risk', $sent[0]['token']);
+        $this->assertSame('Your 2-week streak ends tonight', $sent[0]['notification']['title']);
+        $this->assertSame('streak', $sent[0]['data']['type']);
+    }
+
+    public function test_new_content_is_announced_once_per_batch(): void
+    {
+        $this->fakeFirebase();
+        $this->travelTo($this->at('2026-12-16 10:00'));
+        $this->artisan('dugsi:push-new-content'); // first run only starts the clock
+        $this->assertSame([], $this->sentMessages());
+
+        $this->travelTo($this->at('2026-12-16 10:15'));
+        $bio = Subject::factory()->create(['name' => 'Biology']);
+        Exam::factory()->count(2)->create(['subject_id' => $bio->id]);
+        Textbook::factory()->create(['subject_id' => $bio->id]);
+        $quiz = Quiz::factory()->create(['title' => 'Cells', 'subject_id' => $bio->id]);
+        $quiz->update(['status' => Quiz::APPROVED]);
+        Quiz::factory()->create(); // still in review: never announced
+        $this->travelTo($this->at('2026-12-16 10:30'));
+        $this->artisan('dugsi:push-new-content');
+
+        $sent = collect($this->sentMessages())->keyBy('topic');
+        $this->assertSame('3 new papers and books', $sent['new_content']['notification']['title']);
+        $this->assertSame('Biology', $sent['new_content']['notification']['body']);
+        $this->assertSame('New quiz', $sent['new_quizzes']['notification']['title']);
+        $this->assertSame('Cells · Biology', $sent['new_quizzes']['notification']['body']);
+        $this->assertSame((string) $quiz->id, $sent['new_quizzes']['data']['quiz_id']);
+
+        $this->travelTo($this->at('2026-12-16 10:45'));
+        $this->artisan('dugsi:push-new-content');
+        $this->assertCount(2, $this->sentMessages());
+    }
+
+    public function test_first_run_never_announces_old_content(): void
+    {
+        $this->fakeFirebase();
+        Exam::factory()->count(3)->create();
+        $this->artisan('dugsi:push-new-content');
+        $this->assertSame([], $this->sentMessages());
+        $this->assertNotNull(app(Settings::class)->fresh()->get('push_content_since'));
+    }
+
+    public function test_approving_a_quiz_sets_approved_at_once(): void
+    {
+        $quiz = Quiz::factory()->create();
+        $this->assertNull($quiz->approved_at);
+        $quiz->update(['status' => Quiz::APPROVED]);
+        $first = $quiz->fresh()->approved_at;
+        $this->assertNotNull($first);
+        $this->travel(1)->days();
+        $quiz->update(['title' => 'Renamed']);
+        $this->assertTrue($first->equalTo($quiz->fresh()->approved_at));
+    }
+
+    public function test_firebase_sign_in_uses_a_signed_jwt(): void
+    {
+        $this->fakeFirebase();
+        $this->studentWithPhone();
+        $this->travelTo($this->at('2026-12-16 20:00'));
+        $this->artisan('dugsi:study-reminders');
+        Http::assertSent(function (Request $r) {
+            if (! str_contains($r->url(), 'oauth2.googleapis.com')) {
+                return false;
+            }
+            [$h, $claims] = array_map(fn ($p) => json_decode(base64_decode(strtr($p, '-_', '+/')), true), array_slice(explode('.', $r['assertion']), 0, 2));
+
+            return $r['grant_type'] === 'urn:ietf:params:oauth:grant-type:jwt-bearer'
+                && $h['alg'] === 'RS256'
+                && $claims['scope'] === FcmClient::SCOPE
+                && $claims['iss'] === 'push@dugsi-test.iam.gserviceaccount.com';
+        });
+    }
+}

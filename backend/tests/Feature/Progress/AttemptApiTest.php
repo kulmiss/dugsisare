@@ -1,0 +1,111 @@
+<?php
+
+namespace Tests\Feature\Progress;
+
+use App\Models\Quiz;
+use App\Models\User;
+use Illuminate\Support\Str;
+use Laravel\Sanctum\Sanctum;
+
+class AttemptApiTest extends ProgressTestCase
+{
+    private function send(Quiz $quiz, array $chosen, array $extra = [])
+    {
+        return $this->postJson('/api/v1/attempts', $extra + [
+            'client_id' => (string) Str::uuid(),
+            'quiz_id' => $quiz->id,
+            'mode' => 'practice',
+            'duration_seconds' => 40,
+            'answers' => $quiz->questions->values()->map(fn ($q, $i) => ['question_id' => $q->id, 'chosen' => $chosen[$i] ?? null])->all(),
+        ]);
+    }
+
+    public function test_the_server_marks_the_answers(): void
+    {
+        $user = User::factory()->student()->create();
+        Sanctum::actingAs($user);
+        $quiz = $this->quiz(['Algebra', 'Algebra', 'Geometry']);
+
+        $this->send($quiz, [1, 0, null], ['correct' => 3])->assertCreated()
+            ->assertJsonPath('attempt.correct', 1)
+            ->assertJsonPath('attempt.total', 3)
+            ->assertJsonPath('attempt.percent', 33)
+            ->assertJsonPath('streak.current', 1)
+            ->assertJsonPath('streak.active_this_week', true);
+
+        $this->assertDatabaseHas('quiz_attempts', ['user_id' => $user->id, 'quiz_id' => $quiz->id, 'subject_id' => $quiz->subject_id, 'correct' => 1, 'total' => 3]);
+        $this->assertDatabaseCount('quiz_attempt_answers', 3);
+        $this->assertDatabaseHas('quiz_attempt_answers', ['topic' => 'Geometry', 'is_correct' => false]);
+    }
+
+    public function test_question_without_topic_uses_the_quiz_title(): void
+    {
+        Sanctum::actingAs(User::factory()->student()->create());
+        $quiz = $this->quiz([null], ['title' => 'Cells']);
+        $this->send($quiz, [1])->assertCreated();
+        $this->assertDatabaseHas('quiz_attempt_answers', ['topic' => 'Cells', 'is_correct' => true]);
+    }
+
+    public function test_sending_the_same_attempt_twice_counts_once(): void
+    {
+        Sanctum::actingAs(User::factory()->student()->create());
+        $quiz = $this->quiz();
+        $id = (string) Str::uuid();
+        $this->send($quiz, [1, 1], ['client_id' => $id])->assertCreated();
+        $this->send($quiz, [0, 0], ['client_id' => $id])->assertOk()->assertJsonPath('attempt.correct', 2);
+        $this->assertDatabaseCount('quiz_attempts', 1);
+    }
+
+    public function test_two_students_may_use_the_same_client_id(): void
+    {
+        $quiz = $this->quiz();
+        $id = (string) Str::uuid();
+        Sanctum::actingAs(User::factory()->student()->create());
+        $this->send($quiz, [1, 1], ['client_id' => $id])->assertCreated();
+        Sanctum::actingAs(User::factory()->student()->create());
+        $this->send($quiz, [0, 0], ['client_id' => $id])->assertCreated()->assertJsonPath('attempt.correct', 0);
+    }
+
+    public function test_premium_quiz_needs_premium(): void
+    {
+        Sanctum::actingAs(User::factory()->student()->create());
+        $this->send($this->quiz(['A'], ['is_premium' => true]), [1])->assertStatus(402);
+        Sanctum::actingAs($this->premium());
+        $this->send($this->quiz(['A'], ['is_premium' => true]), [1])->assertCreated();
+    }
+
+    public function test_hidden_or_missing_quiz_is_refused(): void
+    {
+        Sanctum::actingAs(User::factory()->student()->create());
+        $this->send($this->quiz(['A'], ['status' => Quiz::NEEDS_REVIEW]), [1])->assertNotFound();
+        $this->postJson('/api/v1/attempts', ['client_id' => (string) Str::uuid(), 'quiz_id' => 999, 'mode' => 'exam', 'answers' => []])->assertNotFound();
+    }
+
+    public function test_bad_input_is_refused(): void
+    {
+        Sanctum::actingAs(User::factory()->student()->create());
+        $quiz = $this->quiz();
+        $this->send($quiz, [1], ['client_id' => 'nope'])->assertStatus(422);
+        $this->send($quiz, [1], ['mode' => 'cheat'])->assertStatus(422);
+    }
+
+    public function test_finish_time_from_the_phone_is_kept_within_limits(): void
+    {
+        $this->travelTo($this->at('2026-12-16 10:00'));
+        $user = User::factory()->student()->create();
+        Sanctum::actingAs($user);
+        $quiz = $this->quiz();
+
+        $this->send($quiz, [1], ['completed_at' => '2026-12-12T08:00:00Z'])->assertCreated();
+        $this->send($quiz, [1], ['completed_at' => '2027-06-01T08:00:00Z'])->assertCreated(); // future: now
+        $this->send($quiz, [1], ['completed_at' => '2026-10-01T08:00:00Z'])->assertCreated(); // too old: now
+
+        $times = $user->quizAttempts()->orderBy('id')->pluck('completed_at')->map->utc()->map->format('Y-m-d H:i')->all();
+        $this->assertSame(['2026-12-12 08:00', '2026-12-16 07:00', '2026-12-16 07:00'], $times);
+    }
+
+    public function test_guest_cannot_save(): void
+    {
+        $this->postJson('/api/v1/attempts', [])->assertUnauthorized();
+    }
+}

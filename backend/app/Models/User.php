@@ -24,6 +24,15 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
+    /** Same defaults as the database, so a new student has them before reloading. */
+    protected $attributes = [
+        'notify_new_content' => true,
+        'notify_new_quizzes' => true,
+        'notify_daily_reminder' => true,
+        'notify_streak' => true,
+        'reminder_time' => '19:00',
+    ];
+
     protected function casts(): array
     {
         return [

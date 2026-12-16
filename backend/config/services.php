@@ -42,6 +42,11 @@ return [
     ],
 
     // WaafiPay. Keys live ONLY in the server .env. Never in the app, never in git.
+    // Push notifications. Path to the Firebase service-account JSON (keep it outside public_html).
+    'firebase' => [
+        'credentials' => env('FIREBASE_CREDENTIALS'),
+    ],
+
     'waafipay' => [
         'url' => env('WAAFI_URL', 'https://api.waafipay.net/asm'), // sandbox: https://sandbox.waafipay.com/asm
         'merchant_uid' => env('WAAFI_MERCHANT_UID'),
