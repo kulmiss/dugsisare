@@ -1,0 +1,31 @@
+/* Sidebar menu: still scrolls when long, but without a visible scrollbar. */
+.fi-sidebar-nav {
+    scrollbar-width: none;
+    scrollbar-gutter: auto;
+}
+.fi-sidebar-nav::-webkit-scrollbar {
+    display: none;
+}
+
+/* Light/dark switch in the top bar. */
+.dugsi-theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.5rem;
+    color: var(--gray-500);
+}
+.dugsi-theme-toggle:hover {
+    background: var(--gray-50);
+    color: var(--gray-700);
+}
+.dark .dugsi-theme-toggle:hover {
+    background: rgb(255 255 255 / 0.05);
+    color: var(--gray-200);
+}
+.dugsi-theme-toggle svg {
+    width: 1.25rem;
+    height: 1.25rem;
+}
