@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Textbooks\Tables;
 
+use App\Filament\Support\BulkPremium;
+use App\Filament\Support\DateRangeFilter;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -19,21 +21,25 @@ class TextbooksTable
     {
         return $table
             ->defaultSort('sort_order')
+            ->striped()
+            ->paginated([25, 50, 100])
+            ->persistFiltersInSession()
             ->columns([
                 TextColumn::make('title')->searchable()->sortable()->wrap(),
-                TextColumn::make('subject.name')->sortable(),
+                TextColumn::make('subject.name')->sortable()->searchable(),
                 IconColumn::make('is_premium')->label('Premium')->boolean()
                     ->trueIcon('heroicon-o-lock-closed')->falseIcon('heroicon-o-lock-open'),
-                TextColumn::make('file_size')->label('Size')->formatStateUsing(fn ($state) => Number::fileSize((int) $state, 1)),
+                TextColumn::make('file_size')->label('Size')->sortable()->formatStateUsing(fn ($state) => Number::fileSize((int) $state, 1)),
                 TextColumn::make('source_url')->label('Source')->limit(30)->url(fn ($record) => $record->source_url, true)->toggleable(),
                 TextColumn::make('download_count')->label('Downloads')->sortable()->numeric(),
                 TextColumn::make('created_at')->label('Uploaded')->since()->sortable(),
             ])
             ->filters([
-                SelectFilter::make('subject')->relationship('subject', 'name'),
+                SelectFilter::make('subject')->relationship('subject', 'name')->searchable()->preload(),
                 TernaryFilter::make('is_premium')->label('Premium'),
+                DateRangeFilter::make('created_at', 'Uploaded'),
             ])
             ->recordActions([EditAction::make(), DeleteAction::make()])
-            ->toolbarActions([BulkActionGroup::make([DeleteBulkAction::make()])]);
+            ->toolbarActions([BulkActionGroup::make([...BulkPremium::actions(), DeleteBulkAction::make()])]);
     }
 }
