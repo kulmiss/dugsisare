@@ -106,6 +106,32 @@ class PaymentTest extends TestCase
         $this->assertNull($this->user->refresh()->premium_until);
     }
 
+    public function test_a_second_payment_while_one_waits_is_refused(): void
+    {
+        Http::fake(fn () => throw new ConnectionException('timeout'));
+        $this->postJson('/api/v1/payments', ['plan' => 'monthly', 'phone' => '615123456'])->assertStatus(202);
+
+        $this->postJson('/api/v1/payments', ['plan' => 'monthly', 'phone' => '615123456'])
+            ->assertStatus(409)->assertJsonPath('code', 'payment_in_progress');
+        $this->assertSame(1, Payment::count());
+
+        // After a few minutes the student may try again.
+        Carbon::setTestNow(now()->addMinutes(4));
+        $this->postJson('/api/v1/payments', ['plan' => 'monthly', 'phone' => '615123456'])->assertStatus(202);
+    }
+
+    public function test_too_many_attempts_are_stopped(): void
+    {
+        Http::fake(['*' => Http::response(['responseCode' => '5306', 'errorCode' => 'E10205', 'responseMsg' => 'Payment cancelled', 'params' => null])]);
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson('/api/v1/payments', ['plan' => 'monthly', 'phone' => '615123456'])->assertStatus(402);
+            Carbon::setTestNow(now()->addMinutes(1)); // stay under the per-minute limit
+        }
+        $this->postJson('/api/v1/payments', ['plan' => 'monthly', 'phone' => '615123456'])
+            ->assertStatus(429)->assertJsonPath('code', 'too_many_payments');
+        Http::assertSentCount(5);
+    }
+
     public function test_bad_phone_numbers_are_rejected_before_calling_waafipay(): void
     {
         Http::fake();

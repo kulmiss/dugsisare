@@ -948,4 +948,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get downloadsPaused =>
       'New downloads are paused for now. Files already on your phone still open.';
+
+  @override
+  String get signInBlocked =>
+      'This account is blocked. Contact support if you think this is a mistake.';
+
+  @override
+  String get signInConflict =>
+      'This email is linked to a different Google account. Contact support.';
+
+  @override
+  String get paymentInProgress =>
+      'A payment is already waiting for approval on your phone. Wait a few minutes, then check again.';
+
+  @override
+  String get tooManyPayments =>
+      'Too many payment attempts. Please try again in 30 minutes.';
 }

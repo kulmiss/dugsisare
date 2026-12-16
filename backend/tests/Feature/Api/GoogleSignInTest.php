@@ -118,6 +118,24 @@ class GoogleSignInTest extends TestCase
         $this->signIn()->assertForbidden()->assertJsonPath('code', 'admin_account');
     }
 
+    public function test_another_google_account_with_the_same_email_cannot_take_over(): void
+    {
+        $old = User::factory()->student()->create(['google_id' => '1111', 'email' => 'amina@example.com']);
+        $old->createToken('phone');
+        $this->signIn(['sub' => '2222'])->assertStatus(409)->assertJsonPath('code', 'account_conflict');
+        $this->assertSame('1111', $old->fresh()->google_id);
+        $this->assertSame(1, $old->tokens()->count());
+    }
+
+    public function test_safe_browser_headers_are_sent(): void
+    {
+        $this->getJson('/api/v1/config')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+        $this->get('/admin/login')->assertHeader('X-Frame-Options', 'SAMEORIGIN');
+    }
+
     public function test_me_returns_the_signed_in_user(): void
     {
         $token = $this->signIn()->json('token');

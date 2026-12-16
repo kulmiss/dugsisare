@@ -71,11 +71,15 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
             _error = message ?? l.payFailedGeneric;
           });
       }
-    } on ApiException {
+    } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
         _phase = _Phase.form;
-        _error = l.payFailedGeneric;
+        _error = switch (e.code) {
+          'payment_in_progress' => l.paymentInProgress,
+          'too_many_payments' => l.tooManyPayments,
+          _ => l.payFailedGeneric,
+        };
       });
     }
   }

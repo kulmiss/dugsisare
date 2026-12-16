@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/api/api_client.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_widgets.dart';
@@ -147,6 +148,13 @@ class _GoogleButtonState extends ConsumerState<GoogleButton> {
       if (!e.cancelled) {
         messenger.showSnackBar(SnackBar(content: Text(l.signInFailed)));
       }
+    } on ApiException catch (e) {
+      final text = switch (e.code) {
+        'banned' => l.signInBlocked,
+        'account_conflict' => l.signInConflict,
+        _ => l.signInFailed,
+      };
+      messenger.showSnackBar(SnackBar(content: Text(text)));
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(l.signInFailed)));
     } finally {

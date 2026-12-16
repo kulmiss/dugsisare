@@ -33,6 +33,11 @@ class AuthController extends Controller
             // The admin signs in only on the web panel with password + 2FA.
             throw new ApiError('admin_account', 'This account cannot sign in to the app.', 403);
         }
+        if ($user && $user->google_id && $user->google_id !== $google['sub']) {
+            // Same email, different Google account (for example an address that was deleted and
+            // given to someone new): never hand over the old student's account.
+            throw new ApiError('account_conflict', 'This email belongs to another account. Contact support.', 409);
+        }
         if ($user?->isBanned()) {
             throw new ApiError('banned', 'This account is blocked.', 403);
         }

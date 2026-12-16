@@ -110,6 +110,22 @@ void main() {
     },
   );
 
+  testWidgets('a payment already waiting is explained, not a generic error', (
+    t,
+  ) async {
+    final fake = api()
+      ..on(
+        'POST',
+        '/payments',
+        (_) => (409, {'code': 'payment_in_progress', 'message': 'Waiting'}),
+      );
+    await open(t, fake: fake);
+    await t.enterText(find.byKey(const Key('wallet-number')), '612345678');
+    await t.tap(find.text(l.payWith(r'$8')));
+    await settle(t);
+    expect(find.text(l.paymentInProgress), findsOneWidget);
+  });
+
   testWidgets('a slow payment waits, then "Check again" finds it approved', (
     t,
   ) async {

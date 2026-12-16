@@ -1572,6 +1572,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New downloads are paused for now. Files already on your phone still open.'**
   String get downloadsPaused;
+
+  /// No description provided for @signInBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This account is blocked. Contact support if you think this is a mistake.'**
+  String get signInBlocked;
+
+  /// No description provided for @signInConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This email is linked to a different Google account. Contact support.'**
+  String get signInConflict;
+
+  /// No description provided for @paymentInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'A payment is already waiting for approval on your phone. Wait a few minutes, then check again.'**
+  String get paymentInProgress;
+
+  /// No description provided for @tooManyPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many payment attempts. Please try again in 30 minutes.'**
+  String get tooManyPayments;
 }
 
 class _AppLocalizationsDelegate

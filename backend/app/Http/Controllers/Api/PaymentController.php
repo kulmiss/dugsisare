@@ -12,6 +12,7 @@ use App\Services\Premium\WaafiPayGateway;
 use App\Support\Settings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -29,15 +30,25 @@ class PaymentController extends Controller
             throw ValidationException::withMessages(['phone' => 'Enter a 9-digit wallet number, like 61 234 5678.']);
         }
 
-        $payment = Payment::create([
-            'user_id' => $request->user()->id,
-            'reference_id' => 'DS-'.Str::upper(Str::random(20)),
-            'plan' => $data['plan'],
-            'amount' => $data['plan'] === 'yearly' ? $settings->priceYearly() : $settings->priceMonthly(),
-            'currency' => 'USD',
-            'phone' => $phone,
-            'status' => Payment::PENDING,
-        ]);
+        // Check and create under a short lock, so two taps at the same moment cannot both pass.
+        $lock = Cache::lock('payment-start:'.$request->user()->id, 10);
+        if (! $lock->get()) {
+            throw new ApiError('payment_in_progress', 'A payment is already waiting for approval on your phone. Wait a few minutes, then check again.', 409);
+        }
+        try {
+            $this->guardAgainstRepeats($request->user()->id);
+            $payment = Payment::create([
+                'user_id' => $request->user()->id,
+                'reference_id' => 'DS-'.Str::upper(Str::random(20)),
+                'plan' => $data['plan'],
+                'amount' => $data['plan'] === 'yearly' ? $settings->priceYearly() : $settings->priceMonthly(),
+                'currency' => 'USD',
+                'phone' => $phone,
+                'status' => Payment::PENDING,
+            ]);
+        } finally {
+            $lock->release();
+        }
 
         @set_time_limit(150); // the student has time to approve on the phone
         $result = $gateway->purchase($payment);
@@ -66,6 +77,23 @@ class PaymentController extends Controller
 
         return response()->json(['code' => 'payment_pending', 'payment' => $payment->toApi()], 202);
     }
+
+    /**
+     * Each attempt sends a payment request to a wallet. Stop a double tap from charging twice,
+     * and stop one account from flooding wallet numbers with requests.
+     */
+    private function guardAgainstRepeats(int $userId): void
+    {
+        $recent = Payment::where('user_id', $userId);
+        if ((clone $recent)->where('status', Payment::PENDING)->where('created_at', '>=', now()->subMinutes(3))->exists()) {
+            throw new ApiError('payment_in_progress', 'A payment is already waiting for approval on your phone. Wait a few minutes, then check again.', 409);
+        }
+        if ((clone $recent)->where('created_at', '>=', now()->subMinutes(30))->count() >= self::MAX_ATTEMPTS_PER_30_MIN) {
+            throw new ApiError('too_many_payments', 'Too many payment attempts. Please try again in 30 minutes.', 429);
+        }
+    }
+
+    public const MAX_ATTEMPTS_PER_30_MIN = 5;
 
     public function index(Request $request): JsonResponse
     {

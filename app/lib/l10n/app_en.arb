@@ -580,5 +580,9 @@
   "featureOffBody": "This part of the app is paused. Please check again later.",
   "purchasesPausedTitle": "Buying Premium is paused",
   "purchasesPausedBody": "You cannot buy Premium in the app right now. Premium you already have keeps working.",
-  "downloadsPaused": "New downloads are paused for now. Files already on your phone still open."
+  "downloadsPaused": "New downloads are paused for now. Files already on your phone still open.",
+  "signInBlocked": "This account is blocked. Contact support if you think this is a mistake.",
+  "signInConflict": "This email is linked to a different Google account. Contact support.",
+  "paymentInProgress": "A payment is already waiting for approval on your phone. Wait a few minutes, then check again.",
+  "tooManyPayments": "Too many payment attempts. Please try again in 30 minutes."
 }

@@ -30,6 +30,7 @@ Edit `.env` in the cPanel File Manager and fill in:
 |---|---|
 | `APP_ENV` / `APP_DEBUG` | `production` / `false` |
 | `APP_URL` | `https://api.yourdomain.com` |
+| `SESSION_SECURE_COOKIE` | `true` (the admin sign-in cookie is only sent over HTTPS) |
 | `DB_CONNECTION`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | `mysql` and your database details |
 | `GOOGLE_CLIENT_IDS` | Your Google **Web** client id (see `google-sign-in.md`) |
 | `WAAFI_*` | From WaafiPay (see `waafipay.md`). Server only, never in git or chat. |
