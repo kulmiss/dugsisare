@@ -30,6 +30,15 @@ class AdminAccessTest extends TestCase
         $this->actingAs($admin)->get('/admin')->assertOk();
     }
 
+    public function test_panel_has_the_light_dark_switch_and_hides_the_sidebar_scrollbar(): void
+    {
+        $admin = User::factory()->admin()->create(['app_authentication_secret' => null]);
+        $this->actingAs($admin)->get('/admin')->assertOk()
+            ->assertSee('dugsi-theme-toggle', false)
+            ->assertSee('css/admin-extra.css', false);
+        $this->assertStringContainsString('scrollbar-width: none', file_get_contents(public_path('css/admin-extra.css')));
+    }
+
     public function test_admin_can_turn_on_the_authenticator_app_from_the_profile(): void
     {
         $admin = User::factory()->admin()->create(['app_authentication_secret' => null]);
