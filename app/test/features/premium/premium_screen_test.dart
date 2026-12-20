@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
 import 'package:dugsisare/features/premium/payments.dart';
 import 'package:dugsisare/features/premium/premium_access.dart';
 import 'package:dugsisare/l10n/gen/app_localizations_en.dart';
@@ -167,6 +168,43 @@ void main() {
     await settle(t);
     expect(find.text(l.paySuccessTitle), findsOneWidget);
   });
+
+  testWidgets(
+    'renewing early: when the answer is lost, "Check again" waits for the new end date',
+    (t) async {
+      // Premium until 14 Jan 2027 already; the student pays for a month more and the
+      // phone gives up waiting before the server answers.
+      final before = await signer.sign(until: '2027-01-14T09:00:00Z');
+      final fake = api()
+        ..on('GET', '/premium', (_) => (200, before))
+        ..on(
+          'POST',
+          '/payments',
+          (o) => throw DioException.receiveTimeout(
+            timeout: const Duration(minutes: 3),
+            requestOptions: o,
+          ),
+        );
+      await open(t, fake: fake);
+      await t.enterText(find.byKey(const Key('wallet-number')), '612345678');
+      await t.tap(find.text(l.payWith(r'$8')));
+      await settle(t);
+      expect(find.text(l.payPendingTitle), findsOneWidget);
+
+      // Not paid yet: the old Premium must not read as "payment done".
+      await t.tap(find.text(l.checkAgain));
+      await settle(t);
+      expect(find.text(l.paySuccessTitle), findsNothing);
+      expect(find.text(l.payPendingTitle), findsOneWidget);
+
+      // Paid: the end date moved.
+      final after = await signer.sign(until: '2027-02-14T09:00:00Z');
+      fake.on('GET', '/premium', (_) => (200, after));
+      await t.tap(find.text(l.checkAgain));
+      await settle(t);
+      expect(find.text(l.paySuccessTitle), findsOneWidget);
+    },
+  );
 
   testWidgets('Restore asks the server again', (t) async {
     final signed = await signer.sign();

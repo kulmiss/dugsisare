@@ -93,6 +93,48 @@ class AttemptApiTest extends ProgressTestCase
         $this->send($this->quiz(['A'], ['is_premium' => true]), [1])->assertCreated();
     }
 
+    public function test_premium_quiz_finished_offline_counts_after_premium_ended(): void
+    {
+        // Finished on the last day of Premium with no network; the phone sends it two days later.
+        $this->travelTo($this->at('2026-12-16 10:00'));
+        $user = User::factory()->student()->create(['premium_until' => $this->at('2026-12-14 23:59')]);
+        Sanctum::actingAs($user);
+        $quiz = $this->quiz(['A'], ['is_premium' => true]);
+
+        $this->send($quiz, [1], ['completed_at' => '2026-12-14T15:00:00Z'])->assertCreated();
+        // Finished after Premium ended: still refused.
+        $this->send($quiz, [1], ['completed_at' => '2026-12-15T15:00:00Z'])->assertStatus(402);
+        $this->assertSame(1, $user->quizAttempts()->count());
+    }
+
+    public function test_questions_added_after_the_phone_saved_the_quiz_are_not_counted_wrong(): void
+    {
+        Sanctum::actingAs(User::factory()->student()->create());
+        $quiz = $this->quiz(['A', 'A']);
+        $answers = $quiz->questions->map(fn ($q) => ['question_id' => $q->id, 'chosen' => 1])->all();
+        // The admin adds two questions while the student is doing the saved copy offline.
+        $this->quiz(['B', 'B'])->questions->each->update(['quiz_id' => $quiz->id]);
+
+        $this->postJson('/api/v1/attempts', [
+            'client_id' => (string) Str::uuid(), 'quiz_id' => $quiz->id, 'mode' => 'practice', 'answers' => $answers,
+        ])->assertCreated()
+            ->assertJsonPath('attempt.correct', 2)
+            ->assertJsonPath('attempt.total', 2)
+            ->assertJsonPath('attempt.percent', 100);
+        $this->assertDatabaseMissing('quiz_attempt_answers', ['topic' => 'B']);
+    }
+
+    public function test_an_attempt_with_none_of_the_current_questions_is_refused(): void
+    {
+        Sanctum::actingAs(User::factory()->student()->create());
+        $quiz = $this->quiz(['A']);
+        $this->postJson('/api/v1/attempts', [
+            'client_id' => (string) Str::uuid(), 'quiz_id' => $quiz->id, 'mode' => 'practice',
+            'answers' => [['question_id' => 999999, 'chosen' => 1]],
+        ])->assertStatus(422)->assertJsonPath('code', 'quiz_changed');
+        $this->assertDatabaseCount('quiz_attempts', 0);
+    }
+
     public function test_hidden_or_missing_quiz_is_refused(): void
     {
         Sanctum::actingAs(User::factory()->student()->create());

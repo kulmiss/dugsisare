@@ -12,6 +12,7 @@ use App\Support\Features;
 use App\Support\Settings;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Laravel\Sanctum\Sanctum;
 
 class PushCommandsTest extends PushTestCase
 {
@@ -48,6 +49,44 @@ class PushCommandsTest extends PushTestCase
         $this->assertSame('2026-12-16', $u->fresh()->reminded_on->toDateString());
 
         $this->travelTo($this->at('2026-12-17 19:05'));
+        $this->artisan('dugsi:study-reminders');
+        $this->assertCount(2, $this->sentMessages());
+    }
+
+    public function test_moving_the_reminder_earlier_after_today_s_reminder_does_not_send_a_second_one(): void
+    {
+        $this->fakeFirebase();
+        $u = $this->studentWithPhone(['reminder_time' => '19:00']);
+        $this->travelTo($this->at('2026-12-16 19:00'));
+        $this->artisan('dugsi:study-reminders');
+        $this->assertCount(1, $this->sentMessages());
+
+        // 20:00: the student moves tomorrow's reminder to the morning.
+        $this->travelTo($this->at('2026-12-16 20:00'));
+        Sanctum::actingAs($u);
+        $this->putJson('/api/v1/notifications', ['reminder_time' => '07:00'])->assertOk();
+        $this->artisan('dugsi:study-reminders');
+        $this->assertCount(1, $this->sentMessages());
+
+        $this->travelTo($this->at('2026-12-17 07:00'));
+        $this->artisan('dugsi:study-reminders');
+        $this->assertCount(2, $this->sentMessages());
+    }
+
+    public function test_moving_the_reminder_later_today_sends_it_again_at_the_new_time(): void
+    {
+        $this->fakeFirebase();
+        $u = $this->studentWithPhone(['reminder_time' => '07:00']);
+        $this->travelTo($this->at('2026-12-16 07:00'));
+        $this->artisan('dugsi:study-reminders');
+
+        $this->travelTo($this->at('2026-12-16 12:00'));
+        Sanctum::actingAs($u);
+        $this->putJson('/api/v1/notifications', ['reminder_time' => '19:00'])->assertOk();
+        $this->artisan('dugsi:study-reminders');
+        $this->assertCount(1, $this->sentMessages());
+
+        $this->travelTo($this->at('2026-12-16 19:00'));
         $this->artisan('dugsi:study-reminders');
         $this->assertCount(2, $this->sentMessages());
     }

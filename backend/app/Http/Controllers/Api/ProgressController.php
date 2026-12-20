@@ -48,20 +48,9 @@ class ProgressController extends Controller
         if (! $quiz) {
             throw new ApiError('quiz_not_found', 'This quiz is no longer available.', 404);
         }
-        if ($quiz->is_premium && ! $user->hasPremium()) {
-            throw new ApiError('premium_required', 'This quiz is for Premium members.', 402);
-        }
         if ($quiz->questions->isEmpty()) {
             throw new ApiError('quiz_empty', 'This quiz has no questions.', 422);
         }
-
-        $chosen = collect($data['answers'])->mapWithKeys(fn ($a) => [(int) $a['question_id'] => $a['chosen'] ?? null]);
-        $marked = $quiz->questions->map(fn ($q) => [
-            'question_id' => $q->id,
-            // The quiz is already loaded: without this, each question without a topic asks for it again.
-            'topic' => mb_substr($q->setRelation('quiz', $quiz)->topicName(), 0, 120),
-            'is_correct' => $chosen->has($q->id) && $chosen[$q->id] !== null && (int) $chosen[$q->id] === $q->correct_index,
-        ]);
 
         // The phone's clock decides the day, within limits: never in the future, never too old.
         $now = CarbonImmutable::now();
@@ -69,6 +58,26 @@ class ProgressController extends Controller
         if ($at->greaterThan($now) || $at->lessThan($now->subDays(self::MAX_OFFLINE_DAYS))) {
             $at = $now;
         }
+
+        // A Premium quiz finished offline while Premium was on still counts when it arrives later.
+        $hadPremium = $user->premium_until !== null && $user->premium_until->greaterThanOrEqualTo($at);
+        if ($quiz->is_premium && ! $hadPremium) {
+            throw new ApiError('premium_required', 'This quiz is for Premium members.', 402);
+        }
+
+        // Mark only the questions the phone showed. Its saved copy can be older than the quiz:
+        // a question added since was never seen, so it must not count as a wrong answer.
+        $chosen = collect($data['answers'])->mapWithKeys(fn ($a) => [(int) $a['question_id'] => $a['chosen'] ?? null]);
+        $shown = $quiz->questions->filter(fn ($q) => $chosen->has($q->id))->values();
+        if ($shown->isEmpty()) {
+            throw new ApiError('quiz_changed', 'This quiz has changed since it was saved on the phone.', 422);
+        }
+        $marked = $shown->map(fn ($q) => [
+            'question_id' => $q->id,
+            // The quiz is already loaded: without this, each question without a topic asks for it again.
+            'topic' => mb_substr($q->setRelation('quiz', $quiz)->topicName(), 0, 120),
+            'is_correct' => $chosen->has($q->id) && $chosen[$q->id] !== null && (int) $chosen[$q->id] === $q->correct_index,
+        ]);
 
         $attempt = DB::transaction(function () use ($user, $quiz, $data, $marked, $at) {
             $attempt = QuizAttempt::create([

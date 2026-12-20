@@ -4,6 +4,7 @@ namespace Tests\Feature\Progress;
 
 use App\Models\Device;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Laravel\Sanctum\Sanctum;
 
 class NotificationSettingsTest extends ProgressTestCase
@@ -18,6 +19,7 @@ class NotificationSettingsTest extends ProgressTestCase
 
     public function test_each_type_can_be_turned_off_and_time_changed(): void
     {
+        $this->travelTo(CarbonImmutable::parse('2026-12-16 05:00', 'Africa/Mogadishu')); // 06:30 is still ahead today
         $u = User::factory()->student()->create(['reminded_on' => now()->toDateString()]);
         Sanctum::actingAs($u);
         $this->putJson('/api/v1/notifications', ['streak' => false, 'new_quizzes' => false, 'reminder_time' => '06:30'])->assertOk()
