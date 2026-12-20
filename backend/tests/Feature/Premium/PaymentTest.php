@@ -4,6 +4,7 @@ namespace Tests\Feature\Premium;
 
 use App\Models\Payment;
 use App\Models\User;
+use App\Services\Premium\PremiumService;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
@@ -104,6 +105,41 @@ class PaymentTest extends TestCase
         $this->postJson('/api/v1/payments', ['plan' => 'monthly', 'phone' => '615123456'])
             ->assertStatus(202)->assertJsonPath('payment.status', 'pending');
         $this->assertNull($this->user->refresh()->premium_until);
+    }
+
+    public function test_webhook_approval_during_a_slow_answer_is_not_undone(): void
+    {
+        // WaafiPay's own answer is late (our call times out), but its webhook approves the payment
+        // meanwhile. The student must see "approved", and the receipt keeps the webhook's message.
+        Http::fake(function () {
+            $p = Payment::sole();
+            app(PremiumService::class)
+                ->approve($p, 'TX-77', 'webhook', 'Approved (webhook)');
+            throw new ConnectionException('timed out');
+        });
+
+        $this->postJson('/api/v1/payments', ['plan' => 'monthly', 'phone' => '615123456'])
+            ->assertOk()
+            ->assertJsonPath('payment.status', 'approved')
+            ->assertJsonPath('premium.active', true);
+
+        $pay = Payment::sole();
+        $this->assertSame(Payment::APPROVED, $pay->status);
+        $this->assertSame('Approved (webhook)', $pay->response_msg);
+    }
+
+    public function test_a_late_refusal_never_turns_an_approved_payment_into_failed(): void
+    {
+        Http::fake(function () {
+            app(PremiumService::class)->approve(Payment::sole(), 'TX-78', 'webhook', 'Approved (webhook)');
+
+            return Http::response(['responseCode' => '5310', 'responseMsg' => 'RCS_TIMEOUT', 'params' => ['state' => 'TIMEOUT']]);
+        });
+
+        $this->postJson('/api/v1/payments', ['plan' => 'monthly', 'phone' => '615123456'])
+            ->assertOk()->assertJsonPath('payment.status', 'approved');
+        $this->assertSame(Payment::APPROVED, Payment::sole()->status);
+        $this->assertTrue($this->user->refresh()->hasPremium());
     }
 
     public function test_a_second_payment_while_one_waits_is_refused(): void
