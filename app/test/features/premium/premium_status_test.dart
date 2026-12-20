@@ -162,6 +162,27 @@ void main() {
     },
   );
 
+  test('a phone clock that was once wrong (ahead) does not lock out Premium after the server answers', () async {
+    // The date was set to 2028 by mistake for a while, then put right.
+    final (c, api) = await make(
+      prefs: {
+        ...signedInPrefs,
+        'premium_seen_at': DateTime.utc(2028, 3, 1).millisecondsSinceEpoch,
+      },
+    );
+    final signed = await signer.sign();
+    api.on('GET', '/premium', (_) => (200, signed));
+
+    await c.read(premiumControllerProvider.notifier).refresh();
+
+    expect(c.read(premiumActiveProvider), isTrue);
+    // A clock set back from here is still caught: the server's time is the new floor.
+    expect(
+      c.read(premiumControllerProvider.notifier).lastSeen,
+      fixedNow.toUtc(),
+    );
+  });
+
   test('signing out clears premium on this phone', () async {
     final (c, api) = await make();
     final signed = await signer.sign();

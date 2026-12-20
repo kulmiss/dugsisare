@@ -94,17 +94,19 @@ class ProgressRepository {
     await flush();
   }
 
-  bool _flushing = false;
+  /// Queues being sent right now. Shared by every copy of the repository: the provider
+  /// can build a new one while the old one is still sending.
+  static final _sending = <String>{};
 
   /// Sends waiting quizzes in order. Stops at the first network problem and tries again later.
   Future<void> flush() async {
-    if (_flushing || _userId == null) return;
-    _flushing = true;
+    if (_userId == null || !_sending.add(_queueKey)) return;
     try {
       while (true) {
         final list = _prefs.getStringList(_queueKey) ?? const [];
         if (list.isEmpty) return;
-        final item = _decode(list.first);
+        final raw = list.first;
+        final item = _decode(raw);
         var drop = item == null;
         if (item != null) {
           try {
@@ -128,12 +130,14 @@ class ProgressRepository {
           }
         }
         if (drop) {
-          final now = _prefs.getStringList(_queueKey) ?? const [];
-          await _prefs.setStringList(_queueKey, now.skip(1).toList());
+          // Remove this item, not "the first one": the queue may have changed while it was
+          // sent (a new quiz pushed the oldest out of the 100), and the first may be unsent.
+          final now = [...?_prefs.getStringList(_queueKey)];
+          if (now.remove(raw)) await _prefs.setStringList(_queueKey, now);
         }
       }
     } finally {
-      _flushing = false;
+      _sending.remove(_queueKey);
     }
   }
 
