@@ -32,8 +32,9 @@ class EditUser extends EditRecord
                     TextInput::make('note')->maxLength(200),
                 ])
                 ->action(function (User $record, array $data) {
-                    app(PremiumService::class)->grant($record, CarbonImmutable::parse($data['until']), $data['note'] ?? null);
-                    Notification::make()->title('Premium given')->success()->send();
+                    $p = app(PremiumService::class)->grant($record, CarbonImmutable::parse($data['until']), $data['note'] ?? null);
+                    $record->refresh();
+                    Notification::make()->title('Premium until '.$p->period_end->format('d M Y'))->success()->send();
                 }),
             ...UserResource::banActions(),
         ];

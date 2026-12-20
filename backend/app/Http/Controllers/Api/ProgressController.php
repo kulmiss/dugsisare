@@ -6,6 +6,7 @@ use App\Exceptions\ApiError;
 use App\Http\Controllers\Controller;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
+use App\Models\QuizAttemptAnswer;
 use App\Services\Progress\ProgressService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -57,7 +58,8 @@ class ProgressController extends Controller
         $chosen = collect($data['answers'])->mapWithKeys(fn ($a) => [(int) $a['question_id'] => $a['chosen'] ?? null]);
         $marked = $quiz->questions->map(fn ($q) => [
             'question_id' => $q->id,
-            'topic' => mb_substr($q->topicName(), 0, 120),
+            // The quiz is already loaded: without this, each question without a topic asks for it again.
+            'topic' => mb_substr($q->setRelation('quiz', $quiz)->topicName(), 0, 120),
             'is_correct' => $chosen->has($q->id) && $chosen[$q->id] !== null && (int) $chosen[$q->id] === $q->correct_index,
         ]);
 
@@ -81,9 +83,10 @@ class ProgressController extends Controller
                 'duration_seconds' => $data['duration_seconds'] ?? 0,
                 'completed_at' => $at,
             ]);
-            $attempt->answers()->createMany($marked->all());
+            // One insert for all answers, not one per question.
+            QuizAttemptAnswer::insert($marked->map(fn ($m) => $m + ['quiz_attempt_id' => $attempt->id])->all());
 
-            return $attempt;
+            return $attempt->setRelation('user', $user);
         });
 
         return $this->attemptResponse($attempt, 201);
