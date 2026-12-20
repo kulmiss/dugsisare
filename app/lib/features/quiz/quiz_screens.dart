@@ -208,11 +208,10 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
               AsyncData(:final value)
                   when notStarted && value.isPremium && !premiumOk =>
                 _locked(context, premium: true),
+              // With Premium now (bought since), the old refusal falls through to "Try again".
               AsyncError(:final ApiException error)
-                  when error.code == 'premium_required' =>
+                  when error.code == 'premium_required' && !premiumOk =>
                 _locked(context, premium: true),
-              AsyncError(:final ApiException error) when error.status == 401 =>
-                _locked(context, premium: false),
               AsyncData(:final value) =>
                 _result != null
                     ? _resultView(context, value, _result!)
