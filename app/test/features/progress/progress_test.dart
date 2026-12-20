@@ -129,6 +129,37 @@ void main() {
     });
   });
 
+  test('the countdown follows the phone clock, not the day it was fetched', () {
+    final e = ExamCountdown.fromJson(const {
+      'date': '2027-05-20',
+      'days_left': 157,
+    });
+    expect(e.daysLeftOn(DateTime(2026, 12, 14, 9)), 157);
+    expect(e.daysLeftOn(DateTime(2026, 12, 24, 23, 30)), 147);
+    expect(e.daysLeftOn(DateTime(2027, 5, 20, 8)), 0);
+    expect(e.daysLeftOn(DateTime(2027, 6, 1)), 0);
+    expect(const ExamCountdown().daysLeftOn(DateTime(2027)), isNull);
+  });
+
+  testWidgets('offline for days: the saved countdown still counts down', (
+    t,
+  ) async {
+    final prefs = {
+      ...signedInPrefs,
+      'cache:/config': jsonEncode(configWithExamJson),
+      'progress:1': jsonEncode(progressJson),
+    };
+    await pumpApp(
+      t,
+      prefs: prefs,
+      api: FakeApi()..on('GET', '/catalog', (_) => (200, catalogJson)),
+      location: '/progress',
+      now: fixedNow.add(const Duration(days: 10)),
+    );
+    expect(find.text(l.examCountdownDays(147)), findsOneWidget);
+    expect(find.text(l.examCountdownDays(157)), findsNothing);
+  });
+
   testWidgets('home shows the streak badge and the exam countdown', (t) async {
     await pumpApp(t, prefs: signedInPrefs, api: api(), location: '/home');
     expect(find.byKey(const Key('streak-chip')), findsOneWidget);

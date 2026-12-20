@@ -236,6 +236,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get premiumRequired => 'This is a Premium file.';
 
   @override
+  String get quizPremiumRequired => 'This quiz is for Premium members.';
+
+  @override
+  String get signInToQuiz => 'Sign in to take quizzes';
+
+  @override
   String get examYearLabel => 'EXAM';
 
   @override

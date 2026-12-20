@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/api/api_client.dart';
 import '../../core/content/content_repository.dart';
 import '../../core/storage/prefs.dart';
 import '../../core/theme/app_theme.dart';
@@ -12,6 +13,9 @@ import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
 import '../../core/widgets/format.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../auth/auth_controller.dart';
+import '../auth/sign_in_screen.dart';
+import '../premium/premium_access.dart';
 import '../progress/progress_repository.dart';
 import '../rating/rating_prompt.dart';
 import 'quiz_engine.dart';
@@ -172,6 +176,22 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final async = ref.watch(quizProvider(widget.quizId));
+    // A notification can open a quiz directly, so the sign-in and Premium rules
+    // of the subject screen are checked here too (also for a copy saved offline).
+    final signedIn = ref.watch(authControllerProvider) is SignedIn;
+    final premiumOk = ref.watch(premiumActiveProvider);
+    void reloadWhen(bool? before, bool now) {
+      if (now && before != true && async.hasError) {
+        ref.invalidate(quizProvider(widget.quizId));
+      }
+    }
+
+    ref.listen(
+      authControllerProvider,
+      (p, n) => reloadWhen(p is SignedIn, n is SignedIn),
+    );
+    ref.listen(premiumActiveProvider, reloadWhen);
+    final notStarted = _session == null && _result == null;
     return PopScope(
       canPop: _session == null || _result != null,
       onPopInvokedWithResult: (didPop, _) async {
@@ -181,6 +201,18 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
         body: SafeArea(
           child: PhoneWidth(
             child: switch (async) {
+              _ when notStarted && !signedIn => _locked(
+                context,
+                premium: false,
+              ),
+              AsyncData(:final value)
+                  when notStarted && value.isPremium && !premiumOk =>
+                _locked(context, premium: true),
+              AsyncError(:final ApiException error)
+                  when error.code == 'premium_required' =>
+                _locked(context, premium: true),
+              AsyncError(:final ApiException error) when error.status == 401 =>
+                _locked(context, premium: false),
               AsyncData(:final value) =>
                 _result != null
                     ? _resultView(context, value, _result!)
@@ -287,6 +319,42 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
             onPressed: quiz.questions.isEmpty ? null : () => _start(quiz),
             child: Text(l.startQuiz),
           ),
+        ],
+      ),
+    );
+  }
+
+  /// Shown instead of the quiz when the student must sign in or needs Premium.
+  Widget _locked(BuildContext context, {required bool premium}) {
+    final l = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    final c = context.ds;
+    return Padding(
+      key: Key(premium ? 'quiz-premium-required' : 'quiz-sign-in-required'),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SquareIconButton(
+            icon: Icons.chevron_left,
+            onTap: () => context.canPop() ? context.pop() : context.go('/home'),
+          ),
+          const Spacer(),
+          Icon(Icons.lock_outline, color: c.muted),
+          const SizedBox(height: 12),
+          Text(
+            premium ? l.quizPremiumRequired : l.signInToQuiz,
+            style: t.titleLarge!.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 20),
+          if (premium)
+            FilledButton(
+              onPressed: () => context.push('/premium'),
+              child: Text(l.premiumTitle),
+            )
+          else
+            const GoogleButton(),
+          const Spacer(),
         ],
       ),
     );
