@@ -21,6 +21,16 @@ class Subject extends Model
         'business' => 'Business', 'tech' => 'Technology', 'book' => 'Other',
     ];
 
+    protected static function booted(): void
+    {
+        // The database would remove the rows by itself (cascade), but then their PDF files
+        // would stay on the disk forever. Delete them one by one so each file goes too.
+        static::deleting(function (Subject $subject) {
+            $subject->exams()->get()->each->delete();
+            $subject->textbooks()->get()->each->delete();
+        });
+    }
+
     public function grade(): BelongsTo
     {
         return $this->belongsTo(Grade::class);

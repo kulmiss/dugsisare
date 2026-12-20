@@ -46,6 +46,25 @@ class AttemptApiTest extends ProgressTestCase
         $this->assertDatabaseHas('quiz_attempt_answers', ['topic' => 'Cells', 'is_correct' => true]);
     }
 
+    public function test_marking_does_not_ask_the_database_once_per_question(): void
+    {
+        Sanctum::actingAs(User::factory()->student()->create());
+        $small = $this->quiz(array_fill(0, 2, null));
+        $big = $this->quiz(array_fill(0, 30, null));
+        $this->send($this->quiz(), [])->assertCreated(); // warm-up: settings are read once per request cycle
+
+        $count = function (Quiz $q) {
+            \DB::flushQueryLog();
+            \DB::enableQueryLog();
+            $this->send($q, [])->assertCreated();
+            $n = count(\DB::getQueryLog());
+            \DB::disableQueryLog();
+
+            return $n;
+        };
+        $this->assertSame($count($small), $count($big));
+    }
+
     public function test_sending_the_same_attempt_twice_counts_once(): void
     {
         Sanctum::actingAs(User::factory()->student()->create());

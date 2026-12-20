@@ -17,6 +17,19 @@ class ApiException implements Exception {
   String toString() => 'ApiException($code, $status)';
 }
 
+/// How providers retry a failed load (used by every ProviderScope of the app).
+/// Riverpod's own default retries 10 times over about 40 seconds while the screen
+/// shows a spinner. A refusal from the server (4xx: sign-in, Premium, not found)
+/// never changes on a retry, so it shows at once; network or server trouble is
+/// tried twice more, quickly, then the screen shows "Try again".
+Duration? apiRetry(int retryCount, Object error) {
+  if (error is! Exception) return null; // a bug, not bad luck
+  final status = error is ApiException ? error.status : null;
+  if (status != null && status >= 400 && status < 500) return null;
+  if (retryCount >= 2) return null;
+  return Duration(milliseconds: 300 * (retryCount + 1));
+}
+
 /// Fires when the server answers "feature_off". The config listens and fetches the switches.
 /// Kept apart from the config so the network layer does not depend on it.
 final featureOffEventsProvider = Provider<StreamController<void>>((ref) {

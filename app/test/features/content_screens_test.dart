@@ -1,5 +1,10 @@
+import 'dart:convert';
+
+import 'package:dugsisare/core/content/models.dart';
+import 'package:dugsisare/core/files/download_manager.dart';
 import 'package:dugsisare/l10n/gen/app_localizations_en.dart';
 import 'package:dugsisare/features/premium/premium_access.dart';
+import 'package:dugsisare/features/reader/reader_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,7 +19,84 @@ FakeApi apiWithContent() => FakeApi()
   ..on('GET', '/config', (_) => (200, configJson))
   ..on('GET', '/subjects/1', (_) => (200, subjectJson));
 
+/// The real manager (reads the saved list), with one file being updated right now.
+class _Updating extends DownloadManager {
+  @override
+  Map<String, DownloadState> build() {
+    final s = super.build();
+    final saved = s['exam:11']!.item!;
+    return {
+      ...s,
+      'exam:11': DownloadState(
+        DownloadStatus.downloading,
+        received: 10,
+        total: 100,
+        item: saved,
+      ),
+    };
+  }
+}
+
 void main() {
+  testWidgets('a saved file that is being updated is listed once', (t) async {
+    final saved = {
+      ...exam(11, 2024, 1),
+      'kind': ContentKind.exam.name,
+      'subject_id': 1,
+      'subject_name': 'Mathematics',
+    };
+    final prefs = {
+      ...signedInPrefs,
+      'downloads_index': jsonEncode({
+        'exam:11': {'item': saved, 'bytes': 10, 'saved_at': '2026-12-01'},
+      }),
+    };
+    await pumpApp(
+      t,
+      prefs: prefs,
+      api: apiWithContent(),
+      location: '/downloads',
+      overrides: [downloadManagerProvider.overrideWith(_Updating.new)],
+    );
+    expect(find.text('Mathematics 2024 Paper 1'), findsOneWidget);
+  });
+
+  testWidgets(
+    'a downloaded paper the admin replaced opens and fetches the new version',
+    (t) async {
+      final fresh = {
+        ...subjectJson,
+        'exams': [
+          {...exam(11, 2024, 1), 'sha256': 'new-sha'},
+        ],
+      };
+      final api = apiWithContent()
+        ..on('GET', '/subjects/1', (_) => (200, fresh));
+      final saved = {
+        ...exam(11, 2024, 1),
+        'sha256': 'old-sha',
+        'kind': 'exam',
+        'subject_id': 1,
+        'subject_name': 'Mathematics',
+      };
+      final prefs = {
+        ...signedInPrefs,
+        'downloads_index': jsonEncode({
+          'exam:11': {'item': saved, 'bytes': 10, 'saved_at': '2026-12-01'},
+        }),
+      };
+      await pumpApp(t, prefs: prefs, api: api, location: '/subject/1');
+      await t.tap(find.text('Mathematics 2024 Paper 1'));
+      await settle(t);
+      expect(
+        api.requests.where((r) => r.path == '/files/exam/11'),
+        isNotEmpty,
+        reason: 'the new version is fetched',
+      );
+      expect(find.byType(ReaderScreen), findsOneWidget);
+    },
+  );
+
   testWidgets('home lists subjects from the server', (t) async {
     await pumpApp(t, prefs: signedInPrefs, api: apiWithContent());
     expect(find.text('Good morning, Amina'), findsOneWidget);

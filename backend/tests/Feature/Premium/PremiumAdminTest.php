@@ -30,6 +30,14 @@ class PremiumAdminTest extends AdminTestCase
         $this->assertSame(1, Payment::where('status', Payment::MANUAL)->count());
     }
 
+    public function test_giving_premium_never_takes_away_paid_time(): void
+    {
+        $s = User::factory()->student()->create(['premium_until' => '2027-12-14 10:00:00']);
+        Livewire::test(EditUser::class, ['record' => $s->getRouteKey()])
+            ->callAction('grantPremium', ['until' => '2027-01-31']);
+        $this->assertSame('2027-12-14 10:00:00', $s->refresh()->premium_until->toDateTimeString());
+    }
+
     public function test_admin_confirms_a_stuck_payment_by_hand(): void
     {
         $p = Payment::factory()->create(['status' => Payment::PENDING, 'plan' => 'yearly', 'amount' => '8.00', 'user_id' => User::factory()->student()]);

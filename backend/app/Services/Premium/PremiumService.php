@@ -51,11 +51,18 @@ class PremiumService
         });
     }
 
-    /** Admin gift: Premium until the end of the chosen day. */
+    /**
+     * Admin gift: Premium until the end of the chosen day.
+     * Never shortens Premium the student already has (for example a paid year).
+     */
     public function grant(User $user, CarbonImmutable $until, ?string $note = null): Payment
     {
         return DB::transaction(function () use ($user, $until, $note) {
+            $user = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
             $end = $until->endOfDay();
+            if ($user->premium_until && $user->premium_until->greaterThan($end)) {
+                $end = CarbonImmutable::parse($user->premium_until);
+            }
             $user->forceFill(['premium_until' => $end])->save();
 
             return Payment::create([

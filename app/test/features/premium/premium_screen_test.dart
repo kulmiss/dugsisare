@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:dugsisare/features/premium/payments.dart';
 import 'package:dugsisare/features/premium/premium_access.dart';
 import 'package:dugsisare/l10n/gen/app_localizations_en.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +14,20 @@ import '../../helpers/sample_data.dart';
 final l = AppLocalizationsEn();
 
 void main() {
+  test('wallet numbers are read the same way the server reads them', () {
+    for (final input in [
+      '61 234 5678',
+      '0612345678',
+      '+252 61 234 5678',
+      '252612345678',
+      '00252 61 234 5678',
+    ]) {
+      expect(normalizeWalletNumber(input), '612345678', reason: input);
+    }
+    expect(normalizeWalletNumber('12345'), isNull);
+    expect(normalizeWalletNumber('51 234 5678'), isNull);
+  });
+
   late PremiumSigner signer;
   setUpAll(() async => signer = await PremiumSigner.create());
 

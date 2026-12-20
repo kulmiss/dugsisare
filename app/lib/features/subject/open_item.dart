@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -31,6 +33,12 @@ Future<void> openOrDownload(
   final s = ref.read(downloadManagerProvider)[item.key];
   switch (s?.status) {
     case DownloadStatus.done:
+      // The admin replaced this file (for example a corrected paper): open the
+      // copy on the phone now and fetch the new one in the background.
+      final f = ref.read(featuresProvider);
+      if (dm.isOutdated(item) && f.downloads && f.showsKind(item.kind)) {
+        unawaited(dm.update(item));
+      }
       context.push('/reader', extra: item);
     case DownloadStatus.downloading || DownloadStatus.queued:
       dm.cancel(item.key);

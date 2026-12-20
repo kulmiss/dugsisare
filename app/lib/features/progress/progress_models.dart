@@ -60,6 +60,17 @@ class ExamCountdown {
   final int? daysLeft;
   bool get isSet => date != null && daysLeft != null;
 
+  /// Days left counted from [now] on the phone, so a copy saved days ago
+  /// (the app works offline) still counts down. Never below 0.
+  int? daysLeftOn(DateTime now) {
+    final d = date;
+    if (d == null) return daysLeft;
+    final today = DateTime.utc(now.year, now.month, now.day);
+    final exam = DateTime.utc(d.year, d.month, d.day);
+    final days = exam.difference(today).inDays;
+    return days < 0 ? 0 : days;
+  }
+
   factory ExamCountdown.fromJson(Map<String, dynamic>? j) => ExamCountdown(
     date: DateTime.tryParse((j?['date'] as String?) ?? ''),
     daysLeft: (j?['days_left'] as num?)?.toInt(),

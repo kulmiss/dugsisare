@@ -163,6 +163,21 @@ class ContentUploadTest extends AdminTestCase
         Storage::disk('content')->assertMissing('exams/x.pdf');
     }
 
+    public function test_deleting_a_subject_removes_the_files_of_its_exams_and_textbooks(): void
+    {
+        $disk = Storage::disk('content');
+        $disk->put('exams/e.pdf', '%PDF-1.4');
+        $disk->put('textbooks/t.pdf', '%PDF-1.4');
+        Exam::factory()->for($this->math)->create(['file_path' => 'exams/e.pdf']);
+        Textbook::factory()->for($this->math)->create(['file_path' => 'textbooks/t.pdf']);
+
+        $this->math->delete();
+
+        $this->assertSame(0, Exam::count() + Textbook::count());
+        $disk->assertMissing('exams/e.pdf');
+        $disk->assertMissing('textbooks/t.pdf');
+    }
+
     public function test_content_files_are_not_publicly_reachable(): void
     {
         $this->assertNotSame('public', config('filesystems.disks.content.visibility'));
