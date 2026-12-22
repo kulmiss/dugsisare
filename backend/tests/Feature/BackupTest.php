@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -63,5 +64,23 @@ class BackupTest extends TestCase
         } else {
             $this->assertStringContainsString('SET NAMES utf8mb4', $sql);
         }
+    }
+
+    public function test_a_backup_that_could_not_be_saved_fails_and_keeps_the_old_ones(): void
+    {
+        // A full disk: saying "Saved" and still deleting old backups would leave none after a week.
+        Storage::fake('local');
+        Carbon::setTestNow('2026-12-14 02:00:00');
+        Storage::disk('local')->put('backups/db-2026-12-01.sql.gz', 'last good one');
+        Storage::disk('local')->makeDirectory('backups/db-2026-12-14.sql.gz'); // in the way: the write fails
+
+        try {
+            $code = Artisan::call('dugsi:backup');
+        } catch (\RuntimeException) {
+            $code = 1;
+        }
+
+        $this->assertNotSame(0, $code);
+        Storage::disk('local')->assertExists('backups/db-2026-12-01.sql.gz');
     }
 }

@@ -32,4 +32,13 @@ class RateLimitTest extends TestCase
         }
         $this->postJson('/api/v1/payments', [])->assertStatus(429);
     }
+
+    public function test_a_whole_class_behind_one_address_can_sign_in(): void
+    {
+        // School Wi-Fi and mobile networks put many phones behind one internet address.
+        // 401 = the Google token was checked, 429 = refused without looking.
+        for ($i = 0; $i < 60; $i++) {
+            $this->postJson('/api/v1/auth/google', ['id_token' => 'x', 'device_id' => "phone-$i"])->assertStatus(401);
+        }
+    }
 }

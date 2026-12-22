@@ -6,6 +6,7 @@ use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\Subject;
 use App\Models\User;
+use App\Support\Features;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -258,6 +259,9 @@ class ProgressService
     /** A quiz to do today: one not tried yet, else the one with the lowest score. Prefers [subjectId]. */
     private function nextQuiz(User $user, ?int $subjectId): ?array
     {
+        if (! app(Features::class)->on('quizzes')) {
+            return null; // switched off by the admin: its button would only open "turned off for now"
+        }
         $quizzes = Quiz::visible()->with('subject:id,name')
             ->when($subjectId, fn ($q) => $q->orderByRaw('case when subject_id = ? then 0 else 1 end', [$subjectId]))
             ->orderBy('id')->limit(200)->get(['id', 'subject_id', 'title']);

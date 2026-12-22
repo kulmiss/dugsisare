@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Quizzes\Schemas;
 
 use App\Models\Quiz;
 use Closure;
+use Filament\Actions\Action;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -11,6 +12,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 
 class QuizForm
@@ -41,7 +43,9 @@ class QuizForm
                         Repeater::make('options')
                             ->simple(TextInput::make('text')->required()->maxLength(300))
                             ->minItems(2)->maxItems(6)->required()
-                            ->defaultItems(4),
+                            ->defaultItems(4)
+                            ->reorderAction(fn (Action $action) => self::keepCorrectAnswer($action))
+                            ->deleteAction(fn (Action $action) => self::keepCorrectAnswer($action)),
                         Select::make('correct_index')->label('Correct answer')
                             ->options(['0' => 'A (1st)', '1' => 'B (2nd)', '2' => 'C (3rd)', '3' => 'D (4th)', '4' => 'E (5th)', '5' => 'F (6th)'])
                             ->required()
@@ -56,5 +60,26 @@ class QuizForm
                     ]),
             ]),
         ]);
+    }
+
+    /**
+     * The correct answer is saved as a position (2nd option). When the admin drags or deletes an
+     * option, move that position along with the option: otherwise a wrong option becomes "correct".
+     * If the correct option itself is deleted, the admin must pick again.
+     */
+    private static function keepCorrectAnswer(Action $action): Action
+    {
+        return $action->before(function (array $arguments, Repeater $component, Get $get, Set $set) {
+            $keys = array_keys($component->getRawState() ?? []);
+            $correct = $get('correct_index');
+            if (blank($correct) || ! isset($keys[(int) $correct])) {
+                return;
+            }
+            $next = isset($arguments['items'])
+                ? array_values($arguments['items'])
+                : array_values(array_diff($keys, [$arguments['item'] ?? null]));
+            $at = array_search($keys[(int) $correct], $next, true);
+            $set('correct_index', $at === false ? null : (string) $at);
+        });
     }
 }

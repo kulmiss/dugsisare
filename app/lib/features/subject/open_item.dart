@@ -54,8 +54,10 @@ Future<void> openOrDownload(
         return;
       }
       await dm.download(item);
+      // The student may have left the page meanwhile; "ref" stops working then.
+      if (!context.mounted) return;
       final after = ref.read(downloadManagerProvider)[item.key];
-      if (after?.error == 'premium_required' && context.mounted) {
+      if (after?.error == 'premium_required') {
         context.push('/premium');
       }
   }

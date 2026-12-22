@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 
 /**
  * Daily database backup in plain PHP (shared hosting often has no mysqldump).
@@ -25,12 +26,23 @@ class BackupDatabase extends Command
         $tmp = tempnam(sys_get_temp_dir(), 'dugsi-backup-');
         try {
             $gz = gzopen($tmp, 'wb6');
-            $this->dump(fn (string $sql) => gzwrite($gz, $sql));
-            gzclose($gz);
+            $this->dump(function (string $sql) use ($gz) {
+                if (gzwrite($gz, $sql) !== strlen($sql)) {
+                    throw new RuntimeException('Backup failed: could not write the temporary file. Is the disk full?');
+                }
+            });
+            if (! gzclose($gz)) {
+                throw new RuntimeException('Backup failed: could not finish the temporary file. Is the disk full?');
+            }
             $in = fopen($tmp, 'rb');
-            $disk->writeStream($name, $in);
+            $saved = $disk->writeStream($name, $in);
             if (is_resource($in)) {
                 fclose($in);
+            }
+            // Stop here on a full disk: going on would say "Saved" and delete an old, good backup.
+            if (! $saved || $disk->size($name) !== filesize($tmp)) {
+                $disk->delete($name);
+                throw new RuntimeException("Backup failed: could not save $name. Is the disk full?");
             }
         } finally {
             @unlink($tmp);

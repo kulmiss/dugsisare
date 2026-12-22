@@ -5,6 +5,7 @@ namespace Tests\Feature\Progress;
 use App\Models\Quiz;
 use App\Models\User;
 use App\Services\Progress\ProgressService;
+use App\Support\Features;
 use App\Support\Settings;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
@@ -160,5 +161,16 @@ class ProgressApiTest extends ProgressTestCase
         $new = $this->quiz(['B'], ['subject_id' => $done->subject_id]);
         $this->answer($done, 0);
         $this->assertSame($new->id, $this->getJson('/api/v1/study-plan')->json('next_quiz.id'));
+    }
+
+    public function test_study_plan_offers_no_quiz_while_quizzes_are_switched_off(): void
+    {
+        Sanctum::actingAs(User::factory()->student()->create(['premium_until' => now()->addMonth()]));
+        $this->quiz();
+        $this->assertNotNull($this->getJson('/api/v1/study-plan')->assertOk()->json('next_quiz'));
+
+        app(Features::class)->set(['quizzes' => false]);
+
+        $this->assertNull($this->getJson('/api/v1/study-plan')->assertOk()->json('next_quiz'));
     }
 }

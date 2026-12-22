@@ -23,6 +23,7 @@ class SignInScreen extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final c = context.ds;
     final t = Theme.of(context).textTheme;
+    final nav = Navigator.of(context);
     final points = [
       (l.signInPoint1, l.signInPoint1Sub),
       (l.signInPoint2, l.signInPoint2Sub),
@@ -101,7 +102,11 @@ class SignInScreen extends ConsumerWidget {
                   ],
                   const Divider(),
                   const Spacer(flex: 2),
-                  const GoogleButton(),
+                  GoogleButton(
+                    onSignedIn: () {
+                      if (nav.canPop()) nav.pop(true);
+                    },
+                  ),
                   const SizedBox(height: 12),
                   Center(
                     child: Text(
@@ -121,6 +126,8 @@ class SignInScreen extends ConsumerWidget {
 }
 
 /// "Continue with Google" button with its own busy state.
+/// It stays on its page after sign-in: a quiz or a file that asked for sign-in opens then.
+/// A page that should close passes [onSignedIn].
 class GoogleButton extends ConsumerStatefulWidget {
   const GoogleButton({super.key, this.onSignedIn});
   final VoidCallback? onSignedIn;
@@ -137,17 +144,12 @@ class _GoogleButtonState extends ConsumerState<GoogleButton> {
     setState(() => _busy = true);
     final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final nav = Navigator.of(context);
     // Signing in removes this button from the screen, and "ref" stops working then.
     // The container lives as long as the app.
     final app = ProviderScope.containerOf(context, listen: false);
     try {
       await app.read(authControllerProvider.notifier).signInWithGoogle();
-      if (widget.onSignedIn != null) {
-        widget.onSignedIn!();
-      } else if (nav.canPop()) {
-        nav.pop(true);
-      }
+      widget.onSignedIn?.call();
       // Show the Premium offer once after sign-in, unless they already have it.
       await app.read(premiumControllerProvider.notifier).refresh();
       final router = app.read(routerProvider);

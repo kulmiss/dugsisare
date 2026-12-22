@@ -27,6 +27,13 @@ class CreateAdmin extends Command
             return self::FAILURE;
         }
 
+        if (User::where('email', $email)->exists()) {
+            $this->error('This email is already used by a student account in the app. Use another email for the admin.');
+            $this->line('Or delete that student account first: in the app, Profile > Delete account.');
+
+            return self::FAILURE;
+        }
+
         $password = $this->option('password') ?: $this->secret('Password (12+ characters)');
         if (strlen((string) $password) < 12) {
             $this->error('Use at least 12 characters.');

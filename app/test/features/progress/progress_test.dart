@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dugsisare/core/router/router.dart';
@@ -38,6 +39,34 @@ class RecordingPush extends NoPushService {
   Future<void> subscribe(String topic) async => subscribed.add(topic);
   @override
   Future<void> unsubscribe(String topic) async => subscribed.remove(topic);
+}
+
+/// Firebase keeps a topic change waiting, with no answer, until the phone reaches its servers.
+class _WaitingPush extends RecordingPush {
+  final waiting = <Completer<void>>[];
+  Future<void> _wait() {
+    final c = Completer<void>();
+    waiting.add(c);
+    return c.future;
+  }
+
+  @override
+  Future<void> subscribe(String topic) async {
+    await _wait();
+    await super.subscribe(topic);
+  }
+
+  @override
+  Future<void> unsubscribe(String topic) async {
+    await _wait();
+    await super.unsubscribe(topic);
+  }
+
+  void backOnline() {
+    for (final c in [...waiting]) {
+      if (!c.isCompleted) c.complete();
+    }
+  }
 }
 
 void main() {
@@ -336,6 +365,76 @@ void main() {
       await settle(t);
       expect(c.read(notificationSettingsProvider).streak, isTrue);
       expect(find.text(l.goalSaveFailed), findsOneWidget);
+    });
+
+    testWidgets('Firebase not answering does not hold back the save', (
+      t,
+    ) async {
+      final fake = api()
+        ..on('PUT', '/push-token', (_) => (204, null))
+        ..on('PUT', '/notifications', (o) => (200, o.data));
+      final (_, c) = await pumpApp(
+        t,
+        prefs: signedInPrefs,
+        api: fake,
+        push: _WaitingPush(),
+      );
+      final n = c.read(notificationSettingsProvider.notifier);
+      var done = false;
+      n
+          .update(
+            c.read(notificationSettingsProvider).copyWith(dailyReminder: false),
+          )
+          .then((_) => done = true);
+      await settle(t);
+      final puts = fake.requests.where(
+        (r) => r.method == 'PUT' && r.path == '/notifications',
+      );
+      expect(puts, hasLength(1), reason: 'the server sends the reminders');
+      expect((puts.first.data as Map)['daily_reminder'], false);
+      expect(done, isTrue);
+    });
+
+    testWidgets('a late answer to a sign-out leaves the next student alone', (
+      t,
+    ) async {
+      final push = _WaitingPush();
+      final fake = api()
+        ..on('PUT', '/push-token', (_) => (204, null))
+        ..on(
+          'GET',
+          '/notifications',
+          (_) => (200, {...notificationsJson, 'reminder_time': '06:30'}),
+        )
+        ..on(
+          'POST',
+          '/auth/google',
+          (_) => (
+            200,
+            {
+              'token': 'x',
+              'user': {'id': 2, 'name': 'B C', 'email': 'b@example.com'},
+            },
+          ),
+        );
+      final (_, c) = await pumpApp(
+        t,
+        prefs: signedInPrefs,
+        api: fake,
+        push: push,
+      );
+      final auth = c.read(authControllerProvider.notifier);
+      await t.runAsync(auth.signOut);
+      await settle(t);
+      expect(c.read(notificationSettingsProvider).reminderTime, '19:00');
+      await t.runAsync(auth.signInWithGoogle);
+      await settle(t);
+      for (var i = 0; i < 12; i++) {
+        push.backOnline();
+        await settle(t, rounds: 1);
+      }
+      expect(c.read(notificationSettingsProvider).reminderTime, '06:30');
+      expect(push.subscribed, {'announcements', 'new_content', 'new_quizzes'});
     });
 
     testWidgets('profile shows streak badges', (t) async {
