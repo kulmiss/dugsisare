@@ -28,7 +28,8 @@ class EditUser extends EditRecord
                 }),
             Action::make('grantPremium')->label('Give Premium')->icon('heroicon-o-star')
                 ->schema([
-                    DatePicker::make('until')->label('Premium until (end of this day)')->required()->minDate(now(config('dugsi.timezone'))->toDateString())->native(false),
+                    DatePicker::make('until')->label('Premium until (end of this day)')->required()->minDate(now(config('dugsi.timezone'))->toDateString())->native(false)
+                        ->maxDate(PremiumService::LAST_DATE),
                     TextInput::make('note')->maxLength(200),
                 ])
                 ->action(function (User $record, array $data) {

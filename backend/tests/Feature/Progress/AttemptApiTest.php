@@ -3,6 +3,7 @@
 namespace Tests\Feature\Progress;
 
 use App\Models\Quiz;
+use App\Models\QuizAttempt;
 use App\Models\User;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
@@ -176,5 +177,30 @@ class AttemptApiTest extends ProgressTestCase
         $quiz = $this->quiz(['A']); // live
         $quiz->update(['status' => Quiz::NEEDS_REVIEW]);
         $this->send($quiz, [1])->assertCreated()->assertJsonPath('attempt.correct', 1);
+    }
+
+    public function test_the_same_quiz_arriving_twice_at_the_same_moment_is_counted_once(): void
+    {
+        $user = User::factory()->student()->create();
+        Sanctum::actingAs($user);
+        $quiz = $this->quiz();
+        $id = (string) Str::uuid();
+        $rival = false;
+        // The other copy is saved after this request looked for it and before it saves its own.
+        Quiz::retrieved(function () use (&$rival, $user, $id) {
+            if (! $rival) {
+                $rival = true;
+                $this->attempt($user, now()->toImmutable())->update(['client_id' => $id]);
+            }
+        });
+        $this->send($quiz, [1, 1], ['client_id' => $id])->assertOk()->assertJsonPath('attempt.client_id', $id);
+        $this->assertSame(1, QuizAttempt::count());
+    }
+
+    public function test_a_quiz_left_open_for_days_is_still_saved(): void
+    {
+        Sanctum::actingAs(User::factory()->student()->create());
+        $this->send($this->quiz(), [1, 1], ['duration_seconds' => 200000])->assertCreated();
+        $this->assertSame(86400, QuizAttempt::sole()->duration_seconds);
     }
 }

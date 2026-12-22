@@ -57,18 +57,32 @@ final dioProvider = Provider<Dio>((ref) {
   dio.interceptors.add(
     InterceptorsWrapper(
       onRequest: (o, h) async {
-        final token = await store.readToken();
+        String? token;
+        try {
+          token = await store.readToken();
+        } catch (_) {
+          // The phone's keystore cannot be read. Without this the request would never
+          // finish; now it goes out signed out, so the lists still load.
+        }
         if (token != null) o.headers['Authorization'] = 'Bearer $token';
         h.next(o);
       },
-      onError: (e, h) {
+      onError: (e, h) async {
         // Token removed by the admin, or the account was banned: sign out on this phone.
         final status = e.response?.statusCode;
         final data = e.response?.data;
         final banned = status == 403 && data is Map && data['code'] == 'banned';
         if ((status == 401 || banned) &&
             e.requestOptions.headers.containsKey('Authorization')) {
-          ref.read(authControllerProvider.notifier).forceSignedOut();
+          // A slow answer to an older sign-in must not end the one made since.
+          String? current;
+          try {
+            current = await store.readToken();
+          } catch (_) {}
+          if (ref.mounted &&
+              e.requestOptions.headers['Authorization'] == 'Bearer $current') {
+            ref.read(authControllerProvider.notifier).forceSignedOut();
+          }
         }
         // The admin switched something off since the last check: fetch the switches now.
         if (status == 403 && data is Map && data['code'] == 'feature_off') {

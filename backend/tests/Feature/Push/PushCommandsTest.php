@@ -11,6 +11,7 @@ use App\Services\Google\GoogleKeyProvider;
 use App\Services\Push\FcmClient;
 use App\Support\Features;
 use App\Support\Settings;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
@@ -258,6 +259,39 @@ class PushCommandsTest extends PushTestCase
 
         $this->travelTo($this->at('2026-12-17 19:00'));
         $this->artisan('dugsi:study-reminders');
+        $this->assertCount(1, $this->sentMessages());
+    }
+
+    public function test_a_tap_on_a_notification_opens_the_app(): void
+    {
+        // Android looks for a screen that declares click_action. The app has none, so with it
+        // a tap does nothing. Without it Android opens the app's normal start screen.
+        $this->fakeFirebase();
+        app(FcmClient::class)->send(['topic' => 'x'], 'T', 'B', ['quiz_id' => 3]);
+        $this->assertArrayNotHasKey('click_action', $this->sentMessages()[0]['android']['notification'] ?? []);
+        $this->assertSame('3', $this->sentMessages()[0]['data']['quiz_id']);
+    }
+
+    public function test_a_killed_cron_run_does_not_block_the_next_ones_for_a_day(): void
+    {
+        $locks = collect(app(Schedule::class)->events())->filter(fn ($e) => $e->withoutOverlapping);
+        $this->assertGreaterThanOrEqual(4, $locks->count());
+        foreach ($locks as $e) {
+            $this->assertLessThanOrEqual(60, $e->expiresAt, $e->command);
+        }
+    }
+
+    public function test_two_reminder_runs_at_once_send_one_reminder(): void
+    {
+        $this->travelTo($this->at('2026-12-16 19:00'));
+        $u = $this->studentWithPhone(['reminder_time' => '19:00']);
+        $this->fakeFirebase(['fcm.googleapis.com/*' => function () use ($u) {
+            // While Firebase is answering, a second run must already see this student as done.
+            $this->assertSame('2026-12-16', $u->fresh()->reminded_on?->toDateString());
+
+            return Http::response(['name' => 'ok']);
+        }]);
+        $this->artisan('dugsi:study-reminders')->assertSuccessful();
         $this->assertCount(1, $this->sentMessages());
     }
 }

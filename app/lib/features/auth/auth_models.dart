@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart' show StringCharacters;
+
 class AppUser {
   const AppUser({
     required this.id,
@@ -18,8 +20,9 @@ class AppUser {
         .where((p) => p.isNotEmpty)
         .toList();
     if (parts.isEmpty) return '?';
-    final first = parts.first[0];
-    final last = parts.length > 1 ? parts.last[0] : '';
+    // Whole characters: half of an emoji is not valid text and crashes the screen.
+    final first = parts.first.characters.first;
+    final last = parts.length > 1 ? parts.last.characters.first : '';
     return (first + last).toUpperCase();
   }
 

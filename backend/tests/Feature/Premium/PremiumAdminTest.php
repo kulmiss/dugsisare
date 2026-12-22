@@ -101,4 +101,13 @@ class PremiumAdminTest extends AdminTestCase
             'paid_at' => '2026-12-14 22:30:00', 'period_end' => '2027-01-14 22:30:00']);
         Livewire::test(ListPayments::class)->assertSee('15 Dec 2026 01:30')->assertSee('15 Jan 2027');
     }
+
+    public function test_premium_cannot_be_given_past_the_last_date_mysql_can_store(): void
+    {
+        $s = User::factory()->student()->create();
+        Livewire::test(EditUser::class, ['record' => $s->getRouteKey()])
+            ->callAction('grantPremium', ['until' => '2040-01-01'])
+            ->assertHasActionErrors(['until']);
+        $this->assertNull($s->refresh()->premium_until);
+    }
 }

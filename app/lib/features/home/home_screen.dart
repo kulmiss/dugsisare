@@ -137,7 +137,7 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ],
               if (config?.exam case final e?
-                  when e.isSet && f.examCountdown) ...[
+                  when e.showOn(now) && f.examCountdown) ...[
                 const SizedBox(height: 18),
                 ExamCountdownCard(exam: e, compact: true),
               ],

@@ -7,6 +7,7 @@ import '../../core/content/models.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
+import '../../core/widgets/format.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../auth/sign_in_screen.dart';
@@ -36,7 +37,7 @@ class ProgressScreen extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             children: [
               PageTitle(l.progressTitle),
-              if (exam != null && exam.isSet) ...[
+              if (exam != null && exam.showOn(ref.watch(clockProvider)())) ...[
                 ExamCountdownCard(exam: exam),
                 const SizedBox(height: 20),
               ],
@@ -110,7 +111,7 @@ class ProgressScreen extends ConsumerWidget {
         StreakCard(streak: p.streak),
         const SizedBox(height: 12),
       ],
-      if (exam.isSet) ...[
+      if (exam.showOn(ref.watch(clockProvider)())) ...[
         ExamCountdownCard(exam: exam),
         const SizedBox(height: 12),
       ],

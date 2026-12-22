@@ -9,6 +9,7 @@ use App\Models\QuizAttempt;
 use App\Models\QuizAttemptAnswer;
 use App\Services\Progress\ProgressService;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,7 +32,7 @@ class ProgressController extends Controller
             'client_id' => ['required', 'uuid'],
             'quiz_id' => ['required', 'integer'],
             'mode' => ['required', Rule::in(['practice', 'exam'])],
-            'duration_seconds' => ['nullable', 'integer', 'min:0', 'max:86400'],
+            'duration_seconds' => ['nullable', 'integer', 'min:0'],
             'completed_at' => ['nullable', 'date'],
             'answers' => ['present', 'array', 'max:500'],
             'answers.*.question_id' => ['required', 'integer'],
@@ -83,24 +84,34 @@ class ProgressController extends Controller
             'is_correct' => $chosen->has($q->id) && $chosen[$q->id] !== null && (int) $chosen[$q->id] === $q->correct_index,
         ]);
 
-        $attempt = DB::transaction(function () use ($user, $quiz, $data, $marked, $at) {
-            $attempt = QuizAttempt::create([
-                'user_id' => $user->id,
-                'quiz_id' => $quiz->id,
-                'subject_id' => $quiz->subject_id,
-                'client_id' => $data['client_id'],
-                'quiz_title' => $quiz->title,
-                'mode' => $data['mode'],
-                'correct' => $marked->where('is_correct', true)->count(),
-                'total' => $marked->count(),
-                'duration_seconds' => $data['duration_seconds'] ?? 0,
-                'completed_at' => $at,
-            ]);
-            // One insert for all answers, not one per question.
-            QuizAttemptAnswer::insert($marked->map(fn ($m) => $m + ['quiz_attempt_id' => $attempt->id])->all());
+        try {
+            $attempt = DB::transaction(function () use ($user, $quiz, $data, $marked, $at) {
+                $attempt = QuizAttempt::create([
+                    'user_id' => $user->id,
+                    'quiz_id' => $quiz->id,
+                    'subject_id' => $quiz->subject_id,
+                    'client_id' => $data['client_id'],
+                    'quiz_title' => $quiz->title,
+                    'mode' => $data['mode'],
+                    'correct' => $marked->where('is_correct', true)->count(),
+                    'total' => $marked->count(),
+                    'duration_seconds' => min((int) ($data['duration_seconds'] ?? 0), 86400), // left open for days: one day at most
+                    'completed_at' => $at,
+                ]);
+                // One insert for all answers, not one per question.
+                QuizAttemptAnswer::insert($marked->map(fn ($m) => $m + ['quiz_attempt_id' => $attempt->id])->all());
 
-            return $attempt->setRelation('user', $user);
-        });
+                return $attempt->setRelation('user', $user);
+            });
+        } catch (UniqueConstraintViolationException $e) {
+            // The phone sent it again while the first copy was still being saved.
+            $existing = $user->quizAttempts()->where('client_id', $data['client_id'])->first();
+            if (! $existing) {
+                throw $e;
+            }
+
+            return $this->attemptResponse($existing, 200);
+        }
 
         return $this->attemptResponse($attempt, 201);
     }

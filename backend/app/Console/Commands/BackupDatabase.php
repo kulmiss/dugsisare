@@ -59,7 +59,8 @@ class BackupDatabase extends Command
 
         $mysql = $driver === 'mysql' || $driver === 'mariadb';
         if ($mysql) {
-            $out("SET FOREIGN_KEY_CHECKS=0;\n");
+            // The restore must read the text as it was written, whatever the tool's default is.
+            $out("SET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\n");
             // MySQL sends every row of a table to PHP at once unless told otherwise.
             $db->getReadPdo()->setAttribute(\PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
         }

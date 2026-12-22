@@ -57,7 +57,7 @@ void main() {
       expect(p.averagePercent, isNull);
       expect(p.streak.current, 0);
       expect(p.streak.badges, hasLength(3));
-      expect(p.exam.isSet, isFalse);
+      expect(p.exam.showOn(DateTime(2026)), isFalse);
     });
 
     test('study plan fraction is capped', () {

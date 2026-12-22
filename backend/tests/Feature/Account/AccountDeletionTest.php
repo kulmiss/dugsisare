@@ -6,6 +6,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Services\Premium\PremiumService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class AccountDeletionTest extends TestCase
@@ -72,5 +73,18 @@ class AccountDeletionTest extends TestCase
     {
         $this->get('/privacy')->assertOk()->assertSee('Privacy policy');
         $this->get('/terms')->assertOk()->assertSee('Terms of use');
+    }
+
+    public function test_public_pages_also_load_with_cached_routes(): void
+    {
+        // The live server runs "php artisan route:cache" (docs/deploy-cpanel.md). Same steps here.
+        $routes = Route::getRoutes();
+        foreach ($routes as $route) {
+            $route->prepareForSerialization();
+        }
+        Route::setCompiledRoutes($routes->compile());
+        foreach (['/', '/privacy', '/terms', '/delete-account'] as $page) {
+            $this->get($page)->assertOk();
+        }
     }
 }

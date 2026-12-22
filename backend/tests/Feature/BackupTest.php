@@ -51,4 +51,17 @@ class BackupTest extends TestCase
         $sql = gzdecode(Storage::disk('local')->get('backups/db-'.now()->format('Y-m-d').'.sql.gz'));
         $this->assertSame(20000, substr_count($sql, 'INSERT INTO `cache`'));
     }
+
+    public function test_the_dump_says_which_text_encoding_it_uses(): void
+    {
+        // Without this a restore can turn Somali, Arabic and emoji text into "???".
+        Storage::fake('local');
+        $this->artisan('dugsi:backup')->assertSuccessful();
+        $sql = gzdecode(Storage::disk('local')->get('backups/db-'.now()->format('Y-m-d').'.sql.gz'));
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            $this->assertStringNotContainsString('SET NAMES', $sql);
+        } else {
+            $this->assertStringContainsString('SET NAMES utf8mb4', $sql);
+        }
+    }
 }

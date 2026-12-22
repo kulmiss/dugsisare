@@ -9,6 +9,7 @@ use App\Models\Device;
 use App\Models\User;
 use App\Services\Google\GoogleIdTokenVerifier;
 use App\Services\Progress\ProgressService;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -27,6 +28,21 @@ class AuthController extends Controller
 
         $google = $verifier->verify($data['id_token']);
 
+        try {
+            return $this->signIn($google, $data);
+        } catch (UniqueConstraintViolationException) {
+            // The same phone tried twice (slow internet) and the other request saved the
+            // student or the device first. It exists now, so this time it is found.
+            return $this->signIn($google, $data);
+        }
+    }
+
+    /**
+     * @param  array{sub:string,email:string,name:?string,picture:?string}  $google
+     * @param  array{id_token:string,device_id:string,device_model?:?string}  $data
+     */
+    private function signIn(array $google, array $data): JsonResponse
+    {
         $user = User::where('google_id', $google['sub'])->first()
             ?? User::where('email', $google['email'])->first();
 

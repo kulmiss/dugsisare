@@ -190,4 +190,38 @@ class GoogleSignInTest extends TestCase
         $this->signIn()->assertOk()->assertJsonPath('user.id', $mine->id);
         $this->assertSame('old@example.com', $mine->refresh()->email);
     }
+
+    public function test_two_first_sign_ins_at_the_same_moment_both_work(): void
+    {
+        $rival = false;
+        User::creating(function () use (&$rival) {
+            if (! $rival) {
+                $rival = true;
+                User::factory()->student()->create(['google_id' => '1234567890', 'email' => 'amina@example.com']);
+            }
+        });
+        $this->signIn()->assertOk();
+        $this->assertSame(1, User::count());
+        $this->assertSame(1, Device::count());
+    }
+
+    public function test_client_ids_may_have_spaces_after_the_comma(): void
+    {
+        $this->assertSame(['a.apps', 'b.apps'], self::clientIds('a.apps, b.apps '));
+    }
+
+    private static function clientIds(string $value): array
+    {
+        $old = $_SERVER['GOOGLE_CLIENT_IDS'] ?? null;
+        $_SERVER['GOOGLE_CLIENT_IDS'] = $value;
+        try {
+            return (require config_path('services.php'))['google']['client_ids'];
+        } finally {
+            if ($old === null) {
+                unset($_SERVER['GOOGLE_CLIENT_IDS']);
+            } else {
+                $_SERVER['GOOGLE_CLIENT_IDS'] = $old;
+            }
+        }
+    }
 }

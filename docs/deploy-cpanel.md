@@ -53,6 +53,8 @@ Make sure `storage/` and `bootstrap/cache/` are writable (755 folders is usually
 
 Open `https://api.yourdomain.com/admin` and sign in. 2FA is optional, but strongly recommended on the live server: click your initials (top right) > **Profile** > **Authenticator app** > **Set up**. **Save the recovery codes.**
 
+**Upload size.** PDFs can be up to 50 MB. `public/.user.ini` in the code already asks PHP for that. Check it in cPanel → *MultiPHP INI Editor* (choose the domain): `upload_max_filesize` must be 50M or more and `post_max_size` a little higher. Some hosts ignore `.user.ini`; then set the two values there.
+
 ## 5. Cron (one line)
 cPanel → *Cron Jobs* → *Every minute*:
 ```
@@ -77,4 +79,5 @@ Turn on **Maintenance** in the admin (App settings) first if the update is big.
 ## 7. Check it works
 - `https://api.yourdomain.com/api/v1/config` shows prices.
 - `https://api.yourdomain.com/privacy`, `/terms` and `/delete-account` open.
+- In the admin, upload one PDF bigger than 12 MB. If it fails, check **Upload size** in step 4.
 - The admin panel asks for the 2FA code (if you turned on the authenticator app).

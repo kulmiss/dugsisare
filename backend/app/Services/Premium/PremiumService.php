@@ -11,6 +11,9 @@ use Illuminate\Support\Facades\DB;
 /** The only place that gives Premium time. Safe to call twice for the same payment. */
 class PremiumService
 {
+    /** MySQL TIMESTAMP columns end in January 2038: a later date cannot be saved. */
+    public const LAST_DATE = '2037-12-31';
+
     public function approve(Payment $payment, ?string $transactionId = null, ?string $code = null, ?string $message = null): Payment
     {
         return DB::transaction(function () use ($payment, $transactionId, $code, $message) {
