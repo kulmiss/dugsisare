@@ -21,7 +21,7 @@ class QuizForm
             Section::make('Quiz')->columns(2)->schema([
                 Select::make('subject_id')->label('Subject')->relationship('subject', 'name')->preload()->required(),
                 TextInput::make('title')->required()->maxLength(120),
-                TextInput::make('time_limit_minutes')->label('Timer (minutes, optional)')->numeric()->minValue(1)->maxValue(180),
+                TextInput::make('time_limit_minutes')->label('Timer (minutes, optional)')->integer()->minValue(1)->maxValue(180),
                 Toggle::make('is_premium')->label('Premium'),
                 Select::make('status')->options([Quiz::NEEDS_REVIEW => 'Needs my review (hidden)', Quiz::APPROVED => 'Approved (visible)'])
                     ->default(Quiz::NEEDS_REVIEW)->required(),

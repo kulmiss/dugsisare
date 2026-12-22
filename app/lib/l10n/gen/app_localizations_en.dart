@@ -483,6 +483,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get planMonthly => 'Monthly';
 
   @override
+  String get planGift => 'Gift';
+
+  @override
   String planSave(int percent) {
     return 'Save $percent%';
   }

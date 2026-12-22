@@ -19,7 +19,7 @@ class NotificationController extends Controller
         return response()->json(self::settings($request->user()));
     }
 
-    public function update(Request $request, ProgressService $progress): JsonResponse
+    public function update(Request $request): JsonResponse
     {
         $data = $request->validate([
             'new_content' => ['sometimes', 'boolean'],
@@ -42,11 +42,13 @@ class NotificationController extends Controller
                 $changes[$column] = $data[$in];
             }
         }
-        if (isset($changes['reminder_time']) && $changes['reminder_time'] !== $user->reminder_time) {
+        $time = $changes['reminder_time'] ?? $user->reminder_time;
+        $turnedOn = ($changes['notify_daily_reminder'] ?? false) && ! $user->notify_daily_reminder;
+        if ($time !== $user->reminder_time || $turnedOn) {
             // A new time later today may still fire today. A time that has already passed today
-            // waits for tomorrow: otherwise moving tonight's reminder to the morning sends a second one now.
-            $now = $progress->now();
-            $changes['reminded_on'] = $changes['reminder_time'] > $now->format('H:i') ? null : $now->toDateString();
+            // waits for tomorrow: otherwise moving tonight's reminder to the morning, or turning
+            // reminders on in the evening, sends one right now.
+            $changes['reminded_on'] = ProgressService::remindedOnFor($time);
         }
         $user->forceFill($changes)->save();
 

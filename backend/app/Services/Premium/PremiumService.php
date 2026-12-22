@@ -59,7 +59,8 @@ class PremiumService
     {
         return DB::transaction(function () use ($user, $until, $note) {
             $user = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
-            $end = $until->endOfDay();
+            // The day ends at midnight in Somalia, not in UTC (three hours later: "until 20 Dec" showed as 21 Dec).
+            $end = CarbonImmutable::parse($until->toDateString(), config('dugsi.timezone'))->endOfDay()->utc();
             if ($user->premium_until && $user->premium_until->greaterThan($end)) {
                 $end = CarbonImmutable::parse($user->premium_until);
             }

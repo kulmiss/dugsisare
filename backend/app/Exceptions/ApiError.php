@@ -13,6 +13,12 @@ class ApiError extends Exception
         parent::__construct($message);
     }
 
+    /** True means "handled": normal refusals stay out of the log. Real server faults are still logged. */
+    public function report(): bool
+    {
+        return $this->status < 500 || $this->errorCode === 'maintenance';
+    }
+
     public function render(): JsonResponse
     {
         return response()->json(['code' => $this->errorCode, 'message' => $this->getMessage()], $this->status);

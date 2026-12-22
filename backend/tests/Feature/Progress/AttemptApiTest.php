@@ -169,4 +169,12 @@ class AttemptApiTest extends ProgressTestCase
     {
         $this->postJson('/api/v1/attempts', [])->assertUnauthorized();
     }
+
+    public function test_a_quiz_hidden_for_a_moment_after_it_was_live_still_counts(): void
+    {
+        Sanctum::actingAs(User::factory()->student()->create());
+        $quiz = $this->quiz(['A']); // live
+        $quiz->update(['status' => Quiz::NEEDS_REVIEW]);
+        $this->send($quiz, [1])->assertCreated()->assertJsonPath('attempt.correct', 1);
+    }
 }

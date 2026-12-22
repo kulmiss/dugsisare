@@ -38,7 +38,7 @@ class QuizzesTable
                 TextColumn::make('status')->badge()
                     ->formatStateUsing(fn ($state) => $state === Quiz::APPROVED ? 'Approved' : 'Needs my review')
                     ->color(fn ($state) => $state === Quiz::APPROVED ? 'success' : 'warning'),
-                TextColumn::make('approved_at')->label('Live since')->date('d M Y')->placeholder('-')->sortable()->toggleable(),
+                TextColumn::make('approved_at')->label('Live since')->dateTime('d M Y')->placeholder('-')->sortable()->toggleable(),
                 TextColumn::make('created_at')->label('Added')->since()->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([

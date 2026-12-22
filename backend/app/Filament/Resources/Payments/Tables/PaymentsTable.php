@@ -37,7 +37,7 @@ class PaymentsTable
                 TextColumn::make('reference_id')->label('Our ref')->searchable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('response_msg')->label('Message')->limit(40)->toggleable(),
                 TextColumn::make('paid_at')->label('Paid')->dateTime('d M Y H:i')->placeholder('-')->sortable()->toggleable(),
-                TextColumn::make('period_end')->label('Premium until')->date('d M Y'),
+                TextColumn::make('period_end')->label('Premium until')->dateTime('d M Y'),
             ])
             ->filters([
                 SelectFilter::make('status')->options([

@@ -53,6 +53,49 @@ void main() {
     return a;
   }
 
+  testWidgets('a pasted 00252 number fits in the box and is sent right', (
+    t,
+  ) async {
+    Object? sent;
+    final fake = api()
+      ..on('POST', '/payments', (o) {
+        sent = o.data;
+        return (402, {'payment': payment(status: 'failed'), 'message': 'no'});
+      });
+    await open(t, fake: fake);
+    await t.enterText(
+      find.byKey(const Key('wallet-number')),
+      '00252 61 234 5678',
+    );
+    await t.tap(find.text(l.payWith(r'$8')));
+    await settle(t);
+    expect((sent as Map?)?['phone'], '612345678');
+  });
+
+  testWidgets('Premium given by the admin is shown as a gift', (t) async {
+    final gift = payment(plan: 'manual', status: 'manual')
+      ..['phone'] = null
+      ..['amount'] = '0.00';
+    await pumpApp(
+      t,
+      prefs: signedInPrefs,
+      api: api()
+        ..on(
+          'GET',
+          '/payments',
+          (_) => (
+            200,
+            {
+              'payments': [gift],
+            },
+          ),
+        ),
+      location: '/payments',
+    );
+    expect(find.textContaining(l.planGift.toLowerCase()), findsOneWidget);
+    expect(find.textContaining(l.planMonthly.toLowerCase()), findsNothing);
+  });
+
   testWidgets('shows both plans with prices from the server', (t) async {
     await open(t);
     expect(find.text(l.planYearly), findsOneWidget);
