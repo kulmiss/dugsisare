@@ -6,8 +6,10 @@ use App\Exceptions\ApiError;
 use App\Http\Controllers\Controller;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
+use App\Models\QuizAttemptAnswer;
 use App\Services\Progress\ProgressService;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +32,7 @@ class ProgressController extends Controller
             'client_id' => ['required', 'uuid'],
             'quiz_id' => ['required', 'integer'],
             'mode' => ['required', Rule::in(['practice', 'exam'])],
-            'duration_seconds' => ['nullable', 'integer', 'min:0', 'max:86400'],
+            'duration_seconds' => ['nullable', 'integer', 'min:0'],
             'completed_at' => ['nullable', 'date'],
             'answers' => ['present', 'array', 'max:500'],
             'answers.*.question_id' => ['required', 'integer'],
@@ -43,23 +45,17 @@ class ProgressController extends Controller
             return $this->attemptResponse($existing, 200);
         }
 
-        $quiz = Quiz::visible()->with('questions')->find($data['quiz_id']);
+        // A quiz that was live once still counts: the admin may have hidden it for a moment (to fix a
+        // question) after the student started it. The app deletes a refused quiz, so it would be lost.
+        $quiz = Quiz::with('questions')
+            ->where(fn ($q) => $q->visible()->orWhereNotNull('approved_at'))
+            ->find($data['quiz_id']);
         if (! $quiz) {
             throw new ApiError('quiz_not_found', 'This quiz is no longer available.', 404);
-        }
-        if ($quiz->is_premium && ! $user->hasPremium()) {
-            throw new ApiError('premium_required', 'This quiz is for Premium members.', 402);
         }
         if ($quiz->questions->isEmpty()) {
             throw new ApiError('quiz_empty', 'This quiz has no questions.', 422);
         }
-
-        $chosen = collect($data['answers'])->mapWithKeys(fn ($a) => [(int) $a['question_id'] => $a['chosen'] ?? null]);
-        $marked = $quiz->questions->map(fn ($q) => [
-            'question_id' => $q->id,
-            'topic' => mb_substr($q->topicName(), 0, 120),
-            'is_correct' => $chosen->has($q->id) && $chosen[$q->id] !== null && (int) $chosen[$q->id] === $q->correct_index,
-        ]);
 
         // The phone's clock decides the day, within limits: never in the future, never too old.
         $now = CarbonImmutable::now();
@@ -68,23 +64,54 @@ class ProgressController extends Controller
             $at = $now;
         }
 
-        $attempt = DB::transaction(function () use ($user, $quiz, $data, $marked, $at) {
-            $attempt = QuizAttempt::create([
-                'user_id' => $user->id,
-                'quiz_id' => $quiz->id,
-                'subject_id' => $quiz->subject_id,
-                'client_id' => $data['client_id'],
-                'quiz_title' => $quiz->title,
-                'mode' => $data['mode'],
-                'correct' => $marked->where('is_correct', true)->count(),
-                'total' => $marked->count(),
-                'duration_seconds' => $data['duration_seconds'] ?? 0,
-                'completed_at' => $at,
-            ]);
-            $attempt->answers()->createMany($marked->all());
+        // A Premium quiz finished offline while Premium was on still counts when it arrives later.
+        $hadPremium = $user->premium_until !== null && $user->premium_until->greaterThanOrEqualTo($at);
+        if ($quiz->is_premium && ! $hadPremium) {
+            throw new ApiError('premium_required', 'This quiz is for Premium members.', 402);
+        }
 
-            return $attempt;
-        });
+        // Mark only the questions the phone showed. Its saved copy can be older than the quiz:
+        // a question added since was never seen, so it must not count as a wrong answer.
+        $chosen = collect($data['answers'])->mapWithKeys(fn ($a) => [(int) $a['question_id'] => $a['chosen'] ?? null]);
+        $shown = $quiz->questions->filter(fn ($q) => $chosen->has($q->id))->values();
+        if ($shown->isEmpty()) {
+            throw new ApiError('quiz_changed', 'This quiz has changed since it was saved on the phone.', 422);
+        }
+        $marked = $shown->map(fn ($q) => [
+            'question_id' => $q->id,
+            // The quiz is already loaded: without this, each question without a topic asks for it again.
+            'topic' => mb_substr($q->setRelation('quiz', $quiz)->topicName(), 0, 120),
+            'is_correct' => $chosen->has($q->id) && $chosen[$q->id] !== null && (int) $chosen[$q->id] === $q->correct_index,
+        ]);
+
+        try {
+            $attempt = DB::transaction(function () use ($user, $quiz, $data, $marked, $at) {
+                $attempt = QuizAttempt::create([
+                    'user_id' => $user->id,
+                    'quiz_id' => $quiz->id,
+                    'subject_id' => $quiz->subject_id,
+                    'client_id' => $data['client_id'],
+                    'quiz_title' => $quiz->title,
+                    'mode' => $data['mode'],
+                    'correct' => $marked->where('is_correct', true)->count(),
+                    'total' => $marked->count(),
+                    'duration_seconds' => min((int) ($data['duration_seconds'] ?? 0), 86400), // left open for days: one day at most
+                    'completed_at' => $at,
+                ]);
+                // One insert for all answers, not one per question.
+                QuizAttemptAnswer::insert($marked->map(fn ($m) => $m + ['quiz_attempt_id' => $attempt->id])->all());
+
+                return $attempt->setRelation('user', $user);
+            });
+        } catch (UniqueConstraintViolationException $e) {
+            // The phone sent it again while the first copy was still being saved.
+            $existing = $user->quizAttempts()->where('client_id', $data['client_id'])->first();
+            if (! $existing) {
+                throw $e;
+            }
+
+            return $this->attemptResponse($existing, 200);
+        }
 
         return $this->attemptResponse($attempt, 201);
     }

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -28,5 +29,39 @@ class BackupTest extends TestCase
         $sql = gzdecode(Storage::disk('local')->get('backups/db-2026-12-14.sql.gz'));
         $this->assertStringContainsString('CREATE TABLE', $sql);
         $this->assertStringContainsString('dump-check@example.com', $sql);
+    }
+
+    public function test_backup_streams_to_disk_instead_of_building_the_whole_dump_in_memory(): void
+    {
+        // Shared hosting often allows 128 MB per PHP run: a dump built as one string
+        // stops working once the database is bigger than that.
+        Storage::fake('local');
+        $row = str_repeat('x', 1000);
+        foreach (array_chunk(range(1, 20000), 500) as $chunk) {
+            DB::table('cache')->insert(array_map(fn ($i) => ['key' => "k$i", 'value' => $row, 'expiration' => 0], $chunk));
+        }
+        gc_collect_cycles();
+        $before = memory_get_usage();
+        memory_reset_peak_usage();
+
+        $this->artisan('dugsi:backup')->assertSuccessful();
+
+        $grew = memory_get_peak_usage() - $before;
+        $this->assertLessThan(8 * 1024 * 1024, $grew, 'about 20 MB of rows must not be held in memory at once');
+        $sql = gzdecode(Storage::disk('local')->get('backups/db-'.now()->format('Y-m-d').'.sql.gz'));
+        $this->assertSame(20000, substr_count($sql, 'INSERT INTO `cache`'));
+    }
+
+    public function test_the_dump_says_which_text_encoding_it_uses(): void
+    {
+        // Without this a restore can turn Somali, Arabic and emoji text into "???".
+        Storage::fake('local');
+        $this->artisan('dugsi:backup')->assertSuccessful();
+        $sql = gzdecode(Storage::disk('local')->get('backups/db-'.now()->format('Y-m-d').'.sql.gz'));
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            $this->assertStringNotContainsString('SET NAMES', $sql);
+        } else {
+            $this->assertStringContainsString('SET NAMES utf8mb4', $sql);
+        }
     }
 }

@@ -41,6 +41,17 @@ class ProgressService
         return CarbonImmutable::now(self::tz());
     }
 
+    /**
+     * What "reminded_on" must be so a reminder at [time] (HH:MM) never fires late:
+     * today if the time has already passed, else null (it can still fire today).
+     */
+    public static function remindedOnFor(string $time): ?string
+    {
+        $now = CarbonImmutable::now(self::tz());
+
+        return $time > $now->format('H:i') ? null : $now->toDateString();
+    }
+
     public static function weekStart(CarbonInterface $t): CarbonImmutable
     {
         return CarbonImmutable::instance($t)->setTimezone(self::tz())->startOfWeek(CarbonInterface::SATURDAY);
@@ -169,7 +180,12 @@ class ProgressService
 
     // ------------------------------------------------------------ study plan
 
-    /** @return array{date:?string,days_left:?int} National exam date set by the admin. Free for everyone. */
+    /**
+     * National exam date set by the admin. Free for everyone. Empty once the day has passed:
+     * "0 days left" would tell students every day that the exam starts today.
+     *
+     * @return array{date:?string,days_left:?int}
+     */
     public function exam(): array
     {
         $date = $this->settings->get('exam_date');
@@ -178,8 +194,11 @@ class ProgressService
         }
         $exam = CarbonImmutable::parse($date, self::tz())->startOfDay();
         $days = (int) $this->now()->startOfDay()->diffInDays($exam, false);
+        if ($days < 0) {
+            return ['date' => null, 'days_left' => null];
+        }
 
-        return ['date' => $exam->toDateString(), 'days_left' => max(0, $days)];
+        return ['date' => $exam->toDateString(), 'days_left' => $days];
     }
 
     /** The app suggests a daily goal from the days left: closer exam, more questions. */

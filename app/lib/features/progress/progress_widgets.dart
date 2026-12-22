@@ -1,8 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_rows.dart';
+import '../../core/widgets/format.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'progress_models.dart';
 
@@ -176,7 +178,7 @@ class BadgeRow extends StatelessWidget {
 }
 
 /// "142 days to the national exam". Free for everyone.
-class ExamCountdownCard extends StatelessWidget {
+class ExamCountdownCard extends ConsumerWidget {
   const ExamCountdownCard({
     super.key,
     required this.exam,
@@ -186,11 +188,11 @@ class ExamCountdownCard extends StatelessWidget {
   final bool compact;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.ds;
     final t = Theme.of(context).textTheme;
     final l = AppLocalizations.of(context);
-    final days = exam.daysLeft ?? 0;
+    final days = exam.daysLeftOn(ref.watch(clockProvider)()) ?? 0;
     return Hairline(
       key: const Key('exam-countdown'),
       padding: compact ? const EdgeInsets.all(14) : const EdgeInsets.all(16),

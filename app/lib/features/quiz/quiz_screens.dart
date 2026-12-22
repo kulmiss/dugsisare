@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/api/api_client.dart';
 import '../../core/content/content_repository.dart';
 import '../../core/storage/prefs.dart';
 import '../../core/theme/app_theme.dart';
@@ -12,32 +13,42 @@ import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
 import '../../core/widgets/format.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../auth/auth_controller.dart';
+import '../auth/sign_in_screen.dart';
+import '../premium/premium_access.dart';
 import '../progress/progress_repository.dart';
 import '../rating/rating_prompt.dart';
 import 'quiz_engine.dart';
 import 'quiz_models.dart';
 
-final quizProvider = FutureProvider.family<QuizData, int>(
+/// Loaded again each time the quiz opens, so a corrected answer reaches the student
+/// (and a failed load is not remembered). Offline: the saved copy.
+final quizProvider = FutureProvider.autoDispose.family<QuizData, int>(
   (ref, id) => ref.watch(contentRepositoryProvider).quiz(id),
 );
 
-/// Best and last score per quiz, on this phone.
+/// Best and last score per quiz and student, on this phone (phones are often shared).
 class QuizScores {
   QuizScores(this._ref);
   final Ref _ref;
+  String _key(String kind, int id) {
+    final auth = _ref.read(authControllerProvider);
+    return 'quiz_$kind:${auth is SignedIn ? auth.user.id : 0}:$id';
+  }
+
   int? best(int id) =>
-      _ref.read(sharedPreferencesProvider).getInt('quiz_best:$id');
+      _ref.read(sharedPreferencesProvider).getInt(_key('best', id));
   int? last(int id) =>
-      _ref.read(sharedPreferencesProvider).getInt('quiz_last:$id');
+      _ref.read(sharedPreferencesProvider).getInt(_key('last', id));
 
   /// Saves and returns (isNewBest, previousLast).
   Future<(bool, int?)> record(int id, int score) async {
     final p = _ref.read(sharedPreferencesProvider);
     final prevBest = best(id);
     final prevLast = last(id);
-    await p.setInt('quiz_last:$id', score);
+    await p.setInt(_key('last', id), score);
     final isBest = prevBest == null || score > prevBest;
-    if (isBest) await p.setInt('quiz_best:$id', score);
+    if (isBest) await p.setInt(_key('best', id), score);
     return (isBest && prevBest != null, prevLast);
   }
 }
@@ -172,6 +183,22 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final async = ref.watch(quizProvider(widget.quizId));
+    // A notification can open a quiz directly, so the sign-in and Premium rules
+    // of the subject screen are checked here too (also for a copy saved offline).
+    final signedIn = ref.watch(authControllerProvider) is SignedIn;
+    final premiumOk = ref.watch(premiumActiveProvider);
+    void reloadWhen(bool? before, bool now) {
+      if (now && before != true && async.hasError) {
+        ref.invalidate(quizProvider(widget.quizId));
+      }
+    }
+
+    ref.listen(
+      authControllerProvider,
+      (p, n) => reloadWhen(p is SignedIn, n is SignedIn),
+    );
+    ref.listen(premiumActiveProvider, reloadWhen);
+    final notStarted = _session == null && _result == null;
     return PopScope(
       canPop: _session == null || _result != null,
       onPopInvokedWithResult: (didPop, _) async {
@@ -181,6 +208,17 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
         body: SafeArea(
           child: PhoneWidth(
             child: switch (async) {
+              _ when notStarted && !signedIn => _locked(
+                context,
+                premium: false,
+              ),
+              AsyncData(:final value)
+                  when notStarted && value.isPremium && !premiumOk =>
+                _locked(context, premium: true),
+              // With Premium now (bought since), the old refusal falls through to "Try again".
+              AsyncError(:final ApiException error)
+                  when error.code == 'premium_required' && !premiumOk =>
+                _locked(context, premium: true),
               AsyncData(:final value) =>
                 _result != null
                     ? _resultView(context, value, _result!)
@@ -247,46 +285,93 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SquareIconButton(
-            icon: Icons.chevron_left,
-            onTap: () => context.pop(),
-          ),
-          const SizedBox(height: 28),
-          Text(
-            widget.subjectName.isEmpty
-                ? l.quizLabelPlain
-                : l.quizLabel(widget.subjectName.toUpperCase()),
-            style: t.labelSmall,
-          ),
-          const SizedBox(height: 6),
-          Text(quiz.title, style: t.headlineMedium),
-          const SizedBox(height: 8),
-          Text(meta, style: t.bodySmall),
-          const SizedBox(height: 28),
-          Text(l.mode, style: t.labelSmall),
-          modeTile(QuizMode.practice, l.modePractice, l.modePracticeBody),
-          const Divider(),
-          modeTile(QuizMode.exam, l.modeExam, l.modeExamBody),
-          const Divider(),
-          if (quiz.timeLimitMinutes != null)
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _timer,
-              onChanged: (v) => setState(() => _timer = v),
-              title: Text(
-                l.timer,
-                style: t.bodyMedium!.copyWith(fontWeight: FontWeight.w600),
-              ),
-              subtitle: Text(
-                l.minutesCount(quiz.timeLimitMinutes!),
-                style: t.bodySmall,
-              ),
+          Expanded(
+            child: ListView(
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: SquareIconButton(
+                    icon: Icons.chevron_left,
+                    onTap: () => context.pop(),
+                  ),
+                ),
+                const SizedBox(height: 28),
+                Text(
+                  widget.subjectName.isEmpty
+                      ? l.quizLabelPlain
+                      : l.quizLabel(widget.subjectName.toUpperCase()),
+                  style: t.labelSmall,
+                ),
+                const SizedBox(height: 6),
+                Text(quiz.title, style: t.headlineMedium),
+                const SizedBox(height: 8),
+                Text(meta, style: t.bodySmall),
+                const SizedBox(height: 28),
+                Text(l.mode, style: t.labelSmall),
+                modeTile(QuizMode.practice, l.modePractice, l.modePracticeBody),
+                const Divider(),
+                modeTile(QuizMode.exam, l.modeExam, l.modeExamBody),
+                const Divider(),
+                if (quiz.timeLimitMinutes != null)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: _timer,
+                    onChanged: (v) => setState(() => _timer = v),
+                    title: Text(
+                      l.timer,
+                      style: t.bodyMedium!.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    subtitle: Text(
+                      l.minutesCount(quiz.timeLimitMinutes!),
+                      style: t.bodySmall,
+                    ),
+                  ),
+              ],
             ),
-          const Spacer(),
+          ),
+          const SizedBox(height: 12),
           FilledButton(
             onPressed: quiz.questions.isEmpty ? null : () => _start(quiz),
             child: Text(l.startQuiz),
           ),
+        ],
+      ),
+    );
+  }
+
+  /// Shown instead of the quiz when the student must sign in or needs Premium.
+  Widget _locked(BuildContext context, {required bool premium}) {
+    final l = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    final c = context.ds;
+    return Padding(
+      key: Key(premium ? 'quiz-premium-required' : 'quiz-sign-in-required'),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SquareIconButton(
+            icon: Icons.chevron_left,
+            onTap: () => context.canPop() ? context.pop() : context.go('/home'),
+          ),
+          const Spacer(),
+          Icon(Icons.lock_outline, color: c.muted),
+          const SizedBox(height: 12),
+          Text(
+            premium ? l.quizPremiumRequired : l.signInToQuiz,
+            style: t.titleLarge!.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 20),
+          if (premium)
+            FilledButton(
+              onPressed: () => context.push('/premium'),
+              child: Text(l.premiumTitle),
+            )
+          else
+            const GoogleButton(),
+          const Spacer(),
         ],
       ),
     );
@@ -343,11 +428,20 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
             style: t.labelSmall,
           ),
           const SizedBox(height: 8),
-          Text(q.prompt, style: t.headlineSmall),
-          const SizedBox(height: 24),
           Expanded(
             child: ListView(
+              // The question scrolls with its answers: a long one would otherwise push
+              // them off a small phone. A new key starts each question at the top.
+              key: ValueKey(s.index),
               children: [
+                // Long exam questions use smaller text, so the answers are near.
+                Text(
+                  q.prompt,
+                  style: q.prompt.length > 140
+                      ? t.titleMedium!.copyWith(height: 1.4)
+                      : t.headlineSmall,
+                ),
+                const SizedBox(height: 24),
                 for (final (i, option) in q.options.indexed) ...[
                   _OptionTile(
                     letter: String.fromCharCode(65 + i),
@@ -435,49 +529,50 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SquareIconButton(icon: Icons.close, onTap: () => context.pop()),
-          const SizedBox(height: 28),
-          Text(
-            '${quiz.title.toUpperCase()} · ${_session!.mode == QuizMode.practice ? l.practiceLabel : l.examLabel}',
-            style: t.labelSmall,
-          ),
-          const SizedBox(height: 8),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                '${r.correct}',
-                style: t.displayLarge!.copyWith(
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -2,
-                ),
-              ),
-              Text(
-                ' / ${r.total}',
-                style: t.headlineSmall!.copyWith(color: c.muted),
-              ),
-            ],
-          ),
-          Text(message, style: t.bodyLarge),
-          const SizedBox(height: 18),
-          const Divider(),
-          IntrinsicHeight(
-            child: Row(
-              children: [
-                stat('${r.accuracyPercent}%', l.accuracy),
-                VerticalDivider(color: c.hairline, width: 24),
-                stat(formatClock(r.elapsed), l.time),
-                VerticalDivider(color: c.hairline, width: 24),
-                stat(delta, l.sinceLastTry),
-              ],
-            ),
-          ),
-          const Divider(),
-          const SizedBox(height: 16),
-          Text(l.answers, style: t.labelSmall),
           Expanded(
+            // Everything scrolls: the summary alone can fill a phone held sideways.
             child: ListView(
               children: [
+                const SizedBox(height: 28),
+                Text(
+                  '${quiz.title.toUpperCase()} · ${_session!.mode == QuizMode.practice ? l.practiceLabel : l.examLabel}',
+                  style: t.labelSmall,
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      '${r.correct}',
+                      style: t.displayLarge!.copyWith(
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -2,
+                      ),
+                    ),
+                    Text(
+                      ' / ${r.total}',
+                      style: t.headlineSmall!.copyWith(color: c.muted),
+                    ),
+                  ],
+                ),
+                Text(message, style: t.bodyLarge),
+                const SizedBox(height: 18),
+                const Divider(),
+                IntrinsicHeight(
+                  child: Row(
+                    children: [
+                      stat('${r.accuracyPercent}%', l.accuracy),
+                      VerticalDivider(color: c.hairline, width: 24),
+                      stat(formatClock(r.elapsed), l.time),
+                      VerticalDivider(color: c.hairline, width: 24),
+                      stat(delta, l.sinceLastTry),
+                    ],
+                  ),
+                ),
+                const Divider(),
+                const SizedBox(height: 16),
+                Text(l.answers, style: t.labelSmall),
                 for (final item in r.items) ...[
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),

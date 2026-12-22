@@ -6,12 +6,14 @@ use Illuminate\Support\Facades\Schedule;
 // Shared hosting: one cPanel cron line runs this every minute:
 // * * * * * cd /path/to/backend && php artisan schedule:run >> /dev/null 2>&1
 
-Schedule::command('dugsi:payments-check')->hourly()->withoutOverlapping();
-Schedule::command('dugsi:backup')->dailyAt('02:00')->timezone('Africa/Mogadishu')->withoutOverlapping();
+// withoutOverlapping(minutes): shared hosting can kill a run half way. Its lock then ends after
+// these minutes; Laravel's default is 24 hours, a whole day without reminders.
+Schedule::command('dugsi:payments-check')->hourly()->withoutOverlapping(30);
+Schedule::command('dugsi:backup')->dailyAt('02:00')->timezone('Africa/Mogadishu')->withoutOverlapping(60);
 Schedule::command('dugsi:daily-sales')->dailyAt('08:00')->timezone('Africa/Mogadishu');
 // Webhook ids are only needed to spot repeats within minutes; keep 30 days.
 Schedule::call(fn () => DB::table('webhook_events')->where('created_at', '<', now()->subDays(30))->delete())
     ->name('prune-webhook-events')->dailyAt('03:00')->timezone('Africa/Mogadishu');
-Schedule::command('dugsi:push-new-content')->everyFifteenMinutes()->withoutOverlapping();
-Schedule::command('dugsi:study-reminders')->everyMinute()->withoutOverlapping();
-Schedule::command('dugsi:streak-warnings')->fridays()->at('18:00')->timezone('Africa/Mogadishu')->withoutOverlapping();
+Schedule::command('dugsi:push-new-content')->everyFifteenMinutes()->withoutOverlapping(30);
+Schedule::command('dugsi:study-reminders')->everyMinute()->withoutOverlapping(10);
+Schedule::command('dugsi:streak-warnings')->fridays()->at('18:00')->timezone('Africa/Mogadishu')->withoutOverlapping(60);

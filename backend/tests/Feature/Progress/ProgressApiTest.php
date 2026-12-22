@@ -91,7 +91,17 @@ class ProgressApiTest extends ProgressTestCase
     {
         $this->getJson('/api/v1/config')->assertJsonPath('exam.date', null)->assertJsonPath('exam.days_left', null);
         app(Settings::class)->set(['exam_date' => '2020-01-01']);
+        // Over: no countdown. "0 days" would say "the exam starts today" every day from then on.
+        $this->getJson('/api/v1/config')->assertJsonPath('exam.date', null)->assertJsonPath('exam.days_left', null);
+    }
+
+    public function test_the_countdown_shows_zero_on_the_exam_day_and_is_gone_the_day_after(): void
+    {
+        app(Settings::class)->set(['exam_date' => '2027-05-20']);
+        $this->travelTo($this->at('2027-05-20 23:30'));
         $this->getJson('/api/v1/config')->assertJsonPath('exam.days_left', 0);
+        $this->travelTo($this->at('2027-05-21 00:30'));
+        $this->getJson('/api/v1/config')->assertJsonPath('exam.date', null);
     }
 
     public function test_study_plan_is_premium(): void

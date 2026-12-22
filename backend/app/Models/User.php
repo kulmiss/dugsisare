@@ -70,6 +70,17 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $this->devices()->whereNotNull('push_token')->pluck('push_token')->all();
     }
 
+    /**
+     * Marks a once-a-day message as done before it is sent. False when another run
+     * already did, so two runs at the same time never send it twice.
+     */
+    public function claimToday(string $column, string $today): bool
+    {
+        return static::whereKey($this->id)
+            ->where(fn ($q) => $q->whereNull($column)->orWhere($column, '<', $today))
+            ->update([$column => $today]) === 1;
+    }
+
     public function hasPremium(): bool
     {
         return $this->premium_until !== null && $this->premium_until->isFuture();

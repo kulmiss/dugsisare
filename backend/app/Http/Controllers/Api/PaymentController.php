@@ -56,26 +56,39 @@ class PaymentController extends Controller
         if ($result->outcome === PurchaseResult::APPROVED) {
             $payment = $premium->approve($payment, $result->transactionId, $result->code, $result->message);
 
-            $status = ['active' => true];
-            try {
-                $status += $premium->signedStatus($request->user()->refresh());
-            } catch (ApiError) {
-                // The app fetches /premium again; the payment itself is done.
-            }
-
-            return response()->json(['payment' => $payment->toApi(), 'premium' => $status]);
+            return $this->approvedResponse($request, $payment, $premium);
         }
 
-        if ($result->outcome === PurchaseResult::FAILED) {
-            $payment->update(['status' => Payment::FAILED, 'transaction_id' => $result->transactionId, 'response_code' => $result->code, 'response_msg' => $result->message]);
+        // The call can take up to 90 seconds. WaafiPay's webhook (or the admin) may have approved
+        // the payment meanwhile: never mark it failed, never overwrite its message, and tell the app.
+        $closed = Payment::whereKey($payment->id)->where('status', Payment::PENDING)->update(
+            $result->outcome === PurchaseResult::FAILED
+                ? ['status' => Payment::FAILED, 'transaction_id' => $result->transactionId, 'response_code' => $result->code, 'response_msg' => $result->message, 'updated_at' => now()]
+                : ['response_msg' => $result->message, 'updated_at' => now()]
+        );
+        $payment->refresh();
+        if (! $closed && in_array($payment->status, [Payment::APPROVED, Payment::MANUAL], true)) {
+            return $this->approvedResponse($request, $payment, $premium);
+        }
 
-            return response()->json(['code' => 'payment_failed', 'message' => $result->message ?: 'The payment did not go through.', 'payment' => $payment->toApi()], 402);
+        if ($payment->status === Payment::FAILED) {
+            return response()->json(['code' => 'payment_failed', 'message' => $payment->response_msg ?: 'The payment did not go through.', 'payment' => $payment->toApi()], 402);
         }
 
         // No answer yet. The WaafiPay webhook (or the admin) will finish it.
-        $payment->update(['response_msg' => $result->message]);
-
         return response()->json(['code' => 'payment_pending', 'payment' => $payment->toApi()], 202);
+    }
+
+    private function approvedResponse(Request $request, Payment $payment, PremiumService $premium): JsonResponse
+    {
+        $status = ['active' => true];
+        try {
+            $status += $premium->signedStatus($request->user()->refresh());
+        } catch (ApiError) {
+            // The app fetches /premium again; the payment itself is done.
+        }
+
+        return response()->json(['payment' => $payment->toApi(), 'premium' => $status]);
     }
 
     /**

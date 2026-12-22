@@ -60,14 +60,17 @@ class WaafiPayGateway
         }
 
         $j = $res->json();
-        $code = (string) ($j['responseCode'] ?? '');
+        // Cut to the size of the database columns: MySQL refuses longer text, and an approved
+        // payment that cannot be saved would leave the student without Premium.
+        $code = mb_substr((string) ($j['responseCode'] ?? ''), 0, 20);
+        $txn = isset($j['params']['transactionId']) ? mb_substr((string) $j['params']['transactionId'], 0, 64) : null;
         $state = strtoupper((string) ($j['params']['state'] ?? ''));
-        $msg = (string) ($j['responseMsg'] ?? '');
+        $msg = Str::limit((string) ($j['responseMsg'] ?? ''), 250);
 
         if ($code === '2001' && $state === 'APPROVED') {
-            return new PurchaseResult(PurchaseResult::APPROVED, (string) ($j['params']['transactionId'] ?? ''), $code, $msg);
+            return new PurchaseResult(PurchaseResult::APPROVED, $txn, $code, $msg);
         }
 
-        return new PurchaseResult(PurchaseResult::FAILED, $j['params']['transactionId'] ?? null, $code, Str::limit($msg, 250));
+        return new PurchaseResult(PurchaseResult::FAILED, $txn, $code, $msg);
     }
 }

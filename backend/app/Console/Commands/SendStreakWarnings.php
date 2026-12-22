@@ -37,10 +37,12 @@ class SendStreakWarnings extends Command
             ->whereDoesntHave('quizAttempts', fn ($q) => $q->where('completed_at', '>=', $thisWeek->utc()))
             ->chunkById(200, function ($users) use ($push, $progress, $today, &$sent) {
                 foreach ($users as $user) {
+                    if (! $user->claimToday('streak_warned_on', $today)) {
+                        continue; // another run took this student
+                    }
                     $weeks = $progress->streak($user)['current'];
                     $title = $weeks === 1 ? 'Keep your streak going' : "Your {$weeks}-week streak ends tonight";
                     $sent += $push->toUser($user, $title, 'Finish one quiz before Saturday to keep it.', ['type' => 'streak']) > 0 ? 1 : 0;
-                    $user->forceFill(['streak_warned_on' => $today])->saveQuietly();
                 }
             });
         $this->info("Streak warnings sent: {$sent}.");

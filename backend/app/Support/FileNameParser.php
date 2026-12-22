@@ -11,8 +11,9 @@ class FileNameParser
         if (! preg_match('/(?<!\d)((?:19|20)\d{2})(?!\d)/', $name, $y)) {
             return null;
         }
+        // A lone "p" must start a word: "Group 1" and "Map 1" are not paper 1.
         $rest = str_replace($y[1], ' ', $name);
-        if (! preg_match('/(?:paper|p)[\s_\-.]*([12])(?!\d)/i', $rest, $p)) {
+        if (! preg_match('/(?:paper|(?<![a-z])p)[\s_\-.]*([12])(?!\d)/i', $rest, $p)) {
             return null;
         }
 
