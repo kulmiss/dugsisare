@@ -7,12 +7,14 @@ use App\Models\Exam;
 use App\Models\Quiz;
 use App\Models\Subject;
 use App\Models\Textbook;
+use App\Services\Google\GoogleKeyProvider;
 use App\Services\Push\FcmClient;
 use App\Support\Features;
 use App\Support\Settings;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
+use Tests\Support\FakeGoogle;
 
 class PushCommandsTest extends PushTestCase
 {
@@ -223,5 +225,39 @@ class PushCommandsTest extends PushTestCase
                 && $claims['scope'] === FcmClient::SCOPE
                 && $claims['iss'] === 'push@dugsi-test.iam.gserviceaccount.com';
         });
+    }
+
+    public function test_a_student_who_joins_in_the_evening_gets_the_first_reminder_the_next_day(): void
+    {
+        $this->fakeFirebase();
+        $google = new FakeGoogle;
+        $this->app->instance(GoogleKeyProvider::class, $google);
+        config(['services.google.client_ids' => [FakeGoogle::CLIENT_ID]]);
+
+        $this->travelTo($this->at('2026-12-16 21:00'));
+        $this->postJson('/api/v1/auth/google', ['id_token' => $google->token([]), 'device_id' => 'd'])->assertOk();
+        Device::query()->update(['push_token' => 'tok']);
+        $this->artisan('dugsi:study-reminders');
+        $this->assertSame([], $this->sentMessages());
+
+        $this->travelTo($this->at('2026-12-17 19:00'));
+        $this->artisan('dugsi:study-reminders');
+        $this->assertCount(1, $this->sentMessages());
+    }
+
+    public function test_turning_reminders_on_after_the_time_waits_for_tomorrow(): void
+    {
+        $this->fakeFirebase();
+        $u = $this->studentWithPhone(['notify_daily_reminder' => false, 'reminder_time' => '19:00']);
+        Sanctum::actingAs($u);
+
+        $this->travelTo($this->at('2026-12-16 21:00'));
+        $this->putJson('/api/v1/notifications', ['daily_reminder' => true])->assertOk();
+        $this->artisan('dugsi:study-reminders');
+        $this->assertSame([], $this->sentMessages());
+
+        $this->travelTo($this->at('2026-12-17 19:00'));
+        $this->artisan('dugsi:study-reminders');
+        $this->assertCount(1, $this->sentMessages());
     }
 }

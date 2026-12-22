@@ -109,4 +109,18 @@ class FileDownloadTest extends TestCase
         $this->getJson('/api/v1/files/exam/'.$this->exam()->id)
             ->assertStatus(503)->assertJsonPath('code', 'maintenance');
     }
+
+    public function test_a_download_does_not_change_the_subject_list(): void
+    {
+        $exam = $this->exam();
+        $url = '/api/v1/subjects/'.$exam->subject_id;
+        $etag = $this->getJson($url)->headers->get('ETag');
+
+        $this->travel(5)->minutes();
+        Sanctum::actingAs(User::factory()->student()->create());
+        $this->get('/api/v1/files/exam/'.$exam->id)->assertOk();
+
+        $this->assertSame(1, $exam->refresh()->download_count);
+        $this->getJson($url, ['If-None-Match' => $etag])->assertStatus(304);
+    }
 }

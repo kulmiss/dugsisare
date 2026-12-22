@@ -28,13 +28,13 @@ class EditUser extends EditRecord
                 }),
             Action::make('grantPremium')->label('Give Premium')->icon('heroicon-o-star')
                 ->schema([
-                    DatePicker::make('until')->label('Premium until (end of this day)')->required()->minDate(now()->toDateString())->native(false),
+                    DatePicker::make('until')->label('Premium until (end of this day)')->required()->minDate(now(config('dugsi.timezone'))->toDateString())->native(false),
                     TextInput::make('note')->maxLength(200),
                 ])
                 ->action(function (User $record, array $data) {
                     $p = app(PremiumService::class)->grant($record, CarbonImmutable::parse($data['until']), $data['note'] ?? null);
                     $record->refresh();
-                    Notification::make()->title('Premium until '.$p->period_end->format('d M Y'))->success()->send();
+                    Notification::make()->title('Premium until '.$p->period_end->setTimezone(config('dugsi.timezone'))->format('d M Y'))->success()->send();
                 }),
             ...UserResource::banActions(),
         ];

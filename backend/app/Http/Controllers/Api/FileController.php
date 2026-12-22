@@ -55,7 +55,9 @@ class FileController extends Controller
         }
 
         if ($start === 0) {
-            $model->increment('download_count');
+            // Keep updated_at: the lists carry it, so changing it here would make every phone
+            // load the whole subject again after each download anyone makes.
+            $model::withoutTimestamps(fn () => $model->increment('download_count'));
         }
 
         $headers = [

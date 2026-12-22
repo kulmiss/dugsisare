@@ -181,4 +181,13 @@ class GoogleSignInTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/me')->assertOk();
         $this->assertTrue(Device::sole()->last_seen_at->isToday());
     }
+
+    public function test_a_changed_google_address_that_another_account_has_does_not_block_sign_in(): void
+    {
+        $mine = User::factory()->student()->create(['google_id' => '1234567890', 'email' => 'old@example.com']);
+        User::factory()->student()->create(['google_id' => 'other', 'email' => 'amina@example.com']);
+
+        $this->signIn()->assertOk()->assertJsonPath('user.id', $mine->id);
+        $this->assertSame('old@example.com', $mine->refresh()->email);
+    }
 }

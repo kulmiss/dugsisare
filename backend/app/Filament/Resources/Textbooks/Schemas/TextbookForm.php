@@ -22,7 +22,9 @@ class TextbookForm
                     ->helperText('Where this book came from, for your records. Students do not see it.')
                     ->columnSpanFull(),
                 Toggle::make('is_premium')->label('Premium')->helperText('Off = free for everyone.'),
-                TextInput::make('sort_order')->numeric()->default(0)->label('Order in list'),
+                TextInput::make('sort_order')->integer()->minValue(0)->maxValue(65535)->default(0)
+                    ->dehydrateStateUsing(fn ($state) => (int) $state) // left empty = 0
+                    ->label('Order in list'),
                 PdfUpload::make('textbooks')->required()->columnSpanFull(),
             ]),
         ]);

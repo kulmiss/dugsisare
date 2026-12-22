@@ -44,7 +44,11 @@ class ProgressController extends Controller
             return $this->attemptResponse($existing, 200);
         }
 
-        $quiz = Quiz::visible()->with('questions')->find($data['quiz_id']);
+        // A quiz that was live once still counts: the admin may have hidden it for a moment (to fix a
+        // question) after the student started it. The app deletes a refused quiz, so it would be lost.
+        $quiz = Quiz::with('questions')
+            ->where(fn ($q) => $q->visible()->orWhereNotNull('approved_at'))
+            ->find($data['quiz_id']);
         if (! $quiz) {
             throw new ApiError('quiz_not_found', 'This quiz is no longer available.', 404);
         }

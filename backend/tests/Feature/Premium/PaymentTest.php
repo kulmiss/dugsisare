@@ -204,4 +204,16 @@ class PaymentTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->withHeader('Authorization', '')->postJson('/api/v1/payments', ['plan' => 'monthly', 'phone' => '615123456'], ['Authorization' => 'Bearer nope'])->assertUnauthorized();
     }
+
+    public function test_a_very_long_waafipay_message_does_not_stop_an_approved_payment(): void
+    {
+        $answer = $this->approved();
+        $answer['responseMsg'] = str_repeat('x', 400);
+        Http::fake(['sandbox.waafipay.com/*' => Http::response($answer)]);
+
+        $this->postJson('/api/v1/payments', ['plan' => 'monthly', 'phone' => '615123456'])->assertOk();
+        // The column holds 255; MySQL refuses more (SQLite, used here, does not).
+        $this->assertLessThanOrEqual(255, mb_strlen(Payment::sole()->response_msg));
+        $this->assertTrue($this->user->refresh()->hasPremium());
+    }
 }

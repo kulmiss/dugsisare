@@ -41,6 +41,17 @@ class ProgressService
         return CarbonImmutable::now(self::tz());
     }
 
+    /**
+     * What "reminded_on" must be so a reminder at [time] (HH:MM) never fires late:
+     * today if the time has already passed, else null (it can still fire today).
+     */
+    public static function remindedOnFor(string $time): ?string
+    {
+        $now = CarbonImmutable::now(self::tz());
+
+        return $time > $now->format('H:i') ? null : $now->toDateString();
+    }
+
     public static function weekStart(CarbonInterface $t): CarbonImmutable
     {
         return CarbonImmutable::instance($t)->setTimezone(self::tz())->startOfWeek(CarbonInterface::SATURDAY);
