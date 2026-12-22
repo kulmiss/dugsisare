@@ -271,6 +271,7 @@
   "premiumBenefit4": "Download anything to read offline",
   "planYearly": "Yearly",
   "planMonthly": "Monthly",
+  "planGift": "Gift",
   "planSave": "Save {percent}%",
   "@planSave": {
     "placeholders": {

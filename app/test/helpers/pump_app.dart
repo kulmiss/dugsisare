@@ -29,8 +29,8 @@ const signedInPrefs = <String, Object>{
   'auth_user': '{"id":1,"name":"Amina Hassan","email":"amina@example.com"}',
 };
 
-void setPhoneSize(WidgetTester tester) {
-  tester.view.physicalSize = phoneSize * 3;
+void setPhoneSize(WidgetTester tester, [Size size = phoneSize]) {
+  tester.view.physicalSize = size * 3;
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
 }
@@ -53,8 +53,12 @@ Future<(FakeApi, ProviderContainer)> pumpApp(
   PushService push = const NoPushService(),
   bool realInterceptors = false,
   DateTime? now,
+  Size screen = phoneSize,
+  double textScale = 1,
 }) async {
-  setPhoneSize(tester);
+  setPhoneSize(tester, screen);
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   SharedPreferences.setMockInitialValues(prefs);
   final sp = await SharedPreferences.getInstance();
   final fake = api ?? FakeApi();

@@ -859,6 +859,12 @@ abstract class AppLocalizations {
   /// **'Monthly'**
   String get planMonthly;
 
+  /// No description provided for @planGift.
+  ///
+  /// In en, this message translates to:
+  /// **'Gift'**
+  String get planGift;
+
   /// No description provided for @planSave.
   ///
   /// In en, this message translates to:
