@@ -88,9 +88,13 @@ class AuthController extends Notifier<AuthState> {
   /// Signs out on this phone. Downloads stay on disk but are locked.
   Future<void> signOut() async {
     try {
-      await ref.read(dioProvider).post('/auth/logout');
+      // On a very bad connection the answer can take 45 seconds. Do not keep the student waiting.
+      await ref
+          .read(dioProvider)
+          .post<void>('/auth/logout')
+          .timeout(const Duration(seconds: 5));
     } catch (_) {
-      // Offline is fine: the local token is removed anyway.
+      // Offline or slow is fine: the local token is removed anyway.
     }
     await ref.read(secureStoreProvider).delete('api_token');
     await _clearPersonalData();

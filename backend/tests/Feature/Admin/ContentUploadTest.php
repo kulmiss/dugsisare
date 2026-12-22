@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Filament\Pages\BulkUpload;
 use App\Filament\Resources\Exams\Pages\CreateExam;
 use App\Filament\Resources\Textbooks\Pages\CreateTextbook;
+use App\Filament\Support\PdfUpload;
 use App\Models\Exam;
 use App\Models\Subject;
 use App\Models\Textbook;
@@ -163,9 +164,55 @@ class ContentUploadTest extends AdminTestCase
         Storage::disk('content')->assertMissing('exams/x.pdf');
     }
 
+    public function test_deleting_a_subject_removes_the_files_of_its_exams_and_textbooks(): void
+    {
+        $disk = Storage::disk('content');
+        $disk->put('exams/e.pdf', '%PDF-1.4');
+        $disk->put('textbooks/t.pdf', '%PDF-1.4');
+        Exam::factory()->for($this->math)->create(['file_path' => 'exams/e.pdf']);
+        Textbook::factory()->for($this->math)->create(['file_path' => 'textbooks/t.pdf']);
+
+        $this->math->delete();
+
+        $this->assertSame(0, Exam::count() + Textbook::count());
+        $disk->assertMissing('exams/e.pdf');
+        $disk->assertMissing('textbooks/t.pdf');
+    }
+
     public function test_content_files_are_not_publicly_reachable(): void
     {
         $this->assertNotSame('public', config('filesystems.disks.content.visibility'));
         $this->assertStringNotContainsString('public', config('filesystems.disks.content.root'));
+    }
+
+    public function test_a_20_mb_pdf_uploads_because_the_limit_is_50_mb(): void
+    {
+        Livewire::test(CreateTextbook::class)
+            ->fillForm([
+                'subject_id' => $this->math->id, 'title' => 'Big book',
+                'file_path' => UploadedFile::fake()->create('big.pdf', 20 * 1024, 'application/pdf'),
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+        $this->assertSame(1, Textbook::count());
+    }
+
+    public function test_the_server_config_for_shared_hosting_allows_50_mb_uploads(): void
+    {
+        $ini = parse_ini_file(public_path('.user.ini'));
+        $this->assertGreaterThanOrEqual(PdfUpload::MAX_KB, ini_parse_quantity($ini['upload_max_filesize']) / 1024);
+        $this->assertGreaterThan(ini_parse_quantity($ini['upload_max_filesize']), ini_parse_quantity($ini['post_max_size']));
+    }
+
+    public function test_bulk_upload_does_not_read_a_paper_number_out_of_another_word(): void
+    {
+        Livewire::test(BulkUpload::class)
+            ->fillForm([
+                'kind' => 'exam', 'subject_id' => $this->math->id,
+                'files' => [$this->pdf('Mathematics 2023 Group 1 Paper 2.pdf'), $this->pdf('Map 1 2022.pdf')],
+            ])
+            ->call('upload')
+            ->assertSet('skipped', ['Map 1 2022.pdf: year or paper number not found in the file name']);
+        $this->assertSame(['2023-2'], Exam::all()->map(fn ($e) => $e->year.'-'.$e->paper)->all());
     }
 }

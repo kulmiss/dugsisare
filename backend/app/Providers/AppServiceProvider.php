@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Services\Google\GoogleKeyProvider;
 use App\Services\Google\HttpGoogleKeyProvider;
 use App\Support\Features;
+use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -18,6 +19,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        //
+        // The admin panel shows times in Somalia time, like its date filters and the sales email.
+        FilamentTimezone::set(config('dugsi.timezone'));
     }
 }

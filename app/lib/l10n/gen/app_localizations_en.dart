@@ -236,6 +236,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get premiumRequired => 'This is a Premium file.';
 
   @override
+  String get quizPremiumRequired => 'This quiz is for Premium members.';
+
+  @override
+  String get signInToQuiz => 'Sign in to take quizzes';
+
+  @override
   String get examYearLabel => 'EXAM';
 
   @override
@@ -475,6 +481,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get planMonthly => 'Monthly';
+
+  @override
+  String get planGift => 'Gift';
 
   @override
   String planSave(int percent) {

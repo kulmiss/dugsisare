@@ -94,4 +94,16 @@ class AdminAccessTest extends TestCase
         $this->assertSame(1, $code);
         $this->assertSame(0, User::count());
     }
+
+    public function test_create_admin_explains_when_a_student_already_uses_the_email(): void
+    {
+        // The owner often tries the app with their own Google account first.
+        User::factory()->student()->create(['email' => 'owner@example.com']);
+
+        $code = Artisan::call('dugsi:create-admin', ['email' => 'owner@example.com', '--password' => 'a-long-password-123']);
+
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('already used by a student', Artisan::output());
+        $this->assertFalse(User::where('is_admin', true)->exists());
+    }
 }

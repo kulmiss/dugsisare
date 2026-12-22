@@ -5,6 +5,7 @@ namespace Tests\Feature\Progress;
 use App\Models\Quiz;
 use App\Models\User;
 use App\Services\Progress\ProgressService;
+use App\Support\Features;
 use App\Support\Settings;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
@@ -91,7 +92,17 @@ class ProgressApiTest extends ProgressTestCase
     {
         $this->getJson('/api/v1/config')->assertJsonPath('exam.date', null)->assertJsonPath('exam.days_left', null);
         app(Settings::class)->set(['exam_date' => '2020-01-01']);
+        // Over: no countdown. "0 days" would say "the exam starts today" every day from then on.
+        $this->getJson('/api/v1/config')->assertJsonPath('exam.date', null)->assertJsonPath('exam.days_left', null);
+    }
+
+    public function test_the_countdown_shows_zero_on_the_exam_day_and_is_gone_the_day_after(): void
+    {
+        app(Settings::class)->set(['exam_date' => '2027-05-20']);
+        $this->travelTo($this->at('2027-05-20 23:30'));
         $this->getJson('/api/v1/config')->assertJsonPath('exam.days_left', 0);
+        $this->travelTo($this->at('2027-05-21 00:30'));
+        $this->getJson('/api/v1/config')->assertJsonPath('exam.date', null);
     }
 
     public function test_study_plan_is_premium(): void
@@ -150,5 +161,16 @@ class ProgressApiTest extends ProgressTestCase
         $new = $this->quiz(['B'], ['subject_id' => $done->subject_id]);
         $this->answer($done, 0);
         $this->assertSame($new->id, $this->getJson('/api/v1/study-plan')->json('next_quiz.id'));
+    }
+
+    public function test_study_plan_offers_no_quiz_while_quizzes_are_switched_off(): void
+    {
+        Sanctum::actingAs(User::factory()->student()->create(['premium_until' => now()->addMonth()]));
+        $this->quiz();
+        $this->assertNotNull($this->getJson('/api/v1/study-plan')->assertOk()->json('next_quiz'));
+
+        app(Features::class)->set(['quizzes' => false]);
+
+        $this->assertNull($this->getJson('/api/v1/study-plan')->assertOk()->json('next_quiz'));
     }
 }

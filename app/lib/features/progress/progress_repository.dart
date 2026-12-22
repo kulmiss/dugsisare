@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
@@ -10,6 +12,7 @@ import '../../core/content/content_repository.dart';
 import '../../core/storage/prefs.dart';
 import '../../core/widgets/format.dart';
 import '../auth/auth_controller.dart';
+import '../premium/premium_access.dart';
 import '../quiz/quiz_engine.dart';
 import 'progress_models.dart';
 
@@ -94,17 +97,24 @@ class ProgressRepository {
     await flush();
   }
 
-  bool _flushing = false;
+  /// Queues being sent right now. Shared by every copy of the repository: the provider
+  /// can build a new one while the old one is still sending.
+  static final _sending = <String, Future<void>>{};
 
   /// Sends waiting quizzes in order. Stops at the first network problem and tries again later.
+  /// A second call while one runs waits for it.
   Future<void> flush() async {
-    if (_flushing || _userId == null) return;
-    _flushing = true;
+    if (_userId == null) return;
+    final running = _sending[_queueKey];
+    if (running != null) return running;
+    final done = Completer<void>();
+    _sending[_queueKey] = done.future;
     try {
       while (true) {
         final list = _prefs.getStringList(_queueKey) ?? const [];
         if (list.isEmpty) return;
-        final item = _decode(list.first);
+        final raw = list.first;
+        final item = _decode(raw);
         var drop = item == null;
         if (item != null) {
           try {
@@ -128,12 +138,15 @@ class ProgressRepository {
           }
         }
         if (drop) {
-          final now = _prefs.getStringList(_queueKey) ?? const [];
-          await _prefs.setStringList(_queueKey, now.skip(1).toList());
+          // Remove this item, not "the first one": the queue may have changed while it was
+          // sent (a new quiz pushed the oldest out of the 100), and the first may be unsent.
+          final now = [...?_prefs.getStringList(_queueKey)];
+          if (now.remove(raw)) await _prefs.setStringList(_queueKey, now);
         }
       }
     } finally {
-      _flushing = false;
+      unawaited(_sending.remove(_queueKey));
+      done.complete();
     }
   }
 
@@ -178,6 +191,18 @@ final progressProvider = FutureProvider<ProgressSummary?>((ref) async {
   final f = ref.watch(featuresProvider);
   // Nothing on screen uses it while both are switched off.
   if (!f.progress && !f.streaks) return repo.saved();
+  // Coming back to the app: send quizzes finished offline and load what changed.
+  // At most every 5 minutes, unless a quiz is still waiting to be sent.
+  final loadedAt = DateTime.now();
+  final lifecycle = AppLifecycleListener(
+    onResume: () {
+      final recent =
+          DateTime.now().difference(loadedAt) < const Duration(minutes: 5);
+      if (recent && repo.pending().isEmpty) return;
+      ref.invalidateSelf();
+    },
+  );
+  ref.onDispose(lifecycle.dispose);
   return repo.load();
 });
 
@@ -191,7 +216,30 @@ final streakProvider = Provider<Streak?>((ref) {
 /// The Premium study plan. Changing the goal shows the server's new plan at once.
 class StudyPlanController extends AsyncNotifier<StudyPlan> {
   @override
-  Future<StudyPlan> build() => ref.watch(progressRepositoryProvider).plan();
+  Future<StudyPlan> build() async {
+    final repo = ref.watch(progressRepositoryProvider);
+    // Watched, so buying Premium loads the plan. Without this, the refusal from
+    // before the payment stayed on screen as "Could not load".
+    if (!ref.watch(premiumActiveProvider)) {
+      throw ApiException('premium_required', 402);
+    }
+    // "Today" and "this week" go out of date while the app sits in the background.
+    final lifecycle = AppLifecycleListener(onResume: refreshQuietly);
+    ref.onDispose(lifecycle.dispose);
+    return repo.plan();
+  }
+
+  /// Loads the plan again and keeps the one on screen if that fails (offline).
+  Future<void> refreshQuietly() async {
+    final repo = ref.read(progressRepositoryProvider);
+    try {
+      await repo.flush(); // waiting quizzes count for today's goal
+      final plan = await repo.plan();
+      if (ref.mounted) state = AsyncData(plan);
+    } on ApiException {
+      // Keep what is shown.
+    }
+  }
 
   /// null goes back to the suggested goal. Throws [ApiException] on failure.
   Future<void> setGoal(int? goal) async {

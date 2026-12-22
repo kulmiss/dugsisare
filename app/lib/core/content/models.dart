@@ -131,9 +131,10 @@ class ContentItem {
     'paper': paper,
   };
 
+  /// A copy saved on the phone. "New" is only true for a week, so it is not taken from it.
   factory ContentItem.fromStored(Map<String, dynamic> j) =>
       ContentItem.fromJson(
-        j,
+        {...j, 'is_new': false},
         ContentKind.values.byName(j['kind'] as String),
         j['subject_id'] as int,
         j['subject_name'] as String,

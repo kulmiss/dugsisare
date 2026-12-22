@@ -3,9 +3,11 @@
 namespace Tests\Feature\Admin;
 
 use App\Filament\Resources\Quizzes\Pages\CreateQuiz;
+use App\Filament\Resources\Quizzes\Pages\EditQuiz;
 use App\Filament\Resources\Quizzes\Pages\ListQuizzes;
 use App\Models\Quiz;
 use App\Models\Subject;
+use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
 
 class QuizAdminTest extends AdminTestCase
@@ -57,5 +59,49 @@ class QuizAdminTest extends AdminTestCase
             ->call('create')
             ->assertHasFormErrors();
         $this->assertSame(0, Quiz::count());
+    }
+
+    /** Opens a saved question (B is right) and returns the page, the question path and its options. */
+    private function editQuestion(): array
+    {
+        $quiz = Quiz::factory()->create();
+        $quiz->questions()->delete();
+        $quiz->questions()->create(['prompt' => '2x + 3 = 11', 'options' => ['x = 3', 'x = 4', 'x = 7'], 'correct_index' => 1, 'sort_order' => 1]);
+        $page = Livewire::test(EditQuiz::class, ['record' => $quiz->id]);
+        $item = array_key_first($page->get('data.questions'));
+
+        return [$quiz, $page, "questions.$item.options", array_keys($page->get("data.questions.$item.options"))];
+    }
+
+    public function test_moving_an_option_keeps_the_same_correct_answer(): void
+    {
+        [$quiz, $page, $path, $keys] = $this->editQuestion();
+        $page->callAction(TestAction::make('reorder')->schemaComponent($path)->arguments(['items' => [$keys[1], $keys[0], $keys[2]]]))
+            ->call('save')->assertHasNoFormErrors();
+
+        $q = $quiz->questions()->sole();
+        $this->assertSame(['x = 4', 'x = 3', 'x = 7'], $q->options);
+        $this->assertSame(0, $q->correct_index);
+    }
+
+    public function test_deleting_an_option_keeps_the_same_correct_answer(): void
+    {
+        [$quiz, $page, $path, $keys] = $this->editQuestion();
+        $page->callAction(TestAction::make('delete')->schemaComponent($path)->arguments(['item' => $keys[0]]))
+            ->call('save')->assertHasNoFormErrors();
+
+        $q = $quiz->questions()->sole();
+        $this->assertSame(['x = 4', 'x = 7'], $q->options);
+        $this->assertSame(0, $q->correct_index);
+    }
+
+    public function test_deleting_the_correct_option_asks_for_the_answer_again(): void
+    {
+        [$quiz, $page, $path, $keys] = $this->editQuestion();
+        $page->callAction(TestAction::make('delete')->schemaComponent($path)->arguments(['item' => $keys[1]]))
+            ->call('save')->assertHasFormErrors();
+
+        $this->assertSame(1, $quiz->questions()->sole()->correct_index); // nothing was saved
+        $this->assertCount(3, $quiz->questions()->sole()->options);
     }
 }

@@ -226,7 +226,8 @@ class AdminTablesTest extends AdminTestCase
         $this->assertSame("'@x", CsvExport::cell('@x'));
         $this->assertSame('yes', CsvExport::cell(true));
         $this->assertSame('', CsvExport::cell(null));
-        $this->assertSame('2026-12-16 10:00', CsvExport::cell(CarbonImmutable::parse('2026-12-16 10:00')));
+        // Somalia time, three hours ahead of the UTC the database holds.
+        $this->assertSame('2026-12-16 13:00', CsvExport::cell(CarbonImmutable::parse('2026-12-16 10:00', 'UTC')));
         $this->assertSame('8.00', CsvExport::cell('8.00'));
     }
 }

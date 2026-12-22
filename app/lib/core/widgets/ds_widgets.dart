@@ -17,6 +17,23 @@ class PhoneWidth extends StatelessWidget {
   );
 }
 
+/// A full-height page built with [Column] and [Spacer] that scrolls when it does not
+/// fit: a small phone, or large text chosen in the phone's settings.
+class FillOrScroll extends StatelessWidget {
+  const FillOrScroll({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => SingleChildScrollView(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: box.maxHeight),
+        child: IntrinsicHeight(child: child),
+      ),
+    ),
+  );
+}
+
 /// The "ds" lettermark on a teal rounded square.
 class LogoMark extends StatelessWidget {
   const LogoMark({super.key, this.size = 64});

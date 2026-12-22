@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dugsisare/core/router/router.dart';
@@ -40,6 +41,34 @@ class RecordingPush extends NoPushService {
   Future<void> unsubscribe(String topic) async => subscribed.remove(topic);
 }
 
+/// Firebase keeps a topic change waiting, with no answer, until the phone reaches its servers.
+class _WaitingPush extends RecordingPush {
+  final waiting = <Completer<void>>[];
+  Future<void> _wait() {
+    final c = Completer<void>();
+    waiting.add(c);
+    return c.future;
+  }
+
+  @override
+  Future<void> subscribe(String topic) async {
+    await _wait();
+    await super.subscribe(topic);
+  }
+
+  @override
+  Future<void> unsubscribe(String topic) async {
+    await _wait();
+    await super.unsubscribe(topic);
+  }
+
+  void backOnline() {
+    for (final c in [...waiting]) {
+      if (!c.isCompleted) c.complete();
+    }
+  }
+}
+
 void main() {
   group('models', () {
     test('progress parses and finds weak topics', () {
@@ -57,7 +86,7 @@ void main() {
       expect(p.averagePercent, isNull);
       expect(p.streak.current, 0);
       expect(p.streak.badges, hasLength(3));
-      expect(p.exam.isSet, isFalse);
+      expect(p.exam.showOn(DateTime(2026)), isFalse);
     });
 
     test('study plan fraction is capped', () {
@@ -127,6 +156,37 @@ void main() {
       expect(find.text(l.streakWeeks(0)), findsOneWidget);
       expect(find.text(l.streakStart), findsOneWidget);
     });
+  });
+
+  test('the countdown follows the phone clock, not the day it was fetched', () {
+    final e = ExamCountdown.fromJson(const {
+      'date': '2027-05-20',
+      'days_left': 157,
+    });
+    expect(e.daysLeftOn(DateTime(2026, 12, 14, 9)), 157);
+    expect(e.daysLeftOn(DateTime(2026, 12, 24, 23, 30)), 147);
+    expect(e.daysLeftOn(DateTime(2027, 5, 20, 8)), 0);
+    expect(e.daysLeftOn(DateTime(2027, 6, 1)), 0);
+    expect(const ExamCountdown().daysLeftOn(DateTime(2027)), isNull);
+  });
+
+  testWidgets('offline for days: the saved countdown still counts down', (
+    t,
+  ) async {
+    final prefs = {
+      ...signedInPrefs,
+      'cache:/config': jsonEncode(configWithExamJson),
+      'progress:1': jsonEncode(progressJson),
+    };
+    await pumpApp(
+      t,
+      prefs: prefs,
+      api: FakeApi()..on('GET', '/catalog', (_) => (200, catalogJson)),
+      location: '/progress',
+      now: fixedNow.add(const Duration(days: 10)),
+    );
+    expect(find.text(l.examCountdownDays(147)), findsOneWidget);
+    expect(find.text(l.examCountdownDays(157)), findsNothing);
   });
 
   testWidgets('home shows the streak badge and the exam countdown', (t) async {
@@ -305,6 +365,76 @@ void main() {
       await settle(t);
       expect(c.read(notificationSettingsProvider).streak, isTrue);
       expect(find.text(l.goalSaveFailed), findsOneWidget);
+    });
+
+    testWidgets('Firebase not answering does not hold back the save', (
+      t,
+    ) async {
+      final fake = api()
+        ..on('PUT', '/push-token', (_) => (204, null))
+        ..on('PUT', '/notifications', (o) => (200, o.data));
+      final (_, c) = await pumpApp(
+        t,
+        prefs: signedInPrefs,
+        api: fake,
+        push: _WaitingPush(),
+      );
+      final n = c.read(notificationSettingsProvider.notifier);
+      var done = false;
+      n
+          .update(
+            c.read(notificationSettingsProvider).copyWith(dailyReminder: false),
+          )
+          .then((_) => done = true);
+      await settle(t);
+      final puts = fake.requests.where(
+        (r) => r.method == 'PUT' && r.path == '/notifications',
+      );
+      expect(puts, hasLength(1), reason: 'the server sends the reminders');
+      expect((puts.first.data as Map)['daily_reminder'], false);
+      expect(done, isTrue);
+    });
+
+    testWidgets('a late answer to a sign-out leaves the next student alone', (
+      t,
+    ) async {
+      final push = _WaitingPush();
+      final fake = api()
+        ..on('PUT', '/push-token', (_) => (204, null))
+        ..on(
+          'GET',
+          '/notifications',
+          (_) => (200, {...notificationsJson, 'reminder_time': '06:30'}),
+        )
+        ..on(
+          'POST',
+          '/auth/google',
+          (_) => (
+            200,
+            {
+              'token': 'x',
+              'user': {'id': 2, 'name': 'B C', 'email': 'b@example.com'},
+            },
+          ),
+        );
+      final (_, c) = await pumpApp(
+        t,
+        prefs: signedInPrefs,
+        api: fake,
+        push: push,
+      );
+      final auth = c.read(authControllerProvider.notifier);
+      await t.runAsync(auth.signOut);
+      await settle(t);
+      expect(c.read(notificationSettingsProvider).reminderTime, '19:00');
+      await t.runAsync(auth.signInWithGoogle);
+      await settle(t);
+      for (var i = 0; i < 12; i++) {
+        push.backOnline();
+        await settle(t, rounds: 1);
+      }
+      expect(c.read(notificationSettingsProvider).reminderTime, '06:30');
+      expect(push.subscribed, {'announcements', 'new_content', 'new_quizzes'});
     });
 
     testWidgets('profile shows streak badges', (t) async {

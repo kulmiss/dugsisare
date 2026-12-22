@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'core/api/api_client.dart';
 import 'core/app_info.dart';
 import 'core/crash_reports.dart';
 import 'core/files/download_manager.dart';
@@ -18,6 +19,7 @@ Future<void> main() async {
   final info = await PackageInfo.fromPlatform();
   runApp(
     ProviderScope(
+      retry: apiRetry,
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         filesDirProvider.overrideWithValue(filesDir),
