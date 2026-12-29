@@ -34,14 +34,20 @@ The cron line from the deploy guide (`schedule:run` every minute) sends the sche
 | New quizzes | When a quiz is approved (same 15-minute batch) | Yes |
 | Daily study reminder | At the student's chosen time (default 7:00 PM Somalia time), skipped if they already did a quiz that day | Yes, and they pick the time |
 | Streak warning | Friday 6:00 PM, if they had a streak and no quiz yet this week | Yes |
-| Admin message | Admin panel → Students → Send notification | No |
+| Admin message to all or a group | Admin panel → Students → Send notification. Choose a grade, region or Premium, or leave them empty for all students | No |
+| Admin message to one student | Admin panel → Students → open the student → Send notification | No |
+
+A message to all students goes out at once. A message to a group starts within a minute (cron sends it,
+a few hundred students a minute) and the page shows how many students it reached. It reaches signed-in
+students only.
 
 Weeks for streaks run Saturday to Friday, Somalia time.
 
 ## Check it works
 
 - Admin panel → Students → Send notification. Without the server file it says
-  "Push is not set up yet". With it, send a test message to yourself.
+  "Push is not set up yet". With it, open your own
+  student account under Students and send yourself a test message.
 - On the phone, allow notifications when asked after signing in.
 - Notifications slide in at the top of the screen whether the app is open or closed. If the student
   has turned notifications off, a message that arrives while the app is open shows as a bar at the bottom.
