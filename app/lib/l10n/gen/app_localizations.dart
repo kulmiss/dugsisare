@@ -337,6 +337,18 @@ abstract class AppLocalizations {
   /// **'No internet right now. Tap Next, and pick your grade on Home later.'**
   String get welcomeGradesOffline;
 
+  /// No description provided for @welcomeGradesSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Papers and books are coming soon. Tap Next, and pick your grade on Home later.'**
+  String get welcomeGradesSoon;
+
+  /// No description provided for @welcomeGradeMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Your grade is not in the list? It will be here when it has papers or books.'**
+  String get welcomeGradeMissing;
+
   /// No description provided for @regionLabel.
   ///
   /// In en, this message translates to:

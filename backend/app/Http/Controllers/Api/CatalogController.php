@@ -33,8 +33,9 @@ class CatalogController extends Controller
     public function catalog(Request $request, ProgressService $progress, Features $features): Response
     {
         $on = $features->all();
+        // Empty grades are hidden, like empty subjects.
         // Highest grade first: app versions from before the grade picker show only the first one.
-        $grades = Grade::where('is_active', true)->orderByDesc('sort_order')->orderBy('id')->get()->map(fn (Grade $g) => [
+        $grades = Grade::shown()->orderByDesc('sort_order')->orderBy('id')->get()->map(fn (Grade $g) => [
             'id' => $g->id,
             'name' => $g->name,
             'order' => $g->sort_order,

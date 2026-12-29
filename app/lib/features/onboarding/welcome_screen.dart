@@ -155,6 +155,8 @@ class _GradePage extends ConsumerWidget {
     final answer = ref.watch(visibleCatalogProvider);
     final catalog = answer.value;
     final grades = catalog?.grades ?? const [];
+    final small = Theme.of(context).textTheme.bodyMedium!
+        .copyWith(color: context.ds.muted);
     return _QuestionPage(
       storageKey: 'welcome-grades',
       title: l.gradeQuestion,
@@ -175,10 +177,13 @@ class _GradePage extends ConsumerWidget {
             )
           else
             Text(
-              l.welcomeGradesOffline,
-              style: Theme.of(context).textTheme.bodyMedium!
-                  .copyWith(color: context.ds.muted),
-            ),
+              catalog == null ? l.welcomeGradesOffline : l.welcomeGradesSoon,
+              style: small,
+            )
+        else ...[
+          const SizedBox(height: 16),
+          Text(l.welcomeGradeMissing, style: small),
+        ],
       ],
     );
   }

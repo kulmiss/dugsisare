@@ -31,5 +31,19 @@ void main() {
       await settle(t);
       await golden('region');
     });
+
+    testWidgets('welcome with no grade yet ${mode.name}', (t) async {
+      await pumpApp(
+        t,
+        themeMode: mode,
+        api: FakeApi()..on('GET', '/catalog', (_) => (200, onlyGrades({}))),
+      );
+      await t.tap(find.text(l.skip));
+      await settle(t);
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('welcome/grade_none_${mode.name}.png'),
+      );
+    });
   }
 }

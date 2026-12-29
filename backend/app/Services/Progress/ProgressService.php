@@ -56,10 +56,10 @@ class ProgressService
         return CarbonImmutable::instance($t)->setTimezone(self::tz())->startOfWeek(CarbonInterface::SATURDAY);
     }
 
-    /** The grade the student picked, or the one the app shows until they pick. */
+    /** The grade the student picked, or the one the app shows when they have not picked or cannot see it. */
     public function gradeOf(User $user): ?Grade
     {
-        return $user->grade?->is_active ? $user->grade : Grade::default();
+        return $user->grade?->isShown() ? $user->grade : Grade::default();
     }
 
     /** The grade on the phone's screen. It can be newer than the account's, so the app sends it. */
