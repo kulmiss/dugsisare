@@ -83,4 +83,21 @@ class BackupTest extends TestCase
         $this->assertNotSame(0, $code);
         Storage::disk('local')->assertExists('backups/db-2026-12-01.sql.gz');
     }
+
+    public function test_a_backup_before_an_update_never_replaces_another_one(): void
+    {
+        Storage::fake('local');
+        Carbon::setTestNow('2026-12-14 10:00:00');
+        $this->artisan('dugsi:backup')->assertSuccessful();
+        for ($i = 0; $i < 7; $i++) {
+            $this->artisan('dugsi:backup --before-update')->assertSuccessful();
+            Carbon::setTestNow(now()->addMinute());
+        }
+
+        $files = Storage::disk('local')->files('backups');
+        $this->assertContains('backups/db-2026-12-14.sql.gz', $files);
+        $this->assertContains('backups/before-update-2026-12-14-100600.sql.gz', $files);
+        $this->assertNotContains('backups/before-update-2026-12-14-100100.sql.gz', $files);
+        $this->assertCount(6, $files);
+    }
 }

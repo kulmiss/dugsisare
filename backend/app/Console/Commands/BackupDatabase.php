@@ -13,14 +13,16 @@ use RuntimeException;
  */
 class BackupDatabase extends Command
 {
-    protected $signature = 'dugsi:backup';
+    protected $signature = 'dugsi:backup {--before-update : Save under its own name, so the daily backup is kept too}';
 
     protected $description = 'Back up the database to the server disk and keep 7 days.';
 
     public function handle(): int
     {
         $disk = Storage::disk('local');
-        $name = 'backups/db-'.now()->format('Y-m-d').'.sql.gz';
+        $name = $this->option('before-update')
+            ? 'backups/before-update-'.now()->format('Y-m-d-His').'.sql.gz'
+            : 'backups/db-'.now()->format('Y-m-d').'.sql.gz';
         // Written row by row to a gzip file, never held whole in memory: shared hosting
         // often allows only 128 MB per run, and the database grows past that.
         $tmp = tempnam(sys_get_temp_dir(), 'dugsi-backup-');
@@ -54,6 +56,10 @@ class BackupDatabase extends Command
                 $disk->delete($f);
             }
         }
+        // One per update, however many there are in a day: keep the last five.
+        $before = array_filter($disk->files('backups'), fn ($f) => str_starts_with(basename($f), 'before-update-'));
+        rsort($before);
+        $disk->delete(array_slice($before, 5));
         $this->info("Saved $name");
 
         return self::SUCCESS;

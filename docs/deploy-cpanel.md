@@ -68,13 +68,40 @@ cPanel → *Cron Jobs* → *Every minute*:
 Tip: download a backup to your computer once a week. A backup on the same server does not help if the server is lost.
 
 ## 6. Updating later
+In the admin, open **App > Update** and press **Update now**. Cron starts it within a minute. It:
+1. gets the newest `main` from GitHub and tests it in a separate folder, while the site stays open;
+2. pauses the site, backs up the database (`storage/app/private/backups/before-update-…`, last 5 kept);
+3. puts the new version in place, updates the database and opens the site again.
+
+If a step fails, the old code and packages are put back and the page says what went wrong. The database is
+not put back by itself: use the backup if you ever need to.
+
+The same update by hand, in the cPanel Terminal:
+```bash
+cd ~/dugsisare/backend && php artisan dugsi:update
+```
+
+It needs the cron line from step 5, the code cloned with `git` on branch `main`, and composer in `~/bin/composer`
+or on the server's path. If the button does not work at all, this always does:
 ```bash
 cd ~/dugsisare && git pull
 cd backend && composer install --no-dev --optimize-autoloader
-php artisan migrate --force && php artisan filament:assets
-php artisan config:cache && php artisan route:cache && php artisan view:cache
+php artisan migrate --force && php artisan optimize && php artisan up
 ```
-Turn on **Maintenance** in the admin (App settings) first if the update is big.
+
+### When the repository is private
+The server then needs its own read-only key. In the cPanel Terminal:
+```bash
+ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519     # skip if this file exists already
+ssh-keyscan github.com >> ~/.ssh/known_hosts
+cat ~/.ssh/id_ed25519.pub
+```
+Compare the fingerprint of GitHub with <https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints>
+(`ssh-keygen -lf ~/.ssh/known_hosts`). Add the printed key on GitHub: repository > *Settings* > *Deploy keys* > *Add deploy key*,
+with **Allow write access** off. Then:
+```bash
+cd ~/dugsisare && git remote set-url origin git@github.com:kulmiss/dugsisare.git && git fetch origin main && echo KEY-OK
+```
 
 ## 7. Check it works
 - `https://api.yourdomain.com/api/v1/config` shows prices.
