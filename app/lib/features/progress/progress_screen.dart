@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/content/content_repository.dart';
 import '../../core/content/models.dart';
+import '../../core/router/router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
@@ -184,7 +184,7 @@ class _SubjectRow extends StatelessWidget {
     final c = context.ds;
     final weak = subject.weakTopics;
     return InkWell(
-      onTap: () => context.push('/subject/${subject.id}'),
+      onTap: () => context.open('/subject/${subject.id}'),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
         child: Column(
@@ -238,7 +238,7 @@ class StudyPlanCard extends ConsumerWidget {
     if (!premium) {
       return Hairline(
         key: const Key('study-plan-locked'),
-        onTap: () => context.push('/premium'),
+        onTap: () => context.open('/premium'),
         child: Row(
           children: [
             Icon(Icons.event_note_outlined, color: c.accent),
@@ -275,7 +275,7 @@ class StudyPlanCard extends ConsumerWidget {
     };
     return Hairline(
       key: const Key('study-plan-card'),
-      onTap: () => context.push('/study-plan'),
+      onTap: () => context.open('/study-plan'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

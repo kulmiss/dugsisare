@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/content/content_repository.dart';
 import '../../core/content/models.dart';
+import '../../core/router/router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
@@ -218,7 +219,7 @@ class _QuizRow extends ConsumerWidget {
     return InkWell(
       onTap: () {
         if (!canStartQuiz(context, ref, isPremium: quiz.isPremium)) return;
-        context.push('/quiz/${quiz.id}', extra: subject.name);
+        context.open('/quiz/${quiz.id}', extra: subject.name);
       },
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 14),

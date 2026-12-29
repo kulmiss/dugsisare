@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,6 +26,15 @@ import '../../features/shell/app_shell.dart';
 import '../settings/theme_mode.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
+
+/// Opens a page above this one. A quick double tap on a slow phone opens it once, not twice.
+extension OpenPage on BuildContext {
+  void open(String location, {Object? extra}) {
+    final router = GoRouter.of(this);
+    if (router.state.matchedLocation == location) return;
+    unawaited(router.push(location, extra: extra));
+  }
+}
 
 /// The page on top: its address pattern ("/subject/:id") and a key for this one page.
 ({String pattern, String key})? _openPage(RouteMatchList list) {

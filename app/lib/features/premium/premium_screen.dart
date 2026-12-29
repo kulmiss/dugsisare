@@ -7,6 +7,7 @@ import '../../core/analytics/analytics.dart';
 import '../../core/api/api_client.dart';
 import '../../core/content/content_repository.dart';
 import '../../core/content/models.dart';
+import '../../core/router/router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
@@ -54,7 +55,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
 
   Future<void> _pay(AppLocalizations l) async {
     if (ref.read(authControllerProvider) is! SignedIn) {
-      context.push('/sign-in');
+      context.open('/sign-in');
       return;
     }
     final phone = normalizeWalletNumber(_phone.text);
