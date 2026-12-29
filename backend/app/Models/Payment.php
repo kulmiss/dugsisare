@@ -27,6 +27,7 @@ class Payment extends Model
     {
         return [
             'amount' => 'decimal:2',
+            'is_demo' => 'boolean',
             'period_start' => 'datetime',
             'period_end' => 'datetime',
             'paid_at' => 'datetime',

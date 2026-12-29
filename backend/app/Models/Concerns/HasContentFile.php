@@ -21,6 +21,7 @@ trait HasContentFile
                 }
                 $old = $model->getOriginal('file_path');
                 if ($old && $old !== $model->file_path) {
+                    $model->is_demo = false; // the admin put a real file in a demo item: keep it
                     $model->afterCommitDelete = $old;
                 }
             }

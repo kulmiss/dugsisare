@@ -15,7 +15,7 @@ class Textbook extends Model
 
     protected function casts(): array
     {
-        return ['is_premium' => 'boolean', 'file_size' => 'integer', 'download_count' => 'integer'];
+        return ['is_demo' => 'boolean', 'is_premium' => 'boolean', 'file_size' => 'integer', 'download_count' => 'integer'];
     }
 
     public function subject(): BelongsTo

@@ -14,9 +14,21 @@ class Exam extends Model
 {
     use HasContentFile, HasFactory;
 
+    protected static function booted(): void
+    {
+        // A real paper takes the place of the sample one for the same year.
+        static::saving(function (Exam $exam) {
+            if (! $exam->is_demo) {
+                self::where('is_demo', true)->whereKeyNot($exam->id)
+                    ->where(['subject_id' => $exam->subject_id, 'year' => $exam->year, 'paper' => $exam->paper])
+                    ->get()->each->delete();
+            }
+        });
+    }
+
     protected function casts(): array
     {
-        return ['is_premium' => 'boolean', 'year' => 'integer', 'paper' => 'integer', 'file_size' => 'integer', 'download_count' => 'integer'];
+        return ['is_demo' => 'boolean', 'is_premium' => 'boolean', 'year' => 'integer', 'paper' => 'integer', 'file_size' => 'integer', 'download_count' => 'integer'];
     }
 
     public function subject(): BelongsTo
@@ -26,6 +38,6 @@ class Exam extends Model
 
     public function title(): string
     {
-        return "{$this->subject->name} {$this->year} Paper {$this->paper}";
+        return "{$this->subject->name} {$this->year} Paper {$this->paper}".($this->is_demo ? ' (sample)' : '');
     }
 }

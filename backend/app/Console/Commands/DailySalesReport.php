@@ -16,7 +16,7 @@ class DailySalesReport extends Command
     public function handle(): int
     {
         $to = config('dugsi.sales_email');
-        $sales = Payment::where('status', Payment::APPROVED)->where('paid_at', '>=', now()->subDay())->get();
+        $sales = Payment::where('is_demo', false)->where('status', Payment::APPROVED)->where('paid_at', '>=', now()->subDay())->get();
         if (! $to || $sales->isEmpty()) {
             $this->info('No email sent.');
 

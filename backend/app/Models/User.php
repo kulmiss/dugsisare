@@ -40,6 +40,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'is_demo' => 'boolean',
             'banned_at' => 'datetime',
             'last_seen_at' => 'datetime',
             'premium_until' => 'datetime',

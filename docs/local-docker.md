@@ -4,7 +4,7 @@ For trying the API and the admin panel on your own computer. Not for the live se
 (that is cPanel: see [deploy-cpanel.md](deploy-cpanel.md)).
 
 What you get: the Laravel API and Filament admin panel on http://localhost:8000, a MySQL 8.4
-database, and made-up demo data (60 students, exam papers, textbooks, quizzes, payments).
+database, and made-up demo data (240 students, exam papers, textbooks, quizzes, payments).
 
 ## Windows with WSL2
 

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Exam;
 use App\Models\User;
+use App\Support\DemoData;
 use Database\Seeders\LocalDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -26,7 +27,7 @@ class LocalDemoSeederTest extends TestCase
         $this->assertSame(LocalDemoSeeder::ADMIN_EMAIL, $admin->email);
         $this->assertTrue(Hash::check(LocalDemoSeeder::ADMIN_PASSWORD, $admin->password));
         $this->assertNull($admin->app_authentication_secret);
-        $this->assertSame(60, User::where('is_admin', false)->count());
+        $this->assertSame(DemoData::STUDENTS, User::where('is_admin', false)->count());
         $this->assertGreaterThan(0, Exam::count());
         Storage::disk('content')->assertExists(Exam::first()->file_path);
     }

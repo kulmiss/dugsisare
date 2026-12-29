@@ -62,7 +62,7 @@ class CatalogController extends Controller
         $on = $features->all();
         $exams = ! $on['exams'] ? collect() : $subject->exams()->orderByDesc('year')->orderBy('paper')->get()->map(fn (Exam $e) => [
             'id' => $e->id,
-            'title' => "{$subject->name} {$e->year} Paper {$e->paper}",
+            'title' => $e->setRelation('subject', $subject)->title(),
             'year' => $e->year,
             'paper' => $e->paper,
             'is_premium' => $e->is_premium,
