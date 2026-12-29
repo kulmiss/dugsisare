@@ -5,6 +5,8 @@ namespace App\Filament\Resources\Users;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\RelationManagers\DevicesRelationManager;
+use App\Filament\Resources\Users\RelationManagers\PaymentsRelationManager;
+use App\Filament\Resources\Users\RelationManagers\QuizAttemptsRelationManager;
 use App\Filament\Resources\Users\Schemas\UserForm;
 use App\Filament\Resources\Users\Tables\UsersTable;
 use App\Models\User;
@@ -52,6 +54,12 @@ class UserResource extends Resource
         return UsersTable::configure($table);
     }
 
+    /** Link to the student's page. The admin account has none. */
+    public static function studentUrl(?User $user): ?string
+    {
+        return $user && ! $user->is_admin ? static::getUrl('edit', ['record' => $user]) : null;
+    }
+
     /** @return list<Action> */
     public static function banActions(): array
     {
@@ -74,7 +82,7 @@ class UserResource extends Resource
 
     public static function getRelations(): array
     {
-        return [DevicesRelationManager::class];
+        return [QuizAttemptsRelationManager::class, PaymentsRelationManager::class, DevicesRelationManager::class];
     }
 
     public static function getPages(): array

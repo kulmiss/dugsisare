@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Textbooks\Tables;
 
+use App\Filament\Resources\Subjects\RelationManagers\TextbooksRelationManager;
 use App\Filament\Support\BulkPremium;
 use App\Filament\Support\DateRangeFilter;
 use App\Filament\Support\SubjectFields;
@@ -27,8 +28,8 @@ class TextbooksTable
             ->modifyQueryUsing(fn ($query) => $query->with('subject.grade'))
             ->columns([
                 TextColumn::make('title')->searchable()->sortable()->wrap(),
-                SubjectFields::gradeColumn(),
-                TextColumn::make('subject.name')->sortable()->searchable(),
+                SubjectFields::gradeColumn()->hiddenOn(TextbooksRelationManager::class),
+                TextColumn::make('subject.name')->sortable()->searchable()->hiddenOn(TextbooksRelationManager::class),
                 IconColumn::make('is_premium')->label('Premium')->boolean()
                     ->trueIcon('heroicon-o-lock-closed')->falseIcon('heroicon-o-lock-open'),
                 TextColumn::make('file_size')->label('Size')->sortable()->formatStateUsing(fn ($state) => Number::fileSize((int) $state, 1)),
@@ -37,7 +38,7 @@ class TextbooksTable
                 TextColumn::make('created_at')->label('Uploaded')->since()->sortable(),
             ])
             ->filters([
-                ...SubjectFields::filters(),
+                ...SubjectFields::filters(hiddenOn: TextbooksRelationManager::class),
                 TernaryFilter::make('is_premium')->label('Premium'),
                 DateRangeFilter::make('created_at', 'Uploaded'),
             ])

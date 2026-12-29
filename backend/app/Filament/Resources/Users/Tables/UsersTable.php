@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Tables;
 
+use App\Filament\Resources\Grades\RelationManagers\StudentsRelationManager;
 use App\Filament\Resources\Users\UserResource;
 use App\Filament\Support\CsvExport;
 use App\Filament\Support\DateRangeFilter;
@@ -32,7 +33,7 @@ class UsersTable
             ->columns([
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('email')->searchable()->copyable(),
-                TextColumn::make('grade.name')->label('Grade')->placeholder('-'),
+                TextColumn::make('grade.name')->label('Grade')->placeholder('-')->hiddenOn(StudentsRelationManager::class),
                 TextColumn::make('region')->formatStateUsing(fn (string $state) => Regions::name($state))->placeholder('-')->sortable(),
                 TextColumn::make('devices_count')->counts('devices')->label('Phones')->sortable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('quiz_attempts_count')->counts('quizAttempts')->label('Quizzes')->sortable(),
@@ -47,7 +48,8 @@ class UsersTable
                 TextColumn::make('created_at')->label('Joined')->dateTime('d M Y')->sortable(),
             ])
             ->filters([
-                SelectFilter::make('grade')->attribute('grade_id')->options(fn () => Grade::orderBy('sort_order')->pluck('name', 'id')->all()),
+                SelectFilter::make('grade')->attribute('grade_id')->options(fn () => Grade::orderBy('sort_order')->pluck('name', 'id')->all())
+                    ->hiddenOn(StudentsRelationManager::class),
                 SelectFilter::make('region')->options(Regions::ALL)->multiple(),
                 TernaryFilter::make('premium')->label('Premium')
                     ->trueLabel('Premium now')->falseLabel('Free')
