@@ -22,7 +22,7 @@ const _phones = [
   ],
 ];
 
-const _tabs = ['/home', '/library', '/progress', '/downloads', '/profile'];
+const _tabs = ['/home', '/progress', '/downloads', '/profile'];
 
 const _longQuiz = {
   'id': 1,

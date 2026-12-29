@@ -9,13 +9,13 @@ import '../../core/widgets/fade_in.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../update/update_controller.dart';
 
-/// Bottom navigation with Home, Library, Progress, Downloads and Profile.
+/// Bottom navigation with Home, Progress, Downloads and Profile.
 /// Progress leaves the bar while the admin has it switched off.
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
 
-  static const progressBranch = 2;
+  static const progressBranch = 1;
 
   @override
   ConsumerState<AppShell> createState() => _AppShellState();
@@ -44,28 +44,11 @@ class _AppShellState extends ConsumerState<AppShell> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final showProgress = ref.watch(featuresProvider.select((f) => f.progress));
-    // Bar position -> branch index.
-    final branches = [
-      for (var i = 0; i < 5; i++)
-        if (showProgress || i != AppShell.progressBranch) i,
-    ];
-    final selected = branches.indexOf(shell.currentIndex);
-    if (selected < 0) {
-      // The open tab was just switched off: go Home.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (context.mounted) shell.goBranch(0);
-      });
-    }
     final destinations = [
       NavigationDestination(
         icon: const Icon(Icons.home_outlined),
         selectedIcon: const Icon(Icons.home),
         label: l.navHome,
-      ),
-      NavigationDestination(
-        icon: const Icon(Icons.grid_view_outlined),
-        selectedIcon: const Icon(Icons.grid_view),
-        label: l.navLibrary,
       ),
       NavigationDestination(
         icon: const Icon(Icons.insights_outlined),
@@ -83,6 +66,18 @@ class _AppShellState extends ConsumerState<AppShell> {
         label: l.navProfile,
       ),
     ];
+    // Bar position -> branch index.
+    final branches = [
+      for (var i = 0; i < destinations.length; i++)
+        if (showProgress || i != AppShell.progressBranch) i,
+    ];
+    final selected = branches.indexOf(shell.currentIndex);
+    if (selected < 0) {
+      // The open tab was just switched off: go Home.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) shell.goBranch(0);
+      });
+    }
     return Scaffold(
       body: FadeIn(trigger: shell.currentIndex, child: shell),
       bottomNavigationBar: DecoratedBox(

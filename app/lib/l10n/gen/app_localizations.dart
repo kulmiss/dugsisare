@@ -235,12 +235,6 @@ abstract class AppLocalizations {
   /// **'Home'**
   String get navHome;
 
-  /// No description provided for @navLibrary.
-  ///
-  /// In en, this message translates to:
-  /// **'Library'**
-  String get navLibrary;
-
   /// No description provided for @navDownloads.
   ///
   /// In en, this message translates to:
@@ -252,12 +246,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Profile'**
   String get navProfile;
-
-  /// No description provided for @libraryTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Library'**
-  String get libraryTitle;
 
   /// No description provided for @downloadsTitle.
   ///

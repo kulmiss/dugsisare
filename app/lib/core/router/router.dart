@@ -18,7 +18,6 @@ import '../../features/web/web_page_screen.dart';
 import '../content/models.dart';
 import '../../features/downloads/downloads_screen.dart';
 import '../../features/home/home_screen.dart';
-import '../../features/library/library_screen.dart';
 import '../../features/onboarding/welcome_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/shell/app_shell.dart';
@@ -133,14 +132,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(path: '/home', builder: (_, _) => const HomeScreen()),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/library',
-                builder: (_, _) => const LibraryScreen(),
-              ),
             ],
           ),
           StatefulShellBranch(

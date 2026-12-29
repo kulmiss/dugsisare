@@ -112,9 +112,9 @@ void main() {
     );
   });
 
-  testWidgets('Library and Profile show the grade too', (t) async {
+  testWidgets('Home and Profile show the grade too', (t) async {
     final prefs = {..._open, 'grade_id': 2};
-    await pumpApp(t, prefs: prefs, api: api(), location: '/library');
+    await pumpApp(t, prefs: prefs, api: api());
     expect(find.text('Grade 8'), findsOneWidget);
     expect(find.text('Social Studies'), findsOneWidget);
     await t.tap(find.text(l.navProfile));
