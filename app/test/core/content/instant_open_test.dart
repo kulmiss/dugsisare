@@ -17,7 +17,7 @@ const physicsOnly = {
   'grades': [
     {
       'id': 1,
-      'name': 'Form 4',
+      'name': 'Grade 12',
       'subjects': [
         {
           'id': 2,

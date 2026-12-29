@@ -13,7 +13,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appName => 'Dugsi Sare';
 
   @override
-  String get splashTagline => 'FORM 4 · EXAM PREPARATION';
+  String get splashTagline => 'GRADES 8 TO 12 · EXAM PREPARATION';
 
   @override
   String get next => 'Next';
@@ -29,7 +29,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get welcome1Body =>
-      'National exam papers for every Form 4 subject, newest year first.';
+      'Exam papers for every subject in your grade, newest year first.';
 
   @override
   String get welcome2Title => 'Textbooks, offline';
@@ -46,23 +46,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'Practise with short quizzes. See your score and try again.';
 
   @override
-  String get signInHeadline => 'Prepare for\nForm 4, calmly.';
+  String get signInHeadline => 'Prepare for\nexams, calmly.';
 
   @override
   String get signInBody =>
-      'Everything for the national exam in one quiet place. No ads.';
+      'Everything for your exams in one quiet place. No ads.';
 
   @override
   String get signInPoint1 => 'Past exam papers';
 
   @override
-  String get signInPoint1Sub => 'All national exam subjects';
+  String get signInPoint1Sub => 'Every subject in your grade';
 
   @override
   String get signInPoint2 => 'Textbooks';
 
   @override
-  String get signInPoint2Sub => 'Form 4 student books and guides';
+  String get signInPoint2Sub => 'Student books and guides, Grades 8 to 12';
 
   @override
   String get signInPoint3 => 'Quizzes';
@@ -120,6 +120,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subjects => 'SUBJECTS';
+
+  @override
+  String get gradeLabel => 'GRADE';
+
+  @override
+  String get gradePick => 'Pick your grade';
+
+  @override
+  String get gradeChange => 'Change grade';
+
+  @override
+  String get gradeQuestion => 'Which grade are you in?';
+
+  @override
+  String get gradeQuestionBody =>
+      'You see the subjects of your grade. You can change it later in Profile.';
 
   @override
   String get nothingYet => 'Nothing here yet';
@@ -659,7 +675,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String shareText(String link) {
-    return 'Past exams, textbooks and quizzes for Form 4. Get Dugsi Sare: $link';
+    return 'Past exams, textbooks and quizzes for Grades 8 to 12. Get Dugsi Sare: $link';
   }
 
   @override

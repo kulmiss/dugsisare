@@ -28,7 +28,7 @@ class ProgressScreen extends ConsumerWidget {
     final c = context.ds;
     final auth = ref.watch(authControllerProvider);
     final f = ref.watch(featuresProvider);
-    final exam = f.examCountdown ? ref.watch(configProvider).value?.exam : null;
+    final exam = f.examCountdown ? ref.watch(examProvider) : null;
 
     if (auth is! SignedIn) {
       return SafeArea(

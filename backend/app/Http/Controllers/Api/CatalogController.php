@@ -24,18 +24,22 @@ class CatalogController extends Controller
             'announcement' => $s->announcement(),
             'min_app_version' => $s->minAppVersion(),
             'prices' => ['monthly' => $s->priceMonthly(), 'yearly' => $s->priceYearly(), 'currency' => 'USD'],
-            'exam' => $features->on('exam_countdown') ? $progress->exam() : ['date' => null, 'days_left' => null],
+            'exam' => $features->on('exam_countdown') ? $progress->exam(Grade::default()) : ['date' => null, 'days_left' => null],
             'features' => $features->all(),
             'support' => ['whatsapp' => $s->get('support_whatsapp'), 'email' => $s->get('support_email')],
         ]);
     }
 
-    public function catalog(Request $request, Features $features): Response
+    public function catalog(Request $request, ProgressService $progress, Features $features): Response
     {
         $on = $features->all();
-        $grades = Grade::where('is_active', true)->orderBy('sort_order')->get()->map(fn (Grade $g) => [
+        // Highest grade first: app versions from before the grade picker show only the first one.
+        $grades = Grade::where('is_active', true)->orderByDesc('sort_order')->orderBy('id')->get()->map(fn (Grade $g) => [
             'id' => $g->id,
             'name' => $g->name,
+            'order' => $g->sort_order,
+            // The date only: the phone counts the days, so this list stays the same (304) from day to day.
+            'exam_date' => $features->on('exam_countdown') ? $progress->exam($g)['date'] : null,
             'subjects' => Subject::where('grade_id', $g->id)->withContent($on)
                 ->withCount(['exams', 'textbooks', 'quizzes' => fn ($q) => $q->visible()])
                 ->orderBy('sort_order')->orderBy('name')->get()

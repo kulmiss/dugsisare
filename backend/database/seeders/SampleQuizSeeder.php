@@ -17,7 +17,7 @@ class SampleQuizSeeder extends Seeder
 
     public function run(): void
     {
-        $math = Subject::where('name', 'Mathematics')->first();
+        $math = Subject::where('name', 'Mathematics')->whereRelation('grade', 'name', 'Grade 12')->first();
         if (! $math) {
             return;
         }

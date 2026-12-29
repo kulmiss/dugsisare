@@ -32,6 +32,7 @@ Route::prefix('v1')->group(function () {
     // limit shares one counter per user, so browsing would use up the payment limit.
     Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () {
         Route::get('me', [AuthController::class, 'me']);
+        Route::put('me/grade', [AuthController::class, 'updateGrade'])->middleware('throttle:30,1,grade');
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::delete('account', [AccountController::class, 'destroy'])->middleware('throttle:6,1,account-delete');
 

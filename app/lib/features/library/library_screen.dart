@@ -9,6 +9,7 @@ import '../../core/widgets/ds_widgets.dart';
 import '../../core/widgets/subject_icon.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../gate/feature_gate.dart';
+import '../grade/grade_picker.dart';
 import '../shell/app_shell.dart';
 
 /// Every subject with what it holds.
@@ -28,7 +29,15 @@ class LibraryScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             children: [
-              PageTitle(l.libraryTitle),
+              Row(
+                children: [
+                  Expanded(child: PageTitle(l.libraryTitle)),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 16),
+                    child: GradeButton(),
+                  ),
+                ],
+              ),
               switch (catalog) {
                 AsyncData(:final value) when value.subjects.isEmpty =>
                   EmptyState(

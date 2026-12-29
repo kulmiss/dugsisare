@@ -29,14 +29,46 @@ class SubjectSummary {
   );
 }
 
-class Catalog {
-  const Catalog({required this.gradeName, required this.subjects});
-  final String gradeName;
+/// A school year, like "Grade 12", with its subjects.
+class Grade {
+  const Grade({
+    required this.id,
+    required this.name,
+    required this.subjects,
+    this.order = 0,
+    this.exam,
+  });
+  final int id;
+  final String name;
+  final int order;
   final List<SubjectSummary> subjects;
 
-  /// Only what the admin has switched on, so a saved list never shows hidden content.
-  Catalog visible(AppFeatures f) => Catalog(
-    gradeName: gradeName,
+  /// The national exam of this grade. Without a date the grade has none;
+  /// null means a list saved before the server sent dates per grade.
+  final ExamCountdown? exam;
+
+  factory Grade.fromJson(Map<String, dynamic> j) {
+    final date = DateTime.tryParse((j['exam_date'] as String?) ?? '');
+    return Grade(
+      id: j['id'] as int,
+      name: j['name'] as String,
+      order: (j['order'] as int?) ?? 0,
+      // The phone counts the days from the date.
+      exam: !j.containsKey('exam_date')
+          ? null
+          : ExamCountdown(date: date, daysLeft: date == null ? null : 0),
+      subjects: (j['subjects'] as List)
+          .cast<Map<String, dynamic>>()
+          .map(SubjectSummary.fromJson)
+          .toList(),
+    );
+  }
+
+  Grade visible(AppFeatures f) => Grade(
+    id: id,
+    name: name,
+    order: order,
+    exam: exam,
     subjects: [
       for (final s in subjects)
         if ((f.exams && s.examCount > 0) ||
@@ -52,20 +84,43 @@ class Catalog {
           ),
     ],
   );
+}
 
-  factory Catalog.fromJson(Map<String, dynamic> j) {
-    final grades = (j['grades'] as List).cast<Map<String, dynamic>>();
-    if (grades.isEmpty) return const Catalog(gradeName: '', subjects: []);
-    final g =
-        grades.first; // v1 has Form 4 only; the model supports more grades.
-    return Catalog(
-      gradeName: g['name'] as String,
-      subjects: (g['subjects'] as List)
-          .cast<Map<String, dynamic>>()
-          .map(SubjectSummary.fromJson)
-          .toList(),
-    );
-  }
+class Catalog {
+  const Catalog({required this.grades, this.pickedId});
+
+  /// Lowest grade first.
+  final List<Grade> grades;
+
+  /// The student's choice. It can be a grade the admin has hidden since.
+  final int? pickedId;
+
+  Grade? get _picked => grades.where((g) => g.id == pickedId).firstOrNull;
+
+  /// The picked grade, or the highest one (Grade 12) until the student picks.
+  Grade? get grade => _picked ?? grades.lastOrNull;
+
+  List<SubjectSummary> get subjects => grade?.subjects ?? const [];
+
+  /// True when the student still has to say which grade they are in.
+  bool get needsGrade => grades.length > 1 && _picked == null;
+
+  Catalog forGrade(int? id) => Catalog(grades: grades, pickedId: id);
+
+  /// Only what the admin has switched on, so a saved list never shows hidden content.
+  Catalog visible(AppFeatures f) => Catalog(
+    grades: [for (final g in grades) g.visible(f)],
+    pickedId: pickedId,
+  );
+
+  factory Catalog.fromJson(Map<String, dynamic> j) => Catalog(
+    grades:
+        (j['grades'] as List)
+            .cast<Map<String, dynamic>>()
+            .map(Grade.fromJson)
+            .toList()
+          ..sort((a, b) => a.order.compareTo(b.order)),
+  );
 }
 
 /// An exam paper or a textbook: one PDF.

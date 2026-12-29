@@ -1,5 +1,5 @@
 name: dugsisare
-description: "Dugsi Sare - Form 4 exam preparation."
+description: "Dugsi Sare - exam preparation for Grades 8 to 12."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev

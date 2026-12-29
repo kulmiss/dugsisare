@@ -5,12 +5,14 @@ namespace App\Filament\Resources\Users\Tables;
 use App\Filament\Resources\Users\UserResource;
 use App\Filament\Support\CsvExport;
 use App\Filament\Support\DateRangeFilter;
+use App\Models\Grade;
 use App\Models\User;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,10 +27,11 @@ class UsersTable
             ->striped()
             ->paginated([25, 50, 100])
             ->persistFiltersInSession()
-            ->modifyQueryUsing(fn ($query) => $query->withSum('quizAttempts', 'correct')->withSum('quizAttempts', 'total'))
+            ->modifyQueryUsing(fn ($query) => $query->with('grade')->withSum('quizAttempts', 'correct')->withSum('quizAttempts', 'total'))
             ->columns([
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('email')->searchable()->copyable(),
+                TextColumn::make('grade.name')->label('Grade')->placeholder('-'),
                 TextColumn::make('devices_count')->counts('devices')->label('Phones')->sortable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('quiz_attempts_count')->counts('quizAttempts')->label('Quizzes')->sortable(),
                 TextColumn::make('average_score')->label('Avg score')
@@ -42,6 +45,7 @@ class UsersTable
                 TextColumn::make('created_at')->label('Joined')->dateTime('d M Y')->sortable(),
             ])
             ->filters([
+                SelectFilter::make('grade')->attribute('grade_id')->options(fn () => Grade::orderBy('sort_order')->pluck('name', 'id')->all()),
                 TernaryFilter::make('premium')->label('Premium')
                     ->trueLabel('Premium now')->falseLabel('Free')
                     ->queries(
@@ -71,6 +75,7 @@ class UsersTable
                     'Quizzes' => fn (User $u) => $u->quiz_attempts_count ?? $u->quizAttempts()->count(),
                     'Avg score %' => fn (User $u) => self::averageScore($u, withSign: false),
                     'Banned' => fn (User $u) => $u->isBanned(),
+                    'Grade' => fn (User $u) => $u->grade?->name,
                 ]),
             ])
             ->recordActions([EditAction::make()->label('Open'), ...UserResource::banActions()])

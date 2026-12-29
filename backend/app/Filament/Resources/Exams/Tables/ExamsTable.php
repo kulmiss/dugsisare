@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Exams\Tables;
 
 use App\Filament\Support\BulkPremium;
 use App\Filament\Support\DateRangeFilter;
+use App\Filament\Support\SubjectFields;
 use App\Models\Exam;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -25,7 +26,9 @@ class ExamsTable
             ->striped()
             ->paginated([25, 50, 100])
             ->persistFiltersInSession()
+            ->modifyQueryUsing(fn ($query) => $query->with('subject.grade'))
             ->columns([
+                SubjectFields::gradeColumn(),
                 TextColumn::make('subject.name')->sortable()->searchable(),
                 TextColumn::make('year')->sortable(),
                 TextColumn::make('paper')->sortable()->formatStateUsing(fn ($state) => "Paper $state"),
@@ -36,7 +39,7 @@ class ExamsTable
                 TextColumn::make('created_at')->label('Uploaded')->since()->sortable(),
             ])
             ->filters([
-                SelectFilter::make('subject')->relationship('subject', 'name')->searchable()->preload(),
+                ...SubjectFields::filters(),
                 SelectFilter::make('year')->options(fn () => Exam::query()->distinct()->orderByDesc('year')->pluck('year', 'year')->all()),
                 SelectFilter::make('paper')->options([1 => 'Paper 1', 2 => 'Paper 2']),
                 TernaryFilter::make('is_premium')->label('Premium'),

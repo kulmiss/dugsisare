@@ -13,6 +13,7 @@ import '../../core/widgets/format.dart';
 import '../../core/widgets/subject_icon.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../gate/feature_gate.dart';
+import '../grade/grade_picker.dart';
 import '../premium/premium_reminder.dart';
 import '../auth/auth_controller.dart';
 import '../progress/progress_repository.dart';
@@ -37,6 +38,7 @@ class HomeScreen extends ConsumerWidget {
         : greeting;
     final catalog = ref.watch(visibleCatalogProvider);
     final config = ref.watch(configProvider).value;
+    final exam = ref.watch(examProvider);
     final f = ref.watch(featuresProvider);
     final last = ref.watch(lastReadProvider);
     final downloads = ref.watch(downloadManagerProvider);
@@ -136,8 +138,8 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 ),
               ],
-              if (config?.exam case final e?
-                  when e.showOn(now) && f.examCountdown) ...[
+              const GradeQuestionCard(),
+              if (exam case final e? when e.showOn(now) && f.examCountdown) ...[
                 const SizedBox(height: 18),
                 ExamCountdownCard(exam: e, compact: true),
               ],
@@ -178,7 +180,7 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 ),
               ],
-              SectionLabel(l.subjects),
+              SectionLabel(l.subjects, trailing: const GradeButton()),
               switch (catalog) {
                 AsyncData(:final value) =>
                   value.subjects.isEmpty

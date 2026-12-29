@@ -4,6 +4,7 @@ namespace Tests\Feature\Push;
 
 use App\Models\Device;
 use App\Models\Exam;
+use App\Models\Grade;
 use App\Models\Quiz;
 use App\Models\Subject;
 use App\Models\Textbook;
@@ -177,15 +178,36 @@ class PushCommandsTest extends PushTestCase
         $this->artisan('dugsi:push-new-content');
 
         $sent = collect($this->sentMessages())->keyBy('topic');
-        $this->assertSame('3 new papers and books', $sent['new_content']['notification']['title']);
-        $this->assertSame('Biology', $sent['new_content']['notification']['body']);
-        $this->assertSame('New quiz', $sent['new_quizzes']['notification']['title']);
-        $this->assertSame('Cells · Biology', $sent['new_quizzes']['notification']['body']);
-        $this->assertSame((string) $quiz->id, $sent['new_quizzes']['data']['quiz_id']);
+        $files = "new_content_grade_{$bio->grade_id}";
+        $quizzes = "new_quizzes_grade_{$bio->grade_id}";
+        $this->assertSame('3 new papers and books', $sent[$files]['notification']['title']);
+        $this->assertSame('Biology', $sent[$files]['notification']['body']);
+        $this->assertSame('New quiz', $sent[$quizzes]['notification']['title']);
+        $this->assertSame('Cells · Biology', $sent[$quizzes]['notification']['body']);
+        $this->assertSame((string) $quiz->id, $sent[$quizzes]['data']['quiz_id']);
 
         $this->travelTo($this->at('2026-12-16 10:45'));
         $this->artisan('dugsi:push-new-content');
         $this->assertCount(2, $this->sentMessages());
+    }
+
+    public function test_each_grade_hears_only_about_its_own_papers_and_a_hidden_grade_about_nothing(): void
+    {
+        $this->fakeFirebase();
+        app(Settings::class)->set(['push_content_since' => now()->subHour()->toIso8601String()]);
+        [$g8, $g12, $hidden] = [
+            Grade::factory()->create(['name' => 'Grade 8']), Grade::factory()->create(), Grade::factory()->create(['name' => 'X', 'is_active' => false]),
+        ];
+        foreach ([[$g8, 1], [$g12, 2], [$hidden, 1]] as [$g, $n]) {
+            Textbook::factory()->count($n)->create(['subject_id' => Subject::factory()->create(['grade_id' => $g->id])->id]);
+        }
+        $this->artisan('dugsi:push-new-content')->assertSuccessful();
+
+        $titles = collect($this->sentMessages())->pluck('notification.title', 'topic')->all();
+        $this->assertEquals([
+            "new_content_grade_{$g8->id}" => 'New textbook',
+            "new_content_grade_{$g12->id}" => '2 new papers and books',
+        ], $titles);
     }
 
     public function test_first_run_never_announces_old_content(): void

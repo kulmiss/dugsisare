@@ -5,14 +5,15 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/content/content_repository.dart';
 import '../../core/storage/prefs.dart';
 import '../auth/auth_controller.dart';
 import 'push_service.dart';
 
 /// Firebase topics the app joins. The server sends to these.
 abstract final class PushTopics {
-  static const newContent = 'new_content';
-  static const newQuizzes = 'new_quizzes';
+  static String newContent(int gradeId) => 'new_content_grade_$gradeId';
+  static String newQuizzes(int gradeId) => 'new_quizzes_grade_$gradeId';
   static const announcements = 'announcements';
 }
 
@@ -82,6 +83,9 @@ String formatReminderTime(String hhmm) {
 /// reminders) and on the phone, which joins or leaves the Firebase topics.
 class NotificationSettingsController extends Notifier<NotificationSettings> {
   static const _key = 'notification_settings';
+
+  /// The grade whose topics this phone has joined.
+  static const _topicsGradeKey = 'topics_grade';
   StreamSubscription<String>? _tokenSub;
 
   @override
@@ -90,6 +94,11 @@ class NotificationSettingsController extends Notifier<NotificationSettings> {
     ref.listen(authControllerProvider, (prev, next) {
       if (next is SignedIn && prev is! SignedIn) unawaited(register());
       if (next is SignedOut && prev is SignedIn) _leaveTopics();
+    });
+    ref.listen(currentGradeIdProvider, (_, next) {
+      if (next != null && ref.read(authControllerProvider) is SignedIn) {
+        _syncTopics();
+      }
     });
     final raw = ref.read(sharedPreferencesProvider).getString(_key);
     if (ref.read(authControllerProvider) is SignedIn) {
@@ -143,24 +152,43 @@ class NotificationSettingsController extends Notifier<NotificationSettings> {
   void _syncTopics() {
     final s = state;
     unawaited(_push.subscribe(PushTopics.announcements));
+    final grade = ref.read(currentGradeIdProvider);
+    if (grade == null) return; // the list is still loading: runs again after it
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (prefs.getInt(_topicsGradeKey) != grade) {
+      _leaveGradeTopics();
+      unawaited(prefs.setInt(_topicsGradeKey, grade));
+    }
     unawaited(
       (s.newContent ? _push.subscribe : _push.unsubscribe)(
-        PushTopics.newContent,
+        PushTopics.newContent(grade),
       ),
     );
     unawaited(
       (s.newQuizzes ? _push.subscribe : _push.unsubscribe)(
-        PushTopics.newQuizzes,
+        PushTopics.newQuizzes(grade),
       ),
     );
+  }
+
+  void _leaveGradeTopics() {
+    final prefs = ref.read(sharedPreferencesProvider);
+    final joined = prefs.getInt(_topicsGradeKey);
+    unawaited(prefs.remove(_topicsGradeKey));
+    // Without a grade: the topics every phone shared before there were grades.
+    for (final topic in [
+      joined == null ? 'new_content' : PushTopics.newContent(joined),
+      joined == null ? 'new_quizzes' : PushTopics.newQuizzes(joined),
+    ]) {
+      unawaited(_push.unsubscribe(topic));
+    }
   }
 
   /// All at once, so nothing of this runs late and changes the next student's choices.
   void _leaveTopics() {
     state = const NotificationSettings();
     unawaited(ref.read(sharedPreferencesProvider).remove(_key));
-    unawaited(_push.unsubscribe(PushTopics.newContent));
-    unawaited(_push.unsubscribe(PushTopics.newQuizzes));
+    _leaveGradeTopics();
   }
 
   Future<void> _save(NotificationSettings s) async {

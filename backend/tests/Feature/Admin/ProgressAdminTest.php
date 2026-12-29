@@ -2,29 +2,17 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Filament\Pages\AppSettings;
 use App\Filament\Pages\SendNotification;
 use App\Filament\Resources\Users\Schemas\UserForm;
 use App\Models\QuizAttempt;
 use App\Models\Subject;
 use App\Models\User;
-use App\Support\Settings;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 
 class ProgressAdminTest extends AdminTestCase
 {
-    public function test_admin_sets_and_clears_the_national_exam_date(): void
-    {
-        Livewire::test(AppSettings::class)->fillForm(['exam_date' => '2027-05-20'])->call('save')->assertHasNoFormErrors();
-        $this->assertSame('2027-05-20', app(Settings::class)->fresh()->get('exam_date'));
-
-        Livewire::test(AppSettings::class)->assertSchemaStateSet(['exam_date' => '2027-05-20'])
-            ->fillForm(['exam_date' => null])->call('save');
-        $this->assertNull(app(Settings::class)->fresh()->get('exam_date'));
-    }
-
     public function test_student_summary_shows_average_weak_subjects_and_streak(): void
     {
         $student = User::factory()->student()->create();

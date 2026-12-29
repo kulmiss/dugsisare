@@ -1,6 +1,6 @@
 # Dugsi Sare
 
-Form 4 exam preparation for secondary school students in Somalia.
+Exam preparation for students in Grades 8 to 12 in Somalia.
 Past national exam papers, textbooks and short quizzes. Works offline. No ads.
 
 | Folder | What |

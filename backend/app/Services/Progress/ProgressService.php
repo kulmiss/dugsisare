@@ -2,12 +2,12 @@
 
 namespace App\Services\Progress;
 
+use App\Models\Grade;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\Subject;
 use App\Models\User;
 use App\Support\Features;
-use App\Support\Settings;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -29,8 +29,6 @@ class ProgressService
 
     /** Daily goal choices (questions a day). */
     public const GOALS = [10, 20, 30, 40, 50];
-
-    public function __construct(private Settings $settings) {}
 
     public static function tz(): string
     {
@@ -56,6 +54,12 @@ class ProgressService
     public static function weekStart(CarbonInterface $t): CarbonImmutable
     {
         return CarbonImmutable::instance($t)->setTimezone(self::tz())->startOfWeek(CarbonInterface::SATURDAY);
+    }
+
+    /** The grade the student picked, or the one the app shows until they pick. */
+    public function gradeOf(User $user): ?Grade
+    {
+        return $user->grade?->is_active ? $user->grade : Grade::default();
     }
 
     // ---------------------------------------------------------------- streaks
@@ -131,7 +135,7 @@ class ProgressService
             'streak' => $this->streak($user),
             'history' => $history,
             'subjects' => $this->subjects($user),
-            'exam' => $this->exam(),
+            'exam' => $this->exam($this->gradeOf($user)),
         ];
     }
 
@@ -182,14 +186,14 @@ class ProgressService
     // ------------------------------------------------------------ study plan
 
     /**
-     * National exam date set by the admin. Free for everyone. Empty once the day has passed:
+     * National exam date of a grade, set by the admin. Free for everyone. Empty once the day has passed:
      * "0 days left" would tell students every day that the exam starts today.
      *
      * @return array{date:?string,days_left:?int}
      */
-    public function exam(): array
+    public function exam(?Grade $grade): array
     {
-        $date = $this->settings->get('exam_date');
+        $date = $grade?->exam_date?->toDateString();
         if (! $date) {
             return ['date' => null, 'days_left' => null];
         }
@@ -216,7 +220,8 @@ class ProgressService
 
     public function plan(User $user): array
     {
-        $exam = $this->exam();
+        $grade = $this->gradeOf($user);
+        $exam = $this->exam($grade);
         $suggested = self::suggestedGoal($exam['days_left']);
         $goal = $user->daily_goal ?? $suggested;
         $now = $this->now();
@@ -234,7 +239,9 @@ class ProgressService
             });
         $todayIndex = (int) $weekStart->diffInDays($now->startOfDay());
 
-        $subjects = $this->subjects($user);
+        // A student who moved up a grade practises the new one, not last year's weak topics.
+        $inGrade = $grade ? $grade->subjects()->pluck('id')->all() : [];
+        $subjects = array_values(array_filter($this->subjects($user), fn ($s) => in_array($s['id'], $inGrade, true)));
         $focus = collect($subjects)->flatMap(fn ($s) => collect($s['topics'])->where('weak', true)
             ->map(fn ($t) => $t + ['subject_id' => $s['id'], 'subject_name' => $s['name']]))
             ->sortBy('percent')->take(3)->values()->all();
@@ -252,17 +259,21 @@ class ProgressService
                 'goal_met' => $perDay[$i] >= $goal,
             ], range(0, 6)),
             'focus' => $focus,
-            'next_quiz' => $this->nextQuiz($user, $focus[0]['subject_id'] ?? ($subjects[0]['id'] ?? null)),
+            'next_quiz' => $this->nextQuiz($user, $inGrade, $focus[0]['subject_id'] ?? ($subjects[0]['id'] ?? null)),
         ];
     }
 
-    /** A quiz to do today: one not tried yet, else the one with the lowest score. Prefers [subjectId]. */
-    private function nextQuiz(User $user, ?int $subjectId): ?array
+    /**
+     * A quiz to do today: one not tried yet, else the one with the lowest score. Prefers [subjectId].
+     *
+     * @param  list<int>  $inGrade  the subjects of the student's grade
+     */
+    private function nextQuiz(User $user, array $inGrade, ?int $subjectId): ?array
     {
         if (! app(Features::class)->on('quizzes')) {
             return null; // switched off by the admin: its button would only open "turned off for now"
         }
-        $quizzes = Quiz::visible()->with('subject:id,name')
+        $quizzes = Quiz::visible()->with('subject:id,name')->whereIn('subject_id', $inGrade)
             ->when($subjectId, fn ($q) => $q->orderByRaw('case when subject_id = ? then 0 else 1 end', [$subjectId]))
             ->orderBy('id')->limit(200)->get(['id', 'subject_id', 'title']);
         if ($quizzes->isEmpty()) {

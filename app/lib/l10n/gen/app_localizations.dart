@@ -100,7 +100,7 @@ abstract class AppLocalizations {
   /// No description provided for @splashTagline.
   ///
   /// In en, this message translates to:
-  /// **'FORM 4 · EXAM PREPARATION'**
+  /// **'GRADES 8 TO 12 · EXAM PREPARATION'**
   String get splashTagline;
 
   /// No description provided for @next.
@@ -130,7 +130,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcome1Body.
   ///
   /// In en, this message translates to:
-  /// **'National exam papers for every Form 4 subject, newest year first.'**
+  /// **'Exam papers for every subject in your grade, newest year first.'**
   String get welcome1Body;
 
   /// No description provided for @welcome2Title.
@@ -160,13 +160,13 @@ abstract class AppLocalizations {
   /// No description provided for @signInHeadline.
   ///
   /// In en, this message translates to:
-  /// **'Prepare for\nForm 4, calmly.'**
+  /// **'Prepare for\nexams, calmly.'**
   String get signInHeadline;
 
   /// No description provided for @signInBody.
   ///
   /// In en, this message translates to:
-  /// **'Everything for the national exam in one quiet place. No ads.'**
+  /// **'Everything for your exams in one quiet place. No ads.'**
   String get signInBody;
 
   /// No description provided for @signInPoint1.
@@ -178,7 +178,7 @@ abstract class AppLocalizations {
   /// No description provided for @signInPoint1Sub.
   ///
   /// In en, this message translates to:
-  /// **'All national exam subjects'**
+  /// **'Every subject in your grade'**
   String get signInPoint1Sub;
 
   /// No description provided for @signInPoint2.
@@ -190,7 +190,7 @@ abstract class AppLocalizations {
   /// No description provided for @signInPoint2Sub.
   ///
   /// In en, this message translates to:
-  /// **'Form 4 student books and guides'**
+  /// **'Student books and guides, Grades 8 to 12'**
   String get signInPoint2Sub;
 
   /// No description provided for @signInPoint3.
@@ -300,6 +300,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'SUBJECTS'**
   String get subjects;
+
+  /// No description provided for @gradeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'GRADE'**
+  String get gradeLabel;
+
+  /// No description provided for @gradePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick your grade'**
+  String get gradePick;
+
+  /// No description provided for @gradeChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change grade'**
+  String get gradeChange;
+
+  /// No description provided for @gradeQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Which grade are you in?'**
+  String get gradeQuestion;
+
+  /// No description provided for @gradeQuestionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You see the subjects of your grade. You can change it later in Profile.'**
+  String get gradeQuestionBody;
 
   /// No description provided for @nothingYet.
   ///
@@ -1162,7 +1192,7 @@ abstract class AppLocalizations {
   /// No description provided for @shareText.
   ///
   /// In en, this message translates to:
-  /// **'Past exams, textbooks and quizzes for Form 4. Get Dugsi Sare: {link}'**
+  /// **'Past exams, textbooks and quizzes for Grades 8 to 12. Get Dugsi Sare: {link}'**
   String shareText(String link);
 
   /// No description provided for @rateApp.

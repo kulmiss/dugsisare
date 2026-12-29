@@ -14,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class AuthController extends Controller
 {
@@ -104,6 +105,18 @@ class AuthController extends Controller
             'user' => new UserResource($user),
             'premium' => ['active' => $user->hasPremium(), 'until' => $user->premium_until?->utc()->format('Y-m-d\TH:i:s\Z')],
         ]);
+    }
+
+    /** The grade the student picked, so the study plan and the admin know it too. */
+    public function updateGrade(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'grade_id' => ['required', 'integer', Rule::exists('grades', 'id')->where('is_active', true)],
+        ]);
+        $user = $request->user();
+        $user->update(['grade_id' => $data['grade_id']]);
+
+        return response()->json(['user' => new UserResource($user)]);
     }
 
     /** Signs out this phone only. */

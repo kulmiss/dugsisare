@@ -325,7 +325,11 @@ void main() {
       await pumpApp(t, prefs: signedInPrefs, api: fake, push: push);
       final put = fake.requests.where((r) => r.path == '/push-token').single;
       expect(put.data, {'token': 'fcm-token-1'});
-      expect(push.subscribed, {'announcements', 'new_content', 'new_quizzes'});
+      expect(push.subscribed, {
+        'announcements',
+        'new_content_grade_1',
+        'new_quizzes_grade_1',
+      });
     });
 
     testWidgets('turning a type off saves it and leaves the topic', (t) async {
@@ -434,7 +438,11 @@ void main() {
         await settle(t, rounds: 1);
       }
       expect(c.read(notificationSettingsProvider).reminderTime, '06:30');
-      expect(push.subscribed, {'announcements', 'new_content', 'new_quizzes'});
+      expect(push.subscribed, {
+        'announcements',
+        'new_content_grade_1',
+        'new_quizzes_grade_1',
+      });
     });
 
     testWidgets('profile shows streak badges', (t) async {

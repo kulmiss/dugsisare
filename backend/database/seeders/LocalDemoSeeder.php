@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Device;
 use App\Models\Exam;
+use App\Models\Grade;
 use App\Models\Payment;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
@@ -47,9 +48,11 @@ class LocalDemoSeeder extends Seeder
         $this->quizzes();
         $this->students();
 
+        // Grades 8 and 12 have a national exam.
+        Grade::where('name', 'Grade 12')->update(['exam_date' => now()->addMonths(5)->startOfMonth()->addDays(19)->toDateString()]);
+        Grade::where('name', 'Grade 8')->update(['exam_date' => now()->addMonths(5)->startOfMonth()->addDays(5)->toDateString()]);
         app(Settings::class)->set([
-            'exam_date' => now()->addMonths(5)->startOfMonth()->addDays(19)->toDateString(),
-            'announcement' => 'Form 4 exam timetable is out. Check the Exams tab.',
+            'announcement' => 'The exam timetable is out. Check the Exams tab.',
         ]);
 
         User::create([
@@ -65,8 +68,9 @@ class LocalDemoSeeder extends Seeder
     {
         $disk = Storage::disk('content');
         $pdf = "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n";
-        foreach (Subject::orderBy('sort_order')->get() as $i => $s) {
-            foreach ([2024, 2023, 2022, 2021] as $yi => $year) {
+        foreach (Subject::with('grade')->orderBy('sort_order')->get()->groupBy('grade_id')->flatMap(fn ($g) => $g->values()->map(fn ($s, $i) => [$i, $s])) as [$i, $s]) {
+            // Grade 12 gets the most papers; the others get two years.
+            foreach ($s->grade->name === 'Grade 12' ? [2024, 2023, 2022, 2021] : [2024, 2023] as $yi => $year) {
                 if ($i > 7 && $yi > 1) {
                     continue;
                 }
@@ -80,7 +84,7 @@ class LocalDemoSeeder extends Seeder
             if ($i < 8) {
                 $path = "books/demo-{$s->id}.pdf";
                 $disk->put($path, $pdf.str_repeat(' ', mt_rand(90_000, 300_000)));
-                Textbook::create(['subject_id' => $s->id, 'title' => "{$s->name} Form 4 Student Book", 'file_path' => $path, 'is_premium' => $i % 3 === 0])
+                Textbook::create(['subject_id' => $s->id, 'title' => "{$s->name} {$s->grade->name} Student Book", 'file_path' => $path, 'is_premium' => $i % 3 === 0])
                     ->forceFill(['download_count' => mt_rand(10, 300)])->saveQuietly();
             }
         }
@@ -89,7 +93,7 @@ class LocalDemoSeeder extends Seeder
     private function quizzes(): void
     {
         $titles = ['Quick check', 'Past paper practice', 'Key terms', 'Chapter review'];
-        foreach (Subject::orderBy('sort_order')->take(8)->get() as $i => $s) {
+        foreach (Subject::whereRelation('grade', 'name', 'Grade 12')->orderBy('sort_order')->take(8)->get() as $i => $s) {
             foreach ([0, 1] as $k) {
                 $q = Quiz::create([
                     'subject_id' => $s->id, 'title' => "{$s->name}: {$titles[($i + $k) % 4]}",
@@ -111,6 +115,7 @@ class LocalDemoSeeder extends Seeder
     {
         $first = ['Amina', 'Hodan', 'Fartun', 'Sahra', 'Ilhan', 'Hibo', 'Ayaan', 'Nasra', 'Deeqa', 'Ifrah', 'Mohamed', 'Abdirahman', 'Yusuf', 'Ahmed', 'Hassan', 'Abdi', 'Omar', 'Liban', 'Mustafe', 'Bashir', 'Khadar', 'Asha', 'Muna', 'Zamzam', 'Abdullahi', 'Said', 'Farah', 'Hamza', 'Najma', 'Ubah'];
         $last = ['Hassan', 'Warsame', 'Abdi', 'Mohamed', 'Ali', 'Farah', 'Osman', 'Jama', 'Yusuf', 'Nur', 'Aden', 'Ismail', 'Hussein', 'Egal', 'Dirie'];
+        $grades = Grade::orderByDesc('sort_order')->pluck('id')->all();
         $quizzes = Quiz::visible()->with('questions')->get();
         $phones = ['Samsung SM-A155F', 'Tecno Spark 20', 'Infinix Hot 40', 'Redmi 13C'];
 
@@ -118,6 +123,7 @@ class LocalDemoSeeder extends Seeder
             $f = $first[$n % count($first)];
             $l = $last[($n * 7) % count($last)];
             $u = User::factory()->student()->create([
+                'grade_id' => $grades[$n % count($grades)],
                 'name' => "$f $l", 'email' => strtolower("$f.$l".($n > 29 ? $n : '')).'@example.com',
                 'last_seen_at' => now()->subHours(mt_rand(1, 24 * 20)), 'created_at' => now()->subDays(mt_rand(0, 90)),
                 'premium_until' => $n % 4 === 0 ? now()->addDays(mt_rand(3, 300)) : ($n % 9 === 0 ? now()->subDays(10) : null),

@@ -26,9 +26,9 @@ class StatsTest extends AdminTestCase
 
         $this->assertCount(10, $top);
         $this->assertSame(80, $top[0]['downloads']);
-        $this->assertSame('Physics 2018 Paper 1', $top[0]['title']);
+        $this->assertSame('Physics 2018 Paper 1 · Grade 12', $top[0]['title']);
         $this->assertSame(75, $top[1]['downloads']);
-        $this->assertSame('Book 5', $top[1]['title']);
+        $this->assertSame('Book 5 · Grade 12', $top[1]['title']);
     }
 
     public function test_dashboard_loads_with_counts(): void

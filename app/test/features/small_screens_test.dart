@@ -74,7 +74,7 @@ void main() {
           '/config',
           (_) => (200, {...configWithExamJson, 'min_app_version': minVersion}),
         )
-        ..on('GET', '/catalog', (_) => (200, catalogJson))
+        ..on('GET', '/catalog', (_) => (200, fiveGradesJson))
         ..on('GET', '/progress', (_) => (200, progressJson))
         ..on('GET', '/subjects/1', (_) => (200, subjectJson))
         ..on('GET', '/study-plan', (_) => (200, planJson()))
