@@ -46,6 +46,12 @@ class Quiz extends Model
         return $this->hasMany(QuizQuestion::class)->orderBy('sort_order');
     }
 
+    /** Times a student finished this quiz. */
+    public function attempts(): HasMany
+    {
+        return $this->hasMany(QuizAttempt::class);
+    }
+
     public function scopeVisible(Builder $q): Builder
     {
         return $q->where('status', self::APPROVED);

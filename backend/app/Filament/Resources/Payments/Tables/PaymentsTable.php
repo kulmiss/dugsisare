@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Payments\Tables;
 
+use App\Filament\Resources\Users\RelationManagers\PaymentsRelationManager;
+use App\Filament\Resources\Users\UserResource;
 use App\Filament\Support\CsvExport;
 use App\Filament\Support\DateRangeFilter;
 use App\Models\Payment;
@@ -24,7 +26,9 @@ class PaymentsTable
             ->persistFiltersInSession()
             ->columns([
                 TextColumn::make('created_at')->label('Date')->dateTime('d M Y H:i')->sortable(),
-                TextColumn::make('user.email')->label('Student')->searchable(),
+                TextColumn::make('user.email')->label('Student')->searchable()
+                    ->url(fn (Payment $record) => UserResource::studentUrl($record->user))
+                    ->hiddenOn(PaymentsRelationManager::class),
                 TextColumn::make('plan')->badge(),
                 TextColumn::make('amount')->money('USD')->sortable(),
                 TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {

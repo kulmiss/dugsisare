@@ -31,6 +31,12 @@ class Grade extends Model
         return $this->hasMany(Subject::class)->orderBy('sort_order');
     }
 
+    /** Students who picked this grade in the app. */
+    public function students(): HasMany
+    {
+        return $this->hasMany(User::class)->where('is_admin', false);
+    }
+
     /** For students who have not picked a grade: the highest one shown in the app (Grade 12). */
     public static function default(): ?self
     {

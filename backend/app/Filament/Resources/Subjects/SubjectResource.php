@@ -5,6 +5,9 @@ namespace App\Filament\Resources\Subjects;
 use App\Filament\Resources\Subjects\Pages\CreateSubject;
 use App\Filament\Resources\Subjects\Pages\EditSubject;
 use App\Filament\Resources\Subjects\Pages\ListSubjects;
+use App\Filament\Resources\Subjects\RelationManagers\ExamsRelationManager;
+use App\Filament\Resources\Subjects\RelationManagers\QuizzesRelationManager;
+use App\Filament\Resources\Subjects\RelationManagers\TextbooksRelationManager;
 use App\Filament\Resources\Subjects\Schemas\SubjectForm;
 use App\Filament\Resources\Subjects\Tables\SubjectsTable;
 use App\Models\Subject;
@@ -36,9 +39,7 @@ class SubjectResource extends Resource
 
     public static function getRelations(): array
     {
-        return [
-            //
-        ];
+        return [ExamsRelationManager::class, TextbooksRelationManager::class, QuizzesRelationManager::class];
     }
 
     public static function getPages(): array

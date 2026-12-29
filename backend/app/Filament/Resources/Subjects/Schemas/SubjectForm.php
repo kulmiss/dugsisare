@@ -16,7 +16,7 @@ class SubjectForm
         return $schema->components([
             Section::make()->columns(2)->schema([
                 Select::make('grade_id')->label('Grade')->options(fn () => Grade::orderBy('sort_order')->pluck('name', 'id'))->required()
-                    ->default(fn () => Grade::default()?->id),
+                    ->default(fn () => request()->integer('grade_id') ?: Grade::default()?->id),
                 TextInput::make('name')->required()->maxLength(80),
                 Select::make('icon')->options(Subject::ICONS)->default('book')->required()
                     ->helperText('Line icon shown in the app.'),
