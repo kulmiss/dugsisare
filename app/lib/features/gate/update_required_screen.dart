@@ -3,10 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_info.dart';
 import '../../core/content/content_repository.dart';
-import '../../core/external/external_actions.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../update/update_controller.dart';
 
 /// Covers the whole app when the admin's minimum version is newer than this app.
 class AppGate extends ConsumerWidget {
@@ -55,7 +55,7 @@ class UpdateRequiredScreen extends ConsumerWidget {
                 const Spacer(),
                 FilledButton(
                   onPressed: () =>
-                      ref.read(externalActionsProvider).openUrl(playStoreUrl),
+                      ref.read(updateControllerProvider.notifier).updateNow(),
                   child: Text(l.updateButton),
                 ),
               ],

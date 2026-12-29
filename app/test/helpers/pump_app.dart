@@ -16,7 +16,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:dugsisare/features/update/app_updater.dart';
+
 import 'fake_api.dart';
+import 'fake_updater.dart';
 
 /// Phone size used by every golden: 390 x 844 logical pixels.
 const phoneSize = Size(390, 844);
@@ -51,6 +54,7 @@ Future<(FakeApi, ProviderContainer)> pumpApp(
   String? location,
   FakeApi? api,
   PushService push = const NoPushService(),
+  FakeUpdater? updater,
   bool realInterceptors = false,
   DateTime? now,
   Size screen = phoneSize,
@@ -83,6 +87,7 @@ Future<(FakeApi, ProviderContainer)> pumpApp(
         deviceModelProvider.overrideWithValue(() async => 'Test Phone'),
         appVersionProvider.overrideWithValue('1.0.0'),
         pushServiceProvider.overrideWithValue(push),
+        appUpdaterProvider.overrideWithValue(updater ?? FakeUpdater()),
         ...overrides,
       ],
       child: DugsiApp(themeModeOverride: themeMode),

@@ -12,6 +12,7 @@ import '../../features/progress/study_plan_screen.dart';
 import '../../features/quiz/quiz_screens.dart';
 import '../../features/reader/reader_screen.dart';
 import '../../features/subject/subject_screen.dart';
+import '../analytics/analytics.dart';
 import '../content/models.dart';
 import '../../features/downloads/downloads_screen.dart';
 import '../../features/home/home_screen.dart';
@@ -22,6 +23,16 @@ import '../../features/shell/app_shell.dart';
 import '../settings/theme_mode.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
+
+/// The page on top: its address pattern ("/subject/:id") and a key for this one page.
+({String pattern, String key})? _openPage(RouteMatchList list) {
+  final top = list.lastOrNull;
+  if (top == null) return null;
+  final pattern = top is ImperativeRouteMatch
+      ? top.matches.fullPath
+      : list.fullPath;
+  return (pattern: pattern, key: top.pageKey.value);
+}
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
@@ -40,6 +51,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => WelcomeScreen(
           onDone: () async {
             await ref.read(onboardingDoneProvider.notifier).finish();
+            ref.read(analyticsProvider).event('tutorial_complete');
             if (context.mounted) context.go('/home');
           },
         ),
@@ -148,6 +160,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+  final analytics = ref.read(analyticsProvider);
+  String? lastPage;
+  void countPage() {
+    final page = _openPage(router.routerDelegate.currentConfiguration);
+    if (page == null || page.key == lastPage) return;
+    lastPage = page.key;
+    analytics.screen(screenName(page.pattern));
+  }
+
+  router.routerDelegate.addListener(countPage);
   ref.onDispose(router.dispose);
   return router;
 });

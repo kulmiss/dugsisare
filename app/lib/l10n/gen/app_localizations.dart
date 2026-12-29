@@ -1213,6 +1213,18 @@ abstract class AppLocalizations {
   /// **'Update'**
   String get updateButton;
 
+  /// No description provided for @updateReady.
+  ///
+  /// In en, this message translates to:
+  /// **'A new version is ready'**
+  String get updateReady;
+
+  /// No description provided for @updateRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart'**
+  String get updateRestart;
+
   /// No description provided for @helpSection.
   ///
   /// In en, this message translates to:

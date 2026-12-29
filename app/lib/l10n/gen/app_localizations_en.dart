@@ -698,6 +698,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateButton => 'Update';
 
   @override
+  String get updateReady => 'A new version is ready';
+
+  @override
+  String get updateRestart => 'Restart';
+
+  @override
   String get helpSection => 'HELP';
 
   @override

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/analytics/analytics.dart';
 import '../../core/api/api_client.dart';
 import '../../core/content/content_repository.dart';
 import '../../core/storage/prefs.dart';
@@ -80,6 +81,12 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
     super.dispose();
   }
 
+  /// Which quizzes are started, finished or left. Never the score or the answers.
+  Map<String, Object> _details() => {
+    'quiz_id': '${widget.quizId}',
+    'mode': _session!.mode.name,
+  };
+
   void _start(QuizData quiz) {
     HapticFeedback.lightImpact();
     setState(() {
@@ -93,6 +100,7 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
         ..reset()
         ..start();
     });
+    ref.read(analyticsProvider).event('quiz_start', _details());
     _tick?.cancel();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       final s = _session;
@@ -123,6 +131,7 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
         .read(quizScoresProvider)
         .record(widget.quizId, r.correct);
     HapticFeedback.mediumImpact();
+    container.read(analyticsProvider).event('quiz_finish', _details());
     container.read(ratingPromptProvider).quizFinished();
     // Saved on the server for progress and streaks. Offline: kept and sent later.
     unawaited(_saveAttempt(container, _session!, r));
@@ -154,7 +163,8 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
   Future<bool> _confirmLeave() async {
     if (_session == null || _result != null) return true;
     final l = AppLocalizations.of(context);
-    return await showDialog<bool>(
+    final leave =
+        await showDialog<bool>(
           context: context,
           builder: (c) => AlertDialog(
             title: Text(l.quitQuizTitle),
@@ -172,6 +182,13 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
           ),
         ) ??
         false;
+    if (leave && mounted) {
+      ref.read(analyticsProvider).event('quiz_leave', {
+        ..._details(),
+        'question': _session!.index + 1,
+      });
+    }
+    return leave;
   }
 
   @override

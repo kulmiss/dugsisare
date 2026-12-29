@@ -75,6 +75,16 @@ class AccountDeletionTest extends TestCase
         $this->get('/terms')->assertOk()->assertSee('Terms of use');
     }
 
+    public function test_privacy_page_says_what_is_really_collected(): void
+    {
+        $this->get('/privacy')
+            ->assertSee('Google Analytics')
+            ->assertSee('advertising ID is turned off')
+            ->assertSee('Your quizzes:')
+            // Finished quizzes are saved on the server, see ProgressController::storeAttempt().
+            ->assertDontSee('Your quiz answers, scores');
+    }
+
     public function test_public_pages_also_load_with_cached_routes(): void
     {
         // The live server runs "php artisan route:cache" (docs/deploy-cpanel.md). Same steps here.
