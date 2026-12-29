@@ -107,6 +107,23 @@ class PaymentTest extends TestCase
         $this->assertNull($this->user->refresh()->premium_until);
     }
 
+    /** The app is often in the background while the student types the PIN, and phones lose connections. */
+    public function test_a_payment_is_finished_when_the_phone_loses_its_connection(): void
+    {
+        ignore_user_abort(false);
+        Http::fake(function () {
+            $this->assertSame(1, ignore_user_abort());
+
+            return Http::response($this->approved());
+        });
+        $this->postJson('/api/v1/payments', ['plan' => 'yearly', 'phone' => '615123456'])->assertOk();
+
+        // LiteSpeed (the live server) kills PHP on a lost connection unless told not to.
+        // https://docs.litespeedtech.com/cp/cpanel/long-run-script/
+        $rules = file_get_contents(public_path('.htaccess'));
+        $this->assertMatchesRegularExpression('~REQUEST_URI} \^/api/v1/payments/\?\$\s+RewriteRule \.\* - \[E=noabort:1,~', $rules);
+    }
+
     public function test_webhook_approval_during_a_slow_answer_is_not_undone(): void
     {
         // WaafiPay's own answer is late (our call times out), but its webhook approves the payment

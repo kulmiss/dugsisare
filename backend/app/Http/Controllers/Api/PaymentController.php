@@ -50,6 +50,7 @@ class PaymentController extends Controller
             $lock->release();
         }
 
+        ignore_user_abort(true); // the phone may lose its connection meanwhile (LiteSpeed: also public/.htaccess)
         @set_time_limit(150); // the student has time to approve on the phone
         $result = $gateway->purchase($payment);
 
