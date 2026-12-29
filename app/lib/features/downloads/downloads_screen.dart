@@ -99,7 +99,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                 body: l.nothingSavedBody,
                 action: TextButton(
                   style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                  onPressed: () => context.go('/library'),
+                  onPressed: () => context.go('/home'),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [

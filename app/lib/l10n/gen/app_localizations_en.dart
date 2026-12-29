@@ -87,16 +87,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navHome => 'Home';
 
   @override
-  String get navLibrary => 'Library';
-
-  @override
   String get navDownloads => 'Downloads';
 
   @override
   String get navProfile => 'Profile';
-
-  @override
-  String get libraryTitle => 'Library';
 
   @override
   String get downloadsTitle => 'Downloads';

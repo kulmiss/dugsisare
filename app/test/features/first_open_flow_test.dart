@@ -1,3 +1,4 @@
+import 'package:dugsisare/core/router/router.dart';
 import 'package:dugsisare/core/content/content_repository.dart';
 import 'package:dugsisare/l10n/gen/app_localizations_en.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -121,11 +122,33 @@ void main() {
 
   testWidgets('a student can browse tabs before signing in', (t) async {
     await pumpApp(t, prefs: {'onboarding_done': true});
-    await t.tap(find.text(l.navLibrary));
+    await t.tap(find.text(l.navDownloads));
     await t.pumpAndSettle();
-    expect(find.text(l.libraryTitle), findsWidgets);
+    expect(find.text(l.nothingSaved), findsOneWidget);
     await t.tap(find.text(l.navProfile));
     await t.pumpAndSettle();
     expect(find.text(l.continueWithGoogle), findsOneWidget);
+  });
+
+  testWidgets('the bottom bar has four tabs', (t) async {
+    await pumpApp(t, prefs: {'onboarding_done': true});
+    final bar = t.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(
+      [for (final d in bar.destinations) (d as NavigationDestination).label],
+      [l.navHome, l.navProgress, l.navDownloads, l.navProfile],
+    );
+  });
+
+  testWidgets('"Browse subjects" in empty Downloads opens Home', (t) async {
+    final (_, c) = await pumpApp(
+      t,
+      prefs: {'onboarding_done': true},
+      location: '/downloads',
+    );
+    await t.tap(find.text(l.browseSubjects));
+    await settle(t);
+    final bar = t.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(bar.selectedIndex, 0);
+    expect(c.read(routerProvider).state.uri.path, '/home');
   });
 }
