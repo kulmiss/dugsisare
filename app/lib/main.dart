@@ -13,10 +13,13 @@ import 'core/storage/prefs.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await startCrashReports();
-  final prefs = await SharedPreferences.getInstance();
-  final filesDir = await getApplicationSupportDirectory(); // app-private, not visible to other apps
-  final info = await PackageInfo.fromPlatform();
+  startCrashReports();
+  // Side by side: the first screen waits only for the slowest one.
+  final (prefs, filesDir, info) = await (
+    SharedPreferences.getInstance(),
+    getApplicationSupportDirectory(), // app-private, not visible to other apps
+    PackageInfo.fromPlatform(),
+  ).wait;
   runApp(
     ProviderScope(
       retry: apiRetry,

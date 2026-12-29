@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/content/content_repository.dart';
 import 'core/router/router.dart';
 import 'core/settings/theme_mode.dart';
 import 'core/theme/app_theme.dart';
@@ -19,6 +20,7 @@ class DugsiApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Kept awake on every screen, so a region picked before sign-in is sent at sign-in.
     ref.listen(regionChoiceProvider, (_, _) {});
+    ref.listen(subjectPrefetchProvider, (_, _) {});
     return MaterialApp.router(
       onGenerateTitle: (c) => AppLocalizations.of(c).appName,
       debugShowCheckedModeBanner: false,

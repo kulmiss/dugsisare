@@ -50,6 +50,8 @@ class ContentRepository {
     }
   }
 
+  bool hasSaved(String path) => _prefs.containsKey('cache:$path');
+
   /// Always asks the server, then keeps the answer as the new copy.
   /// Sends the ETag of the saved copy; "304 Not Modified" means the copy is still right,
   /// so a check costs a few bytes instead of the whole list.
@@ -103,10 +105,6 @@ class ContentRepository {
       return AppConfig.fallback;
     }
   }
-
-  /// Quizzes are kept after the first open, so they work offline too.
-  Future<QuizData> quiz(int id) async =>
-      QuizData.fromJson(await _getCached('/quizzes/$id'));
 }
 
 final contentRepositoryProvider = Provider<ContentRepository>(
@@ -128,6 +126,10 @@ abstract class CachedController<T> extends AsyncNotifier<T> {
 
   /// Check the server again when the app comes back to the front.
   bool get refreshOnResume => false;
+
+  /// The server's "no" (sign in, Premium ended, removed) replaces the copy on screen.
+  /// Network and server trouble never does.
+  bool get refusalReplacesCopy => false;
 
   /// Coming back sooner than this after the last check does not ask again.
   @visibleForTesting
@@ -211,7 +213,11 @@ abstract class CachedController<T> extends AsyncNotifier<T> {
       state = AsyncData(value);
     } catch (e, st) {
       if (!ref.mounted || gen != _generation) return;
-      if (!quiet && !state.hasValue) state = AsyncError(e, st);
+      final status = e is ApiException ? e.status : null;
+      final refused = status != null && status >= 400 && status < 500;
+      if (refused && refusalReplacesCopy || !quiet && !state.hasValue) {
+        state = AsyncError(e, st);
+      }
     }
   }
 }
@@ -233,6 +239,19 @@ class SubjectController extends CachedController<SubjectDetail> {
   @override
   SubjectDetail parse(Map<String, dynamic> json) =>
       SubjectDetail.fromJson(json);
+}
+
+/// Quizzes are kept after the first open: they open at once and work offline. The check
+/// in the background brings a corrected question while the student is on the start page.
+class QuizController extends CachedController<QuizData> {
+  QuizController(this.id);
+  final int id;
+  @override
+  String get path => '/quizzes/$id';
+  @override
+  bool get refusalReplacesCopy => true;
+  @override
+  QuizData parse(Map<String, dynamic> json) => QuizData.fromJson(json);
 }
 
 class ConfigController extends CachedController<AppConfig> {
@@ -304,6 +323,38 @@ final examProvider = Provider<ExamCountdown?>((ref) {
 /// Opened again each time the subject screen opens, so its list is checked in the background.
 final subjectProvider = AsyncNotifierProvider.autoDispose
     .family<SubjectController, SubjectDetail, int>(SubjectController.new);
+
+/// Checked again each time the quiz opens (and a failed load is not remembered).
+final quizProvider = AsyncNotifierProvider.autoDispose
+    .family<QuizController, QuizData, int>(QuizController.new);
+
+/// Fetches the subject pages of the student's grade that are not on the phone yet, so
+/// the first tap on a subject opens it at once. About 1 KB each, one after another.
+/// Waits a moment first: what the first screen needs goes before it.
+final subjectPrefetchProvider = Provider<void>((ref) {
+  final repo = ref.watch(contentRepositoryProvider);
+  final ids = ref.watch(
+    visibleCatalogProvider.select(
+      (c) => c.value?.subjects.map((s) => s.id).join(','),
+    ),
+  );
+  if (ids == null || ids.isEmpty) return;
+  final timer = Timer(const Duration(seconds: 1), () async {
+    for (final id in ids.split(',')) {
+      final path = '/subjects/$id';
+      if (repo.hasSaved(path)) continue;
+      try {
+        await repo.fetch(path);
+      } on ApiException catch (e) {
+        // One removed subject does not stop the rest. Offline or a busy server does:
+        // the page loads when it is opened, as before.
+        if (e.status != 404) return;
+      }
+      if (!ref.mounted) return;
+    }
+  });
+  ref.onDispose(timer.cancel);
+});
 
 final configProvider = AsyncNotifierProvider<ConfigController, AppConfig>(
   ConfigController.new,

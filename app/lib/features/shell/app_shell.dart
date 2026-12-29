@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/content/content_repository.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/fade_in.dart';
 import '../../l10n/gen/app_localizations.dart';
 
 /// Bottom navigation with Home, Library, Progress, Downloads and Profile.
@@ -59,7 +60,7 @@ class AppShell extends ConsumerWidget {
       ),
     ];
     return Scaffold(
-      body: shell,
+      body: FadeIn(trigger: shell.currentIndex, child: shell),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: context.ds.hairline)),

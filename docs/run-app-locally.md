@@ -40,6 +40,19 @@ If the phone cannot connect, allow port 8000 in Windows Firewall (private networ
 
 Debug builds allow plain `http://`. Release builds need `https://`.
 
+### How fast is the app really?
+
+`flutter run` makes a **debug** build. It is several times slower than what students get: it opens
+slowly, skips frames and stutters. To feel the real speed, add `--profile` to the same command:
+
+```powershell
+flutter run --profile
+```
+
+A profile build runs at release speed but is signed with your debug key, so it installs over the
+debug app and Google sign-in keeps working. Hot reload does not work in it. A real phone gives a
+better idea than the emulator.
+
 ## 4. Google sign-in
 
 Students sign in with Google, so local sign-in needs your own Google client ids

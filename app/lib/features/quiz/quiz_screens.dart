@@ -11,6 +11,7 @@ import '../../core/storage/prefs.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
+import '../../core/widgets/fade_in.dart';
 import '../../core/widgets/format.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../auth/auth_controller.dart';
@@ -20,12 +21,6 @@ import '../progress/progress_repository.dart';
 import '../rating/rating_prompt.dart';
 import 'quiz_engine.dart';
 import 'quiz_models.dart';
-
-/// Loaded again each time the quiz opens, so a corrected answer reaches the student
-/// (and a failed load is not remembered). Offline: the saved copy.
-final quizProvider = FutureProvider.autoDispose.family<QuizData, int>(
-  (ref, id) => ref.watch(contentRepositoryProvider).quiz(id),
-);
 
 /// Best and last score per quiz and student, on this phone (phones are often shared).
 class QuizScores {
@@ -207,7 +202,19 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
       child: Scaffold(
         body: SafeArea(
           child: PhoneWidth(
-            child: switch (async) {
+            child: _stage(switch (async) {
+              // A quiz in progress is never interrupted by the check in the background.
+              _ when _result != null => _resultView(
+                context,
+                _session!.quiz,
+                _result!,
+                onAgain: () => switch (async) {
+                  AsyncData(:final value) => _start(value),
+                  // Refused meanwhile (Premium ended, quiz removed): say so.
+                  _ => setState(() => _session = _result = null),
+                },
+              ),
+              _ when _session != null => _questionView(context, _session!),
               _ when notStarted && !signedIn => _locked(
                 context,
                 premium: false,
@@ -219,12 +226,7 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
               AsyncError(:final ApiException error)
                   when error.code == 'premium_required' && !premiumOk =>
                 _locked(context, premium: true),
-              AsyncData(:final value) =>
-                _result != null
-                    ? _resultView(context, value, _result!)
-                    : _session != null
-                    ? _questionView(context, _session!)
-                    : _setupView(context, value),
+              AsyncData(:final value) => _setupView(context, value),
               AsyncError() => LoadError(
                 message: l.couldNotLoad,
                 retryLabel: l.tryAgain,
@@ -233,12 +235,24 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
               _ => const Center(
                 child: CircularProgressIndicator(strokeWidth: 2),
               ),
-            },
+            }, loading: async.isLoading),
           ),
         ),
       ),
     );
   }
+
+  /// Loading, start page, questions and result fade into each other.
+  Widget _stage(Widget child, {required bool loading}) => FadeIn(
+    trigger: _result != null
+        ? 'result'
+        : _session != null
+        ? 'questions'
+        : loading
+        ? 'loading'
+        : 'start',
+    child: child,
+  );
 
   Widget _setupView(BuildContext context, QuizData quiz) {
     final l = AppLocalizations.of(context);
@@ -429,58 +443,64 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
           ),
           const SizedBox(height: 8),
           Expanded(
-            child: ListView(
-              // The question scrolls with its answers: a long one would otherwise push
-              // them off a small phone. A new key starts each question at the top.
-              key: ValueKey(s.index),
-              children: [
-                // Long exam questions use smaller text, so the answers are near.
-                Text(
-                  q.prompt,
-                  style: q.prompt.length > 140
-                      ? t.titleMedium!.copyWith(height: 1.4)
-                      : t.headlineSmall,
-                ),
-                const SizedBox(height: 24),
-                for (final (i, option) in q.options.indexed) ...[
-                  _OptionTile(
-                    letter: String.fromCharCode(65 + i),
-                    text: option,
-                    state: switch ((
-                      s.revealed,
-                      chosen == i,
-                      i == q.correctIndex,
-                    )) {
-                      (true, true, true) ||
-                      (true, false, true) => _OptionState.right,
-                      (true, true, false) => _OptionState.wrong,
-                      (false, true, _) => _OptionState.chosen,
-                      _ => _OptionState.idle,
-                    },
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      setState(() => s.choose(i));
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                if (s.revealed) ...[
-                  const SizedBox(height: 8),
-                  const Divider(),
-                  const SizedBox(height: 12),
+            child: FadeIn(
+              trigger: s.index,
+              from: const Offset(0.06, 0),
+              child: ListView(
+                // The question scrolls with its answers: a long one would otherwise push
+                // them off a small phone. A new key starts each question at the top.
+                key: ValueKey(s.index),
+                children: [
+                  // Long exam questions use smaller text, so the answers are near.
                   Text(
-                    chosen == q.correctIndex ? l.correct : l.notQuite,
-                    style: t.bodyMedium!.copyWith(fontWeight: FontWeight.w700),
+                    q.prompt,
+                    style: q.prompt.length > 140
+                        ? t.titleMedium!.copyWith(height: 1.4)
+                        : t.headlineSmall,
                   ),
-                  if (q.explanation != null) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      q.explanation!,
-                      style: t.bodySmall!.copyWith(height: 1.5),
+                  const SizedBox(height: 24),
+                  for (final (i, option) in q.options.indexed) ...[
+                    _OptionTile(
+                      letter: String.fromCharCode(65 + i),
+                      text: option,
+                      state: switch ((
+                        s.revealed,
+                        chosen == i,
+                        i == q.correctIndex,
+                      )) {
+                        (true, true, true) ||
+                        (true, false, true) => _OptionState.right,
+                        (true, true, false) => _OptionState.wrong,
+                        (false, true, _) => _OptionState.chosen,
+                        _ => _OptionState.idle,
+                      },
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        setState(() => s.choose(i));
+                      },
                     ),
+                    const SizedBox(height: 10),
+                  ],
+                  if (s.revealed) ...[
+                    const SizedBox(height: 8),
+                    const Divider(),
+                    const SizedBox(height: 12),
+                    Text(
+                      chosen == q.correctIndex ? l.correct : l.notQuite,
+                      style: t.bodyMedium!.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (q.explanation != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        q.explanation!,
+                        style: t.bodySmall!.copyWith(height: 1.5),
+                      ),
+                    ],
                   ],
                 ],
-              ],
+              ),
             ),
           ),
           FilledButton(
@@ -501,7 +521,12 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
     );
   }
 
-  Widget _resultView(BuildContext context, QuizData quiz, QuizResult r) {
+  Widget _resultView(
+    BuildContext context,
+    QuizData quiz,
+    QuizResult r, {
+    required VoidCallback onAgain,
+  }) {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
     final c = context.ds;
@@ -633,7 +658,7 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: FilledButton(
-                  onPressed: () => _start(quiz),
+                  onPressed: onAgain,
                   child: Text(l.tryAgain),
                 ),
               ),

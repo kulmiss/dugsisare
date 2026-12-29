@@ -65,6 +65,15 @@ extension DsTheme on BuildContext {
   DsColors get ds => Theme.of(this).extension<DsColors>()!;
 }
 
+/// Android's own page change (slide and fade, and the back swipe of newer phones),
+/// but quicker: Flutter's 450 ms makes every tap feel slow.
+class QuickPageTransitions extends PredictiveBackPageTransitionsBuilder {
+  const QuickPageTransitions({super.fallbackColor});
+
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 280);
+}
+
 class AppTheme {
   AppTheme._();
 
@@ -97,6 +106,14 @@ class AppTheme {
       scaffoldBackgroundColor: c.background,
       extensions: [c],
       splashFactory: NoSplash.splashFactory,
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          // Same colour as the pages, so nothing flashes between them.
+          TargetPlatform.android: QuickPageTransitions(
+            fallbackColor: c.background,
+          ),
+        },
+      ),
     );
     final text = _noContextualAlternates(
       base.textTheme.apply(
