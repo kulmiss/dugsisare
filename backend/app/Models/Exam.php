@@ -16,13 +16,11 @@ class Exam extends Model
 
     protected static function booted(): void
     {
-        // A real paper takes the place of the sample one for the same year.
+        // A sample paper makes way for whatever the admin puts in its subject, year and paper.
         static::saving(function (Exam $exam) {
-            if (! $exam->is_demo) {
-                self::where('is_demo', true)->whereKeyNot($exam->id)
-                    ->where(['subject_id' => $exam->subject_id, 'year' => $exam->year, 'paper' => $exam->paper])
-                    ->get()->each->delete();
-            }
+            self::where('is_demo', true)->whereKeyNot($exam->id)
+                ->where(['subject_id' => $exam->subject_id, 'year' => $exam->year, 'paper' => $exam->paper])
+                ->get()->each->delete();
         });
     }
 
