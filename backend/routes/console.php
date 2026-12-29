@@ -18,6 +18,7 @@ Schedule::call(fn () => DB::table('webhook_events')->where('created_at', '<', no
 Schedule::command('dugsi:push-new-content')->everyFifteenMinutes()->withoutOverlapping(30);
 Schedule::command('dugsi:study-reminders')->everyMinute()->withoutOverlapping(10);
 Schedule::command('dugsi:streak-warnings')->fridays()->at('18:00')->timezone('Africa/Mogadishu')->withoutOverlapping(60);
+Schedule::command('dugsi:send-group-messages')->everyMinute()->withoutOverlapping(10);
 
 // "Update now" in the admin. Last in this file, because it replaces the code. Also runs while the site is
 // paused, to put the old version back if the server stopped an update half way.

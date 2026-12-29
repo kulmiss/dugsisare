@@ -38,7 +38,7 @@ class ProgressAdminTest extends AdminTestCase
         Http::fake();
         config(['services.firebase.credentials' => null]);
         $this->get('/admin/send-notification')->assertOk()->assertSee('FIREBASE_CREDENTIALS');
-        Livewire::test(SendNotification::class)->fillForm(['title' => 'Hi', 'body' => 'Exams soon'])->call('send')->assertNotified('Push is not set up yet');
+        Livewire::test(SendNotification::class)->fillForm(['title' => 'Hi', 'body' => 'Exams soon'])->call('review')->callMountedAction()->assertNotified('Push is not set up yet');
         Http::assertNothingSent();
     }
 
@@ -54,8 +54,8 @@ class ProgressAdminTest extends AdminTestCase
             'fcm.googleapis.com/*' => Http::response(['name' => 'm']),
         ]);
 
-        Livewire::test(SendNotification::class)->fillForm(['title' => '', 'body' => ''])->call('send')->assertHasFormErrors(['title', 'body']);
-        Livewire::test(SendNotification::class)->fillForm(['title' => 'Exam timetable', 'body' => 'It is out now.'])->call('send')
+        Livewire::test(SendNotification::class)->fillForm(['title' => '', 'body' => ''])->call('review')->assertHasFormErrors(['title', 'body'])->assertActionNotMounted();
+        Livewire::test(SendNotification::class)->fillForm(['title' => 'Exam timetable', 'body' => 'It is out now.'])->call('review')->callMountedAction()
             ->assertHasNoFormErrors()->assertNotified('Sent to all students');
 
         Http::assertSent(fn ($r) => str_contains($r->url(), 'fcm.googleapis.com')
