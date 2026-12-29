@@ -43,3 +43,5 @@ Weeks for streaks run Saturday to Friday, Somalia time.
 - Admin panel → Students → Send notification. Without the server file it says
   "Push is not set up yet". With it, send a test message to yourself.
 - On the phone, allow notifications when asked after signing in.
+- Notifications slide in at the top of the screen whether the app is open or closed. If the student
+  has turned notifications off, a message that arrives while the app is open shows as a bar at the bottom.
