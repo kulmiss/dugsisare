@@ -53,21 +53,13 @@ class LeadBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.ds;
-    return Container(
+    final box = Container(
       width: 44,
       height: 48,
       decoration: BoxDecoration(
         color: c.surface,
         borderRadius: BorderRadius.circular(8),
-        border: Border(
-          left: BorderSide(
-            color: accentBar ? c.accent : c.hairline,
-            width: accentBar ? 2 : 1,
-          ),
-          top: BorderSide(color: c.hairline),
-          right: BorderSide(color: c.hairline),
-          bottom: BorderSide(color: c.hairline),
-        ),
+        border: Border.all(color: c.hairline),
       ),
       padding: const EdgeInsets.all(5),
       child: icon != null
@@ -97,6 +89,23 @@ class LeadBox extends StatelessWidget {
                 ),
               ],
             ),
+    );
+    if (!accentBar) return box;
+    // The bar is drawn on top: Flutter cannot paint a rounded border with two colours.
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: Stack(
+        children: [
+          box,
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: 2,
+            child: ColoredBox(color: c.accent),
+          ),
+        ],
+      ),
     );
   }
 }
