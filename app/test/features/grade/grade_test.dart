@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:dugsisare/core/content/models.dart';
+import 'package:dugsisare/core/files/download_manager.dart';
 import 'package:dugsisare/features/auth/auth_controller.dart';
 import 'package:dugsisare/features/grade/grade_controller.dart';
 import 'package:dugsisare/features/notifications/push_service.dart';
@@ -222,6 +225,104 @@ void main() {
       'announcements',
       'new_content_grade_2',
       'new_quizzes_grade_2',
+    });
+  });
+
+  group('only the grade on screen', () {
+    ContentItem paper(int id, int subjectId, String title) => ContentItem(
+      kind: ContentKind.exam,
+      id: id,
+      subjectId: subjectId,
+      subjectName: 'x',
+      title: title,
+      year: 2024,
+      paper: 1,
+      isPremium: false,
+      isNew: false,
+      size: 1000,
+    );
+
+    test('a subject the list does not know is never "another grade"', () {
+      final c = Catalog.fromJson(fiveGradesJson).forGrade(2);
+      expect(c.isOtherGrade(1), isTrue);
+      expect(c.isOtherGrade(80), isFalse);
+      expect(c.isOtherGrade(999), isFalse);
+    });
+
+    testWidgets('Downloads and Continue hide files of the other grade, and '
+        'bring them back', (t) async {
+      final items = [
+        paper(1, 1, 'Maths twelve'),
+        paper(2, 80, 'Science eight'),
+        paper(3, 999, 'Old paper'),
+      ];
+      final (_, c) = await pumpApp(
+        t,
+        prefs: {
+          ..._open,
+          'grade_id': 2,
+          'last_read': jsonEncode({'key': 'exam:1', 'page': 4}),
+        },
+        api: api(),
+        location: '/downloads',
+        overrides: [
+          downloadManagerProvider.overrideWith(
+            () => PresetDownloads({
+              'exam:1': DownloadState(DownloadStatus.done, item: items[0]),
+              for (final i in items.skip(1))
+                i.key: DownloadState(DownloadStatus.queued, item: i),
+              'exam:4': DownloadState(
+                DownloadStatus.queued,
+                item: paper(4, 2, 'Physics twelve'),
+              ),
+            }),
+          ),
+        ],
+      );
+      expect(find.text('Science eight'), findsOneWidget);
+      expect(find.text('Old paper'), findsOneWidget);
+      expect(find.text('Physics twelve'), findsNothing);
+      expect(find.text(l.downloadsOtherGrades(1)), findsOneWidget);
+      await t.tap(find.text(l.navHome));
+      await settle(t);
+      expect(find.text('Maths twelve'), findsNothing);
+
+      await t.runAsync(() => c.read(gradeChoiceProvider.notifier).pick(1));
+      await settle(t);
+      expect(find.text('Maths twelve'), findsOneWidget);
+      await t.tap(find.text(l.navDownloads));
+      await settle(t);
+      expect(find.text('Physics twelve'), findsOneWidget);
+      expect(find.text('Science eight'), findsNothing);
+    });
+
+    testWidgets('Progress asks for the grade and never shows the other one, '
+        'also offline', (t) async {
+      var offline = false;
+      final asked = <Object?>[];
+      final fake = api()
+        ..on('GET', '/progress', (o) {
+          if (offline) return (500, null);
+          asked.add(o.queryParameters['grade_id']);
+          return (200, progressJson);
+        });
+      final (_, c) = await pumpApp(
+        t,
+        prefs: {...signedInPrefs, 'grade_id': 1},
+        api: fake,
+        location: '/progress',
+      );
+      expect(asked.toSet(), {1});
+      expect(find.text(l.quizzesDone), findsOneWidget);
+
+      offline = true;
+      await t.runAsync(() => c.read(gradeChoiceProvider.notifier).pick(2));
+      await settle(t);
+      expect(find.text(l.quizzesDone), findsNothing);
+
+      await t.runAsync(() => c.read(gradeChoiceProvider.notifier).pick(1));
+      await settle(t);
+      expect(find.text(l.quizzesDone), findsOneWidget); // the saved copy
     });
   });
 }

@@ -6,10 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_client.dart';
 import '../../core/storage/prefs.dart';
 import '../auth/auth_controller.dart';
-import '../progress/progress_repository.dart';
 
 /// The grade the student picked, or null before they pick. Kept on the phone, so it
-/// works offline and before sign-in. The server gets a copy for the study plan.
+/// works offline and before sign-in. The server gets a copy, for a new
+/// phone and for the admin.
 class GradeChoiceController extends Notifier<int?> {
   static const _key = 'grade_id';
   static const _unsentKey = 'grade_unsent';
@@ -72,9 +72,6 @@ class GradeChoiceController extends Notifier<int?> {
         if (!ref.mounted) return;
         if (state == id) {
           await prefs.remove(_unsentKey);
-          if (!ref.mounted) return;
-          ref.invalidate(progressProvider);
-          ref.invalidate(studyPlanProvider);
         }
       }
     } finally {

@@ -301,6 +301,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String downloadsOtherGrades(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count files from other grades are hidden. Change your grade to see them.',
+      one: '1 file from another grade is hidden. Change your grade to see it.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get downloadsNote =>
       'Encrypted. They open only in this app, with or without internet.';
 

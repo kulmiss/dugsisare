@@ -47,7 +47,8 @@ class HomeScreen extends ConsumerWidget {
     final lastItem =
         lastDownload?.status == DownloadStatus.done &&
             lastDownload?.item != null &&
-            f.showsKind(lastDownload!.item!.kind)
+            f.showsKind(lastDownload!.item!.kind) &&
+            !ref.watch(isOtherGradeProvider)(lastDownload.item!.subjectId)
         ? lastDownload.item
         : null;
 

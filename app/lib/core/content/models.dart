@@ -105,6 +105,14 @@ class Catalog {
   /// True when the student still has to say which grade they are in.
   bool get needsGrade => grades.length > 1 && _picked == null;
 
+  /// True for a subject of a grade that is not on screen. A subject the list does not
+  /// know (removed or hidden since) is not "other": its saved files must stay reachable.
+  bool isOtherGrade(int subjectId) {
+    bool has(Grade g) => g.subjects.any((s) => s.id == subjectId);
+    final g = grade;
+    return g != null && !has(g) && grades.any(has);
+  }
+
   Catalog forGrade(int? id) => Catalog(grades: grades, pickedId: id);
 
   /// Only what the admin has switched on, so a saved list never shows hidden content.

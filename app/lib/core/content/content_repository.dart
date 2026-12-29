@@ -284,6 +284,14 @@ final currentGradeIdProvider = Provider<int?>(
   (ref) => ref.watch(visibleCatalogProvider).value?.grade?.id,
 );
 
+/// Whether something of this subject belongs to a grade that is not on screen. Uses the
+/// whole list: a switched-off kind must not make another grade's file look unknown.
+final isOtherGradeProvider = Provider<bool Function(int subjectId)>((ref) {
+  final picked = ref.watch(gradeChoiceProvider);
+  final catalog = ref.watch(catalogProvider).value?.forGrade(picked);
+  return (id) => catalog?.isOtherGrade(id) ?? false;
+});
+
 /// The national exam of the student's grade. Without a date: this grade has none.
 final examProvider = Provider<ExamCountdown?>(
   (ref) =>

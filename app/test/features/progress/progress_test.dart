@@ -138,7 +138,10 @@ void main() {
     });
 
     testWidgets('offline: shows the saved copy', (t) async {
-      final prefs = {...signedInPrefs, 'progress:1': jsonEncode(progressJson)};
+      final prefs = {
+        ...signedInPrefs,
+        'progress:1:1': jsonEncode(progressJson),
+      };
       await pumpApp(
         t,
         prefs: prefs,
@@ -176,7 +179,7 @@ void main() {
     final prefs = {
       ...signedInPrefs,
       'cache:/config': jsonEncode(configWithExamJson),
-      'progress:1': jsonEncode(progressJson),
+      'progress:1:1': jsonEncode(progressJson),
     };
     await pumpApp(
       t,
@@ -487,11 +490,11 @@ void main() {
   testWidgets('signing out removes saved progress from the phone', (t) async {
     final (_, c) = await pumpApp(
       t,
-      prefs: {...signedInPrefs, 'progress:1': jsonEncode(progressJson)},
+      prefs: {...signedInPrefs, 'progress:1:1': jsonEncode(progressJson)},
       api: api(),
     );
     await t.runAsync(c.read(authControllerProvider.notifier).signOut);
     await settle(t);
-    expect(c.read(sharedPreferencesProvider).getString('progress:1'), isNull);
+    expect(c.read(sharedPreferencesProvider).getString('progress:1:1'), isNull);
   });
 }

@@ -62,6 +62,24 @@ class ProgressService
         return $user->grade?->is_active ? $user->grade : Grade::default();
     }
 
+    /** The grade on the phone's screen. It can be newer than the account's, so the app sends it. */
+    public function gradeFor(User $user, ?int $gradeId): ?Grade
+    {
+        return ($gradeId ? Grade::where('is_active', true)->find($gradeId) : null) ?? $this->gradeOf($user);
+    }
+
+    /** @return list<int> */
+    private function subjectIds(?Grade $grade): array
+    {
+        return $grade ? $grade->subjects()->pluck('id')->all() : [];
+    }
+
+    /** Keeps the rows of subjects() that belong to the grade. */
+    private function only(array $subjects, array $inGrade): array
+    {
+        return array_values(array_filter($subjects, fn ($s) => in_array($s['id'], $inGrade, true)));
+    }
+
     // ---------------------------------------------------------------- streaks
 
     /** @return array{current:int,best:int,active_this_week:bool,recent_weeks:list<bool>,badges:list<array{weeks:int,earned:bool}>} */
@@ -113,11 +131,15 @@ class ProgressService
 
     // --------------------------------------------------------------- progress
 
-    public function summary(User $user): array
+    /** Scores of one grade only. The streak counts every quiz: a new school year does not break it. */
+    public function summary(User $user, ?Grade $grade = null): array
     {
-        $totals = $user->quizAttempts()->selectRaw('count(*) as n, coalesce(sum(correct),0) as c, coalesce(sum(total),0) as t')->first();
+        $grade ??= $this->gradeOf($user);
+        $inGrade = $this->subjectIds($grade);
+        $attempts = fn () => $user->quizAttempts()->when($grade, fn ($q) => $q->whereIn('subject_id', $inGrade));
+        $totals = $attempts()->selectRaw('count(*) as n, coalesce(sum(correct),0) as c, coalesce(sum(total),0) as t')->first();
 
-        $history = $user->quizAttempts()->latest('completed_at')->latest('id')->limit(30)->get()->reverse()->values()
+        $history = $attempts()->latest('completed_at')->latest('id')->limit(30)->get()->reverse()->values()
             ->map(fn (QuizAttempt $a) => [
                 'id' => $a->id,
                 'quiz_id' => $a->quiz_id,
@@ -134,8 +156,8 @@ class ProgressService
             'average_percent' => $totals->t > 0 ? (int) round($totals->c * 100 / $totals->t) : null,
             'streak' => $this->streak($user),
             'history' => $history,
-            'subjects' => $this->subjects($user),
-            'exam' => $this->exam($this->gradeOf($user)),
+            'subjects' => $this->only($this->subjects($user), $inGrade),
+            'exam' => $this->exam($grade),
         ];
     }
 
@@ -218,9 +240,10 @@ class ProgressService
         };
     }
 
-    public function plan(User $user): array
+    public function plan(User $user, ?Grade $grade = null): array
     {
-        $grade = $this->gradeOf($user);
+        $grade ??= $this->gradeOf($user);
+        $inGrade = $this->subjectIds($grade);
         $exam = $this->exam($grade);
         $suggested = self::suggestedGoal($exam['days_left']);
         $goal = $user->daily_goal ?? $suggested;
@@ -229,7 +252,7 @@ class ProgressService
 
         // Questions answered each day this week (Saturday first).
         $perDay = array_fill(0, 7, 0);
-        $user->quizAttempts()->where('completed_at', '>=', $weekStart->utc())
+        $user->quizAttempts()->when($grade, fn ($q) => $q->whereIn('subject_id', $inGrade))->where('completed_at', '>=', $weekStart->utc())
             ->get(['completed_at', 'total'])
             ->each(function (QuizAttempt $a) use (&$perDay, $weekStart) {
                 $i = (int) $weekStart->diffInDays($a->completed_at->setTimezone(self::tz())->startOfDay());
@@ -240,8 +263,7 @@ class ProgressService
         $todayIndex = (int) $weekStart->diffInDays($now->startOfDay());
 
         // A student who moved up a grade practises the new one, not last year's weak topics.
-        $inGrade = $grade ? $grade->subjects()->pluck('id')->all() : [];
-        $subjects = array_values(array_filter($this->subjects($user), fn ($s) => in_array($s['id'], $inGrade, true)));
+        $subjects = $this->only($this->subjects($user), $inGrade);
         $focus = collect($subjects)->flatMap(fn ($s) => collect($s['topics'])->where('weak', true)
             ->map(fn ($t) => $t + ['subject_id' => $s['id'], 'subject_name' => $s['name']]))
             ->sortBy('percent')->take(3)->values()->all();

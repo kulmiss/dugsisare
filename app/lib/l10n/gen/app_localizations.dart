@@ -553,6 +553,12 @@ abstract class AppLocalizations {
   /// **'{count} files · {size}'**
   String downloadsSummary(int count, String size);
 
+  /// No description provided for @downloadsOtherGrades.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file from another grade is hidden. Change your grade to see it.} other{{count} files from other grades are hidden. Change your grade to see them.}}'**
+  String downloadsOtherGrades(int count);
+
   /// No description provided for @downloadsNote.
   ///
   /// In en, this message translates to:

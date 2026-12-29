@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Exceptions\ApiError;
 use App\Http\Controllers\Controller;
+use App\Models\Grade;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\QuizAttemptAnswer;
@@ -132,7 +133,7 @@ class ProgressController extends Controller
 
     public function show(Request $request): JsonResponse
     {
-        return response()->json($this->progress->summary($request->user()));
+        return response()->json($this->progress->summary($request->user(), $this->grade($request)));
     }
 
     /** Study plan is Premium. The exam countdown alone is free (in /config and /progress). */
@@ -143,7 +144,7 @@ class ProgressController extends Controller
             throw new ApiError('premium_required', 'The study plan is for Premium members.', 402);
         }
 
-        return response()->json($this->progress->plan($user));
+        return response()->json($this->progress->plan($user, $this->grade($request)));
     }
 
     public function updatePlan(Request $request): JsonResponse
@@ -157,6 +158,12 @@ class ProgressController extends Controller
         ]);
         $user->forceFill(['daily_goal' => $data['daily_goal'] ?? null])->save();
 
-        return response()->json($this->progress->plan($user));
+        return response()->json($this->progress->plan($user, $this->grade($request)));
+    }
+
+    /** ?grade_id= is the grade on the phone's screen. Without it: the grade of the account. */
+    private function grade(Request $request): ?Grade
+    {
+        return $this->progress->gradeFor($request->user(), $request->integer('grade_id') ?: null);
     }
 }

@@ -72,10 +72,14 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     // Files of a kind the admin switched off stay on the phone but are hidden.
     // A saved file that is being updated shows once, with its progress.
     final activeKeys = {for (final i in active) i.key};
-    final all = [
+    final other = ref.watch(isOtherGradeProvider);
+    final everyGrade = [
       ...active,
       ...saved.map((d) => d.item).where((i) => !activeKeys.contains(i.key)),
     ].where((i) => f.showsKind(i.kind)).toList();
+    final all = everyGrade.where((i) => !other(i.subjectId)).toList();
+    final hidden = everyGrade.length - all.length;
+    final savedHere = saved.where((d) => !other(d.item.subjectId)).toList();
     final shown = switch (_filter) {
       1 => all.where((i) => i.kind == ContentKind.exam).toList(),
       2 => all.where((i) => i.kind == ContentKind.textbook).toList(),
@@ -124,8 +128,13 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                         children: [
                           Text(
                             l.downloadsSummary(
-                              saved.length,
-                              formatBytes(dm.totalBytes()),
+                              savedHere.length,
+                              formatBytes(
+                                savedHere.fold(
+                                  0,
+                                  (sum, d) => sum + d.item.size,
+                                ),
+                              ),
                             ),
                             style: t.bodyMedium!.copyWith(
                               fontWeight: FontWeight.w600,
@@ -187,6 +196,15 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                 const Divider(),
               ],
             ],
+            if (hidden > 0)
+              Padding(
+                key: const Key('other-grade-files'),
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Text(
+                  l.downloadsOtherGrades(hidden),
+                  style: t.bodySmall!.copyWith(color: c.muted),
+                ),
+              ),
           ],
         ),
       ),

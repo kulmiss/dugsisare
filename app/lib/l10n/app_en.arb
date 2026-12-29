@@ -175,6 +175,14 @@
       }
     }
   },
+  "downloadsOtherGrades": "{count, plural, =1{1 file from another grade is hidden. Change your grade to see it.} other{{count} files from other grades are hidden. Change your grade to see them.}}",
+  "@downloadsOtherGrades": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "downloadsNote": "Encrypted. They open only in this app, with or without internet.",
   "nothingSaved": "Nothing saved yet",
   "nothingSavedBody": "Download an exam or textbook to read it later without internet.",
