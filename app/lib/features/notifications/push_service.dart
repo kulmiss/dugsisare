@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// A tap on a notification, or one that arrives while the app is open.
 class PushMessage {
-  const PushMessage({this.title, this.body, this.data = const {}});
+  const PushMessage({this.id, this.title, this.body, this.data = const {}});
+  final String? id;
   final String? title;
   final String? body;
   final Map<String, dynamic> data;
@@ -27,6 +29,10 @@ abstract class PushService {
   /// Messages that arrive while the app is open.
   Stream<PushMessage> get onForeground;
 
+  /// Shows a phone notification for a message that arrived while the app is open.
+  /// A tap on it comes back through [onOpened]. False when it could not be shown.
+  Future<bool> show(PushMessage m);
+
   /// Notifications the student tapped (also the one that opened the app).
   Stream<PushMessage> get onOpened;
 }
@@ -39,9 +45,13 @@ class FirebasePushService implements PushService {
 
   bool? _ready;
   Future<bool>? _starting;
+  static const _notifications = MethodChannel(
+    'com.kulmis.dugsisare/notifications',
+  );
   final _opened = StreamController<PushMessage>.broadcast();
 
   static PushMessage _from(RemoteMessage m) => PushMessage(
+    id: m.messageId,
     title: m.notification?.title,
     body: m.notification?.body,
     data: m.data,
@@ -128,6 +138,23 @@ class FirebasePushService implements PushService {
       : const Stream.empty();
 
   @override
+  Future<bool> show(PushMessage m) async {
+    if (m.id == null) return false;
+    try {
+      final shown = await _notifications.invokeMethod<bool>('show', {
+        'id': m.id,
+        'title': m.title,
+        'body': m.body,
+      });
+      return shown ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  @override
   Stream<PushMessage> get onOpened => _opened.stream;
 }
 
@@ -148,6 +175,8 @@ class NoPushService implements PushService {
   Future<void> unsubscribe(String topic) async {}
   @override
   Stream<PushMessage> get onForeground => const Stream.empty();
+  @override
+  Future<bool> show(PushMessage m) async => false;
   @override
   Stream<PushMessage> get onOpened => const Stream.empty();
 }

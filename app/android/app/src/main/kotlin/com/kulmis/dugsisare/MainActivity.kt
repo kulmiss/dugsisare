@@ -22,5 +22,18 @@ class MainActivity : FlutterActivity() {
                     result.notImplemented()
                 }
             }
+        val notifications = OpenAppNotifications(applicationContext)
+        notifications.createChannel()
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.kulmis.dugsisare/notifications")
+            .setMethodCallHandler { call, result ->
+                val id = call.argument<String>("id")
+                if (call.method == "show" && id != null) {
+                    result.success(
+                        notifications.show(id, call.argument("title"), call.argument("body")),
+                    )
+                } else {
+                    result.notImplemented()
+                }
+            }
     }
 }

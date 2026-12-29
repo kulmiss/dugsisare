@@ -9,7 +9,7 @@ import '../progress/progress_repository.dart';
 import 'notification_settings.dart';
 import 'push_service.dart';
 
-/// Shows messages that arrive while the app is open.
+/// Shows messages that arrive while the app is open and phone notifications are off.
 final rootMessengerKey = GlobalKey<ScaffoldMessengerState>();
 
 /// Where a tapped notification should go.
@@ -68,15 +68,16 @@ class _PushBridgeState extends ConsumerState<PushBridge> {
     }
   }
 
-  void _show(PushMessage m) {
+  Future<void> _show(PushMessage m) async {
     if (m.data['type'] == 'streak' || m.data['type'] == 'daily_reminder') {
       ref.invalidate(progressProvider);
     }
     final text = [m.title, m.body].whereType<String>().join(' · ');
     if (text.isEmpty) return;
+    if (await ref.read(pushServiceProvider).show(m) || !mounted) return;
     final messenger = rootMessengerKey.currentState;
     final ctx = rootMessengerKey.currentContext;
-    if (messenger == null || ctx == null) return;
+    if (messenger == null || ctx == null || !ctx.mounted) return;
     final route = pushRoute(m.data);
     messenger.showSnackBar(
       SnackBar(
