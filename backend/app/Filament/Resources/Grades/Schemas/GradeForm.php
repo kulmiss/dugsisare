@@ -18,7 +18,7 @@ class GradeForm
                 TextInput::make('sort_order')->integer()->minValue(0)->maxValue(65535)->default(0)
                     ->dehydrateStateUsing(fn ($state) => (int) $state) // left empty = 0
                     ->label('Order')->helperText('Low numbers come first. Use 8 for Grade 8.'),
-                DatePicker::make('exam_date')->label('National exam date (first day)')->native(false)
+                DatePicker::make('exam_date')->label('National exam date (first day)')->native(false)->closeOnDateSelection()
                     ->displayFormat('d M Y')
                     ->helperText('Students of this grade see a countdown, and the study plan suggests a daily goal from the days left. Leave empty for a grade with no national exam.'),
                 Toggle::make('is_active')->label('Show in the app')->default(true)
