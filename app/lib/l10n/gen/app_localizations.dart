@@ -580,7 +580,7 @@ abstract class AppLocalizations {
   /// No description provided for @downloadsSummary.
   ///
   /// In en, this message translates to:
-  /// **'{count} files · {size}'**
+  /// **'{count, plural, =1{1 file} other{{count} files}} · {size}'**
   String downloadsSummary(int count, String size);
 
   /// No description provided for @downloadsOtherGrades.
@@ -1354,7 +1354,7 @@ abstract class AppLocalizations {
   /// No description provided for @streakBest.
   ///
   /// In en, this message translates to:
-  /// **'Best: {count} weeks'**
+  /// **'Best: {count, plural, =1{1 week} other{{count} weeks}}'**
   String streakBest(int count);
 
   /// No description provided for @streakSemantics.
@@ -1420,7 +1420,7 @@ abstract class AppLocalizations {
   /// No description provided for @lastScores.
   ///
   /// In en, this message translates to:
-  /// **'Last {count} quizzes'**
+  /// **'{count, plural, =1{Last quiz} other{Last {count} quizzes}}'**
   String lastScores(int count);
 
   /// No description provided for @subjectsProgressLabel.

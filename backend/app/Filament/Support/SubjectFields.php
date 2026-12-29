@@ -15,12 +15,13 @@ use Illuminate\Database\Eloquent\Model;
 /** Subject and grade boxes. Every grade has a "Mathematics", so subjects are always listed under their grade. */
 class SubjectFields
 {
-    /** @return array<string,array<int,string>> "Grade 8" => [subject id => name] */
+    /** @return array<string,array<int,string>> "Grade 8" => [subject id => "Mathematics (Grade 8)"] */
     public static function options(): array
     {
         return Grade::with('subjects')->orderBy('sort_order')->get()
             ->filter(fn (Grade $g) => $g->subjects->isNotEmpty())
-            ->mapWithKeys(fn (Grade $g) => [$g->name => $g->subjects->pluck('name', 'id')->all()])->all();
+            // The grade stays in the name: a picked "Mathematics" would not say which of the five it is.
+            ->mapWithKeys(fn (Grade $g) => [$g->name => $g->subjects->mapWithKeys(fn (Subject $s) => [$s->id => "{$s->name} ({$g->name})"])->all()])->all();
     }
 
     public static function select(): Select

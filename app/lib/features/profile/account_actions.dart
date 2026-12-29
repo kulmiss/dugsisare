@@ -24,6 +24,7 @@ Future<void> deleteAccount(WidgetRef ref) async {
   for (final k in prefs.getKeys().toList()) {
     if (k == 'last_read' ||
         k == 'notification_settings' ||
+        k.startsWith('notifications_seen:') ||
         k.startsWith('page:') ||
         k.startsWith('quiz_') ||
         k.startsWith('progress:') ||

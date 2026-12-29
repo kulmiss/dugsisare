@@ -27,7 +27,23 @@ String? pushRoute(Map<String, dynamic> data) {
 
 void openPushRoute(GoRouter router, String route) {
   if (route == '/progress') {
-    router.go(route); // a tab
+    // Going to a tab closes every page above it. A quiz in progress asks first.
+    final nav = router.routerDelegate.navigatorKey.currentState;
+    Route<dynamic>? top;
+    nav?.popUntil((r) {
+      top = r;
+      return true;
+    });
+    if (top?.popDisposition == RoutePopDisposition.doNotPop) {
+      nav!.maybePop();
+      return;
+    }
+    // The question is already open.
+    if (top is DialogRoute &&
+        router.state.matchedLocation.startsWith('/quiz/')) {
+      return;
+    }
+    router.go(route);
   } else {
     router.push(route);
   }

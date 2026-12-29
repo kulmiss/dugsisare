@@ -50,6 +50,7 @@ class PaymentController extends Controller
             $lock->release();
         }
 
+        ignore_user_abort(true); // the phone may lose its connection meanwhile (LiteSpeed: also public/.htaccess)
         @set_time_limit(150); // the student has time to approve on the phone
         $result = $gateway->purchase($payment);
 
@@ -72,7 +73,7 @@ class PaymentController extends Controller
         }
 
         if ($payment->status === Payment::FAILED) {
-            return response()->json(['code' => 'payment_failed', 'message' => $payment->response_msg ?: 'The payment did not go through.', 'payment' => $payment->toApi()], 402);
+            return response()->json(['code' => 'payment_failed', 'message' => $payment->studentMessage() ?: 'The payment did not go through.', 'payment' => $payment->toApi()], 402);
         }
 
         // No answer yet. The WaafiPay webhook (or the admin) will finish it.

@@ -169,7 +169,7 @@
   "fileDamaged": "This file could not be opened. Delete it and download it again.",
   "signInToOpen": "Sign in to open files",
   "signInToOpenBody": "Your downloads stay on this phone. Sign in again to open them.",
-  "downloadsSummary": "{count} files · {size}",
+  "downloadsSummary": "{count, plural, =1{1 file} other{{count} files}} · {size}",
   "@downloadsSummary": {
     "placeholders": {
       "count": {
@@ -436,7 +436,7 @@
   "streakDoneThisWeek": "This week is done. See you next week.",
   "streakKeepGoing": "Finish 1 quiz this week to keep your streak.",
   "streakStart": "Finish 1 quiz this week to start a streak.",
-  "streakBest": "Best: {count} weeks",
+  "streakBest": "Best: {count, plural, =1{1 week} other{{count} weeks}}",
   "@streakBest": {
     "placeholders": {
       "count": {
@@ -496,7 +496,7 @@
   "scoresLabel": "SCORES",
   "averageScore": "Average",
   "quizzesDone": "Quizzes",
-  "lastScores": "Last {count} quizzes",
+  "lastScores": "{count, plural, =1{Last quiz} other{Last {count} quizzes}}",
   "@lastScores": {
     "placeholders": {
       "count": {

@@ -122,9 +122,13 @@ class NotificationSettingsController extends Notifier<NotificationSettings> {
     if (!ref.mounted || ref.read(authControllerProvider) is! SignedIn) return;
     final dio = ref.read(dioProvider);
     try {
+      final changes = _changes;
       final res = await dio.get<Map<String, dynamic>>('/notifications');
       if (!ref.mounted) return;
-      await _save(NotificationSettings.fromJson(res.data!));
+      // A switch changed meanwhile is newer than this answer.
+      if (changes == _changes && _onServer == null) {
+        await _save(NotificationSettings.fromJson(res.data!));
+      }
     } on DioException {
       // Offline: keep the saved choices.
     }
@@ -186,6 +190,8 @@ class NotificationSettingsController extends Notifier<NotificationSettings> {
 
   /// All at once, so nothing of this runs late and changes the next student's choices.
   void _leaveTopics() {
+    _changes++;
+    _onServer = null;
     state = const NotificationSettings();
     unawaited(ref.read(sharedPreferencesProvider).remove(_key));
     _leaveGradeTopics();
@@ -198,20 +204,44 @@ class NotificationSettingsController extends Notifier<NotificationSettings> {
         .setString(_key, jsonEncode(s.toJson()));
   }
 
+  /// Counts the changes, so an answer to an older one never replaces a newer one.
+  int _changes = 0;
+
+  /// What the server has, while changes are on their way to it.
+  NotificationSettings? _onServer;
+  Future<void> _sending = Future.value();
+
   /// Changes one setting. Shown at once; put back if the server says no.
+  /// Two quick changes are sent one after the other, so the last one wins.
   Future<bool> update(NotificationSettings next) async {
-    final before = state;
+    final change = ++_changes;
+    _onServer ??= state;
     await _save(next);
     _syncTopics();
+    final sent = _sending.then((_) => _send(change, next));
+    _sending = sent;
+    return sent;
+  }
+
+  Future<bool> _send(int change, NotificationSettings next) async {
+    if (!ref.mounted || _onServer == null) return false; // signed out meanwhile
     try {
       final res = await ref
           .read(dioProvider)
           .put<Map<String, dynamic>>('/notifications', data: next.toJson());
-      if (ref.mounted) await _save(NotificationSettings.fromJson(res.data!));
+      if (!ref.mounted || _onServer == null) return true;
+      final saved = NotificationSettings.fromJson(res.data!);
+      // Cleared before the save: a change made during it starts afresh.
+      _onServer = change == _changes ? null : saved;
+      if (change == _changes) await _save(saved);
       return true;
     } on DioException {
       if (!ref.mounted) return false;
-      await _save(before);
+      // A newer change also holds this one, and is sent next.
+      if (change != _changes) return true;
+      final saved = _onServer!;
+      _onServer = null;
+      await _save(saved);
       _syncTopics();
       return false;
     }

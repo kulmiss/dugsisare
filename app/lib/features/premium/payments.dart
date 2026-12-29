@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -122,13 +124,27 @@ class PaymentsRepository {
       }
       return PayApproved(payment);
     } on DioException catch (e) {
-      // Timeout or no network: the payment may still finish on the server.
-      if (e.type == DioExceptionType.receiveTimeout) {
-        return const PayPending(null);
-      }
+      if (_answerLost(e)) return const PayPending(null);
       throw toApiException(e);
     }
   }
+
+  /// True when the payment was sent but no real answer came back. It may still finish
+  /// on the server, so it must not be shown as failed: the student would pay twice.
+  static bool _answerLost(DioException e) => switch (e.type) {
+    DioExceptionType.receiveTimeout => true,
+    // The connection broke while waiting. Without internet it is a SocketException.
+    DioExceptionType.connectionError => e.error is HttpException,
+    // Dio reports a socket that breaks after the request was sent as "unknown".
+    DioExceptionType.unknown =>
+      e.error is SocketException || e.error is HttpException,
+    // The web server in front gave up, or the server stopped half way.
+    // Our own refusals always carry a code.
+    DioExceptionType.badResponse =>
+      e.response!.statusCode! >= 500 &&
+          toApiException(e).code == 'http_${e.response!.statusCode}',
+    _ => false,
+  };
 
   /// Asks the server about one payment again.
   Future<Payment> check(int id) async {

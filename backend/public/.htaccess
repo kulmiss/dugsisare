@@ -13,6 +13,11 @@
     RewriteCond %{HTTP:x-xsrf-token} .
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
+    # LiteSpeed stops PHP at once when the phone loses its connection. While a payment waits for
+    # the student's PIN that would lose the answer: money taken, no Premium. Let it finish.
+    RewriteCond %{REQUEST_URI} ^/api/v1/payments/?$
+    RewriteRule .* - [E=noabort:1,E=noconntimeout:1]
+
     # Redirect Trailing Slashes If Not A Folder...
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_URI} (.+)/$

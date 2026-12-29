@@ -112,7 +112,9 @@ class AuthController extends Notifier<AuthState> {
     final prefs = ref.read(sharedPreferencesProvider);
     await prefs.remove(_userKey);
     for (final k in prefs.getKeys().toList()) {
-      if (k.startsWith('progress:')) await prefs.remove(k);
+      if (k.startsWith('progress:') || k.startsWith('notification_history:')) {
+        await prefs.remove(k);
+      }
     }
   }
 

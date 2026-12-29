@@ -6,6 +6,7 @@ use App\Models\Device;
 use App\Models\Exam;
 use App\Models\Grade;
 use App\Models\Quiz;
+use App\Models\SentNotification;
 use App\Models\Subject;
 use App\Models\Textbook;
 use App\Services\Google\GoogleKeyProvider;
@@ -189,6 +190,56 @@ class PushCommandsTest extends PushTestCase
         $this->travelTo($this->at('2026-12-16 10:45'));
         $this->artisan('dugsi:push-new-content');
         $this->assertCount(2, $this->sentMessages());
+    }
+
+    public function test_new_content_is_announced_later_when_firebase_was_down(): void
+    {
+        $up = false;
+        $this->fakeFirebase(['fcm.googleapis.com/*' => function () use (&$up) {
+            return $up ? Http::response(['name' => 'ok']) : Http::response(['error' => ['status' => 'UNAVAILABLE']], 503);
+        }]);
+        $this->travelTo($this->at('2026-12-16 10:00'));
+        $this->artisan('dugsi:push-new-content');
+        $this->travelTo($this->at('2026-12-16 10:10'));
+        Textbook::factory()->create();
+        $this->travelTo($this->at('2026-12-16 10:15'));
+        $this->artisan('dugsi:push-new-content');
+        $this->assertSame(0, SentNotification::count());
+
+        $up = true;
+        $this->travelTo($this->at('2026-12-16 10:30'));
+        $this->artisan('dugsi:push-new-content');
+        $this->assertSame(['New textbook'], SentNotification::pluck('title')->all());
+
+        $this->travelTo($this->at('2026-12-16 10:45'));
+        $this->artisan('dugsi:push-new-content');
+        $this->assertSame(1, SentNotification::count());
+    }
+
+    public function test_content_is_no_longer_new_after_a_day_without_firebase(): void
+    {
+        $this->fakeFirebase(['fcm.googleapis.com/*' => Http::response([], 503)]);
+        $this->travelTo($this->at('2026-12-16 10:00'));
+        $this->artisan('dugsi:push-new-content');
+        $this->travelTo($this->at('2026-12-16 10:10'));
+        Textbook::factory()->create();
+        $this->travelTo($this->at('2026-12-17 10:15'));
+        $this->artisan('dugsi:push-new-content');
+        $this->assertTrue(now()->equalTo(app(Settings::class)->fresh()->get('push_content_since')));
+    }
+
+    public function test_a_new_token_saved_while_the_old_one_is_refused_is_kept(): void
+    {
+        $this->travelTo($this->at('2026-12-16 20:00'));
+        $u = $this->studentWithPhone();
+        $this->fakeFirebase(['fcm.googleapis.com/*' => function () {
+            // The phone reports its new token while Firebase is still answering about the old one.
+            Device::query()->update(['push_token' => 'new']);
+
+            return Http::response(['error' => ['status' => 'NOT_FOUND']], 404);
+        }]);
+        $this->artisan('dugsi:study-reminders');
+        $this->assertSame(['new'], $u->pushTokens());
     }
 
     public function test_each_grade_hears_only_about_its_own_papers_and_a_hidden_grade_about_nothing(): void

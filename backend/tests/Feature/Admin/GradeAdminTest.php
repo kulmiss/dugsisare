@@ -61,6 +61,8 @@ class GradeAdminTest extends AdminTestCase
     {
         $this->seed(DatabaseSeeder::class);
         $this->assertSame(['Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12'], array_keys(SubjectFields::options()));
+        // Once picked, only this text is shown.
+        $this->assertContains('Mathematics (Grade 8)', SubjectFields::options()['Grade 8']);
         $this->get('/admin/exams/create')->assertOk();
 
         $eight = Grade::where('name', 'Grade 8')->sole();

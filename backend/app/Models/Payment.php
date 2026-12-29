@@ -49,6 +49,18 @@ class Payment extends Model
         return substr($this->phone, 0, 4).'•••'.substr($this->phone, -4);
     }
 
+    /** WaafiPay often answers with a code such as RCS_USER_REJECTED. Students get words instead. */
+    public function studentMessage(): ?string
+    {
+        if (! preg_match('/^[A-Z0-9_]+$/', (string) $this->response_msg) || $this->status !== self::FAILED) {
+            return $this->response_msg;
+        }
+
+        return preg_match('/REJECT|CANCEL|DECLINE/', $this->response_msg)
+            ? 'You did not approve the payment on your phone.'
+            : 'The payment did not go through.';
+    }
+
     public function toApi(): array
     {
         $iso = fn ($d) => $d?->utc()->format('Y-m-d\TH:i:s\Z');
@@ -62,7 +74,7 @@ class Payment extends Model
             'phone' => $this->maskedPhone(),
             'status' => $this->status,
             'transaction_id' => $this->transaction_id,
-            'message' => $this->response_msg,
+            'message' => $this->studentMessage(),
             'period_start' => $iso($this->period_start),
             'period_end' => $iso($this->period_end),
             'paid_at' => $iso($this->paid_at),

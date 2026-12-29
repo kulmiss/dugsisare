@@ -8,6 +8,7 @@ use App\Services\Premium\PremiumService;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
@@ -98,6 +99,22 @@ class PaymentTest extends TestCase
         $this->assertSame('5306', Payment::sole()->response_code);
     }
 
+    public function test_students_never_read_technical_codes(): void
+    {
+        foreach ([
+            'RCS_USER_REJECTED' => 'You did not approve the payment on your phone.',
+            'RCS_NO_ROUTE_FOUND' => 'The payment did not go through.',
+            'Your balance is not enough.' => 'Your balance is not enough.',
+        ] as $fromWaafi => $shown) {
+            Http::swap(new Factory);
+            Http::fake(['*' => Http::response(['responseCode' => '5310', 'responseMsg' => $fromWaafi, 'params' => null])]);
+            $res = $this->postJson('/api/v1/payments', ['plan' => 'monthly', 'phone' => '615123456'])->assertStatus(402);
+            $this->assertSame([$shown, $shown], [$res->json('message'), $res->json('payment.message')]);
+            // The admin still sees the code, for WaafiPay support.
+            $this->assertSame($fromWaafi, Payment::latest('id')->first()->response_msg);
+        }
+    }
+
     public function test_no_answer_from_waafipay_leaves_payment_pending(): void
     {
         Http::fake(fn () => throw new ConnectionException('timeout'));
@@ -105,6 +122,23 @@ class PaymentTest extends TestCase
         $this->postJson('/api/v1/payments', ['plan' => 'monthly', 'phone' => '615123456'])
             ->assertStatus(202)->assertJsonPath('payment.status', 'pending');
         $this->assertNull($this->user->refresh()->premium_until);
+    }
+
+    /** The app is often in the background while the student types the PIN, and phones lose connections. */
+    public function test_a_payment_is_finished_when_the_phone_loses_its_connection(): void
+    {
+        ignore_user_abort(false);
+        Http::fake(function () {
+            $this->assertSame(1, ignore_user_abort());
+
+            return Http::response($this->approved());
+        });
+        $this->postJson('/api/v1/payments', ['plan' => 'yearly', 'phone' => '615123456'])->assertOk();
+
+        // LiteSpeed (the live server) kills PHP on a lost connection unless told not to.
+        // https://docs.litespeedtech.com/cp/cpanel/long-run-script/
+        $rules = file_get_contents(public_path('.htaccess'));
+        $this->assertMatchesRegularExpression('~REQUEST_URI} \^/api/v1/payments/\?\$\s+RewriteRule \.\* - \[E=noabort:1,~', $rules);
     }
 
     public function test_webhook_approval_during_a_slow_answer_is_not_undone(): void

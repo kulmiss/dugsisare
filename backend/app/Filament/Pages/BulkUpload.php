@@ -72,14 +72,15 @@ class BulkUpload extends Page
         return $schema->components([
             Form::make([EmbeddedSchema::make('form')])
                 ->id('form')
-                ->livewireSubmitHandler('upload')
-                ->footer([Actions::make([Action::make('upload')->label('Upload all')->submit('upload')])]),
+                ->livewireSubmitHandler('addFiles')
+                ->footer([Actions::make([Action::make('upload')->label('Upload all')->submit('addFiles')])]),
             Text::make(fn () => $this->skipped ? 'Not added: '.implode(' · ', $this->skipped) : '')
                 ->color('danger'),
         ]);
     }
 
-    public function upload(): void
+    /** Not named "upload": in the browser Livewire keeps that name for its own file picker. */
+    public function addFiles(): void
     {
         $state = $this->form->getState();
         $names = $state['file_names'] ?? [];

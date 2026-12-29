@@ -79,7 +79,7 @@ class SignInScreen extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           SizedBox(
-                            width: 32,
+                            width: MediaQuery.textScalerOf(context).scale(32),
                             child: Text('0${i + 1}', style: t.bodySmall),
                           ),
                           Expanded(

@@ -11,6 +11,7 @@ import 'package:dugsisare/features/premium/premium_access.dart';
 import 'package:dugsisare/features/progress/progress_models.dart';
 import 'package:dugsisare/features/progress/progress_repository.dart';
 import 'package:dugsisare/l10n/gen/app_localizations_en.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -372,6 +373,60 @@ void main() {
       await settle(t);
       expect(c.read(notificationSettingsProvider).streak, isTrue);
       expect(find.text(l.goalSaveFailed), findsOneWidget);
+    });
+
+    group('two switches tapped quickly on a slow connection', () {
+      /// Turns off quizzes, then streaks, before the first answer is there.
+      Future<(ProviderContainer, List<Object?>)> twoTaps(
+        WidgetTester t,
+        List<int> answers,
+      ) async {
+        final fake = api();
+        final (_, c) = await pumpApp(t, prefs: signedInPrefs, api: fake);
+        final first = Completer<void>();
+        final saved = <Object?>[];
+        var n = 0;
+        fake
+          ..hold = ((o) =>
+              o.method == 'PUT' && (o.data as Map)['streak'] == true
+              ? first.future
+              : null)
+          ..on('PUT', '/notifications', (o) {
+            final status = answers[n++];
+            if (status == 200) saved.add(o.data);
+            return (status, status == 200 ? o.data : {'code': 'x'});
+          });
+        NotificationSettings now() => c.read(notificationSettingsProvider);
+        final ctrl = c.read(notificationSettingsProvider.notifier);
+        ctrl.update(now().copyWith(newQuizzes: false)).ignore();
+        await settle(t);
+        ctrl.update(now().copyWith(streak: false)).ignore();
+        await settle(t);
+        first.complete();
+        await settle(t);
+        return (c, saved);
+      }
+
+      testWidgets('both stay off, on the server too', (t) async {
+        final (c, saved) = await twoTaps(t, [200, 200]);
+        final s = c.read(notificationSettingsProvider);
+        expect((s.newQuizzes, s.streak), (false, false));
+        expect((saved.last as Map)['new_quizzes'], false);
+        expect((saved.last as Map)['streak'], false);
+      });
+
+      testWidgets('the first save failing does not undo the second', (t) async {
+        final (c, saved) = await twoTaps(t, [500, 200]);
+        final s = c.read(notificationSettingsProvider);
+        expect(s.toJson(), saved.last);
+        expect(s.streak, isFalse);
+      });
+
+      testWidgets('both failing puts both back', (t) async {
+        final (c, _) = await twoTaps(t, [500, 500]);
+        final s = c.read(notificationSettingsProvider);
+        expect((s.newQuizzes, s.streak), (true, true));
+      });
     });
 
     testWidgets('Firebase not answering does not hold back the save', (

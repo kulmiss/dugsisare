@@ -9,9 +9,12 @@ use App\Filament\Support\PdfUpload;
 use App\Models\Exam;
 use App\Models\Subject;
 use App\Models\Textbook;
+use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use ReflectionClass;
+use ReflectionMethod;
 
 class ContentUploadTest extends AdminTestCase
 {
@@ -99,6 +102,29 @@ class ContentUploadTest extends AdminTestCase
         Storage::disk('content')->assertExists($book->file_path);
     }
 
+    /** In the browser wire:submit="upload" starts Livewire's own file picker, not our method: the button did nothing. */
+    public function test_no_admin_page_uses_a_button_name_that_livewire_keeps_for_itself(): void
+    {
+        $js = file_get_contents(base_path('vendor/livewire/livewire/dist/livewire.js'));
+        preg_match('/var aliases = \{(.*?)\};/s', $js, $m);
+        preg_match_all('/"(\w+)": "\$/', $m[1] ?? '', $names);
+        $this->assertContains('upload', $names[1]);
+
+        foreach (Filament::getPanel('admin')->getPages() as $page) {
+            foreach ((new ReflectionClass($page))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+                if ($method->getDeclaringClass()->getName() === $page) {
+                    $this->assertNotContains($method->getName(), $names[1], "$page::{$method->getName()}()");
+                }
+            }
+        }
+    }
+
+    public function test_a_missing_file_is_named_right_in_the_error(): void
+    {
+        Livewire::test(CreateExam::class)->call('create')
+            ->assertSee('The PDF file field is required.');
+    }
+
     public function test_bulk_upload_exams_reads_year_and_paper_from_file_names(): void
     {
         Livewire::test(BulkUpload::class)
@@ -112,7 +138,7 @@ class ContentUploadTest extends AdminTestCase
                     $this->pdf('2019-paper-1.pdf'),
                 ],
             ])
-            ->call('upload')
+            ->call('addFiles')
             ->assertHasNoFormErrors();
 
         $this->assertSame(3, Exam::count());
@@ -131,7 +157,7 @@ class ContentUploadTest extends AdminTestCase
                 'subject_id' => $this->math->id,
                 'files' => [$this->pdf('2022 paper 1.pdf'), $this->pdf('random scan.pdf')],
             ])
-            ->call('upload')
+            ->call('addFiles')
             ->assertSet('skipped', ['random scan.pdf: year or paper number not found in the file name']);
 
         $this->assertSame(1, Exam::count());
@@ -146,7 +172,7 @@ class ContentUploadTest extends AdminTestCase
                 'source_url' => 'https://moe.gov.so/books',
                 'files' => [$this->pdf('Mathematics_Student_Book_4.pdf'), $this->pdf('maths-teacher-guide.pdf')],
             ])
-            ->call('upload')
+            ->call('addFiles')
             ->assertHasNoFormErrors();
 
         $this->assertEqualsCanonicalizing(
@@ -211,7 +237,7 @@ class ContentUploadTest extends AdminTestCase
                 'kind' => 'exam', 'subject_id' => $this->math->id,
                 'files' => [$this->pdf('Mathematics 2023 Group 1 Paper 2.pdf'), $this->pdf('Map 1 2022.pdf')],
             ])
-            ->call('upload')
+            ->call('addFiles')
             ->assertSet('skipped', ['Map 1 2022.pdf: year or paper number not found in the file name']);
         $this->assertSame(['2023-2'], Exam::all()->map(fn ($e) => $e->year.'-'.$e->paper)->all());
     }

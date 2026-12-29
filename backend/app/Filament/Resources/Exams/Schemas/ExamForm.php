@@ -19,7 +19,7 @@ class ExamForm
         return $schema->components([
             Section::make('Exam paper')
                 ->description('One file per paper. Question papers only.')
-                ->columns(3)
+                ->columns(3)->columnSpanFull()
                 ->schema([
                     SubjectFields::select(),
                     TextInput::make('year')->integer()->required()

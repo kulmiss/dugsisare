@@ -11,6 +11,9 @@ class FakeApi implements HttpClientAdapter {
   /// Extra answer headers per "METHOD /path", for example an ETag.
   final Map<String, Map<String, String>> headers = {};
 
+  /// Makes an answer wait, for a slow connection. The handler runs after it.
+  Future<void>? Function(RequestOptions)? hold;
+
   void on(
     String method,
     String path,
@@ -28,6 +31,7 @@ class FakeApi implements HttpClientAdapter {
     Future<void>? cancel,
   ) async {
     requests.add(o);
+    await hold?.call(o);
     final h = handlers['${o.method} ${o.path}'];
     if (h == null) {
       throw DioException.connectionError(

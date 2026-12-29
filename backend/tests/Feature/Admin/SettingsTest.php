@@ -48,4 +48,15 @@ class SettingsTest extends AdminTestCase
             ->call('save')
             ->assertHasFormErrors(['price_monthly', 'price_yearly', 'min_app_version']);
     }
+
+    /** The app opens https://wa.me/<number>, which only works with the country code. */
+    public function test_a_whatsapp_number_is_saved_with_its_country_code(): void
+    {
+        $save = fn (string $number) => Livewire::test(AppSettings::class)->fillForm(['support_whatsapp' => $number])->call('save');
+        foreach (['061 234 5678' => '+252612345678', '61 2345678' => '+252612345678', '+252 61 234 5678' => '+252612345678', '00447911 123456' => '+447911123456', '+44 7911 123456' => '+447911123456', '' => null] as $typed => $saved) {
+            $save((string) $typed)->assertHasNoFormErrors();
+            $this->assertSame($saved, app(Settings::class)->fresh()->get('support_whatsapp'), (string) $typed);
+        }
+        $save('123 456')->assertHasFormErrors(['support_whatsapp'])->assertSee('The WhatsApp number');
+    }
 }

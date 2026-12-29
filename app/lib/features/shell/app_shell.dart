@@ -88,14 +88,21 @@ class _AppShellState extends ConsumerState<AppShell> {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (ref.watch(updateControllerProvider)) const _UpdateReadyBar(),
-            NavigationBar(
-              selectedIndex: selected < 0 ? 0 : selected,
-              onDestinationSelected: (i) {
-                HapticFeedback.selectionClick();
-                final b = branches[i];
-                shell.goBranch(b, initialLocation: b == shell.currentIndex);
-              },
-              destinations: [for (final b in branches) destinations[b]],
+            // On a narrow phone with large text "Downloads" would not fit on one line.
+            MediaQuery.withClampedTextScaling(
+              maxScaleFactor: (MediaQuery.sizeOf(context).width / 280).clamp(
+                1.0,
+                1.3,
+              ),
+              child: NavigationBar(
+                selectedIndex: selected < 0 ? 0 : selected,
+                onDestinationSelected: (i) {
+                  HapticFeedback.selectionClick();
+                  final b = branches[i];
+                  shell.goBranch(b, initialLocation: b == shell.currentIndex);
+                },
+                destinations: [for (final b in branches) destinations[b]],
+              ),
             ),
           ],
         ),
