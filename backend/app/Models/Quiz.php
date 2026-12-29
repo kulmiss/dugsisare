@@ -23,7 +23,7 @@ class Quiz extends Model
 
     protected function casts(): array
     {
-        return ['is_premium' => 'boolean', 'time_limit_minutes' => 'integer', 'approved_at' => 'datetime'];
+        return ['is_demo' => 'boolean', 'is_premium' => 'boolean', 'time_limit_minutes' => 'integer', 'approved_at' => 'datetime'];
     }
 
     protected static function booted(): void
@@ -32,6 +32,12 @@ class Quiz extends Model
         static::saving(function (Quiz $quiz) {
             if ($quiz->status === self::APPROVED && $quiz->approved_at === null) {
                 $quiz->approved_at = now();
+            }
+        });
+        // Demo data the admin rewrote is theirs now: removing the demo data must not delete it.
+        static::updating(function (Quiz $quiz) {
+            if ($quiz->isDirty('title')) {
+                $quiz->is_demo = false;
             }
         });
     }

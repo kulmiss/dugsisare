@@ -32,7 +32,8 @@ class ExamsTable
                 SubjectFields::gradeColumn()->hiddenOn(ExamsRelationManager::class),
                 TextColumn::make('subject.name')->sortable()->searchable()->hiddenOn(ExamsRelationManager::class),
                 TextColumn::make('year')->sortable(),
-                TextColumn::make('paper')->sortable()->formatStateUsing(fn ($state) => "Paper $state"),
+                TextColumn::make('paper')->sortable()->formatStateUsing(fn ($state) => "Paper $state")
+                    ->description(fn (Exam $record) => $record->is_demo ? 'Sample' : null),
                 IconColumn::make('is_premium')->label('Premium')->boolean()
                     ->trueIcon('heroicon-o-lock-closed')->falseIcon('heroicon-o-lock-open'),
                 TextColumn::make('file_size')->label('Size')->sortable()->formatStateUsing(fn ($state) => Number::fileSize((int) $state, 1)),

@@ -55,6 +55,19 @@ Open `https://api.yourdomain.com/admin` and sign in. 2FA is optional, but strong
 
 **Upload size.** PDFs can be up to 50 MB. `public/.user.ini` in the code already asks PHP for that. Check it in cPanel → *MultiPHP INI Editor* (choose the domain): `upload_max_filesize` must be 50M or more and `post_max_size` a little higher. Some hosts ignore `.user.ini`; then set the two values there.
 
+### Demo data (optional)
+To see the app and the admin full before you have real content:
+```bash
+php artisan dugsi:demo-data add       # sample exams, books, quizzes, students, scores and payments in every grade
+php artisan dugsi:demo-data remove    # deletes all of it
+```
+- `remove` deletes only demo rows and their files. Your own content, students, payments, settings and admin stay.
+- Every sample exam, book and quiz says "(sample)". Nobody gets a notification, email or payment request.
+- Upload a real exam for the same year and paper and it takes the place of the sample one.
+- A demo quiz whose title or questions you edit, or a demo file you replace, becomes yours and is not removed.
+- Scores that real students got in demo quizzes stay in their history.
+- The dashboard counts demo students and demo payments until you remove them. **Remove the demo data before launch.**
+
 ## 5. Cron (one line)
 cPanel → *Cron Jobs* → *Every minute*:
 ```

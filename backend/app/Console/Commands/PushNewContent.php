@@ -37,9 +37,9 @@ class PushNewContent extends Command
 
         $since = CarbonImmutable::parse($since);
         $on = $features->all();
-        $exams = ! ($on['notify_new_content'] && $on['exams']) ? collect() : Exam::with('subject.grade')->where('created_at', '>', $since)->where('created_at', '<=', $now)->get();
-        $books = ! ($on['notify_new_content'] && $on['textbooks']) ? collect() : Textbook::with('subject.grade')->where('created_at', '>', $since)->where('created_at', '<=', $now)->get();
-        $quizzes = ! ($on['notify_new_quizzes'] && $on['quizzes']) ? collect() : Quiz::visible()->with('subject.grade')->where('approved_at', '>', $since)->where('approved_at', '<=', $now)->get();
+        $exams = ! ($on['notify_new_content'] && $on['exams']) ? collect() : Exam::with('subject.grade')->where('is_demo', false)->where('created_at', '>', $since)->where('created_at', '<=', $now)->get();
+        $books = ! ($on['notify_new_content'] && $on['textbooks']) ? collect() : Textbook::with('subject.grade')->where('is_demo', false)->where('created_at', '>', $since)->where('created_at', '<=', $now)->get();
+        $quizzes = ! ($on['notify_new_quizzes'] && $on['quizzes']) ? collect() : Quiz::visible()->where('is_demo', false)->with('subject.grade')->where('approved_at', '>', $since)->where('approved_at', '<=', $now)->get();
 
         // Each grade hears only about its own papers. A hidden grade hears nothing.
         $grades = $exams->concat($books)->concat($quizzes)->pluck('subject.grade')->filter(fn ($g) => $g?->is_active)->unique('id');

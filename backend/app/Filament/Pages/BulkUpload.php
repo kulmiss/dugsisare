@@ -98,7 +98,7 @@ class BulkUpload extends Page
 
                     continue;
                 }
-                $exists = Exam::where(['subject_id' => $state['subject_id'], 'year' => $parsed['year'], 'paper' => $parsed['paper']])->exists();
+                $exists = Exam::where(['subject_id' => $state['subject_id'], 'year' => $parsed['year'], 'paper' => $parsed['paper'], 'is_demo' => false])->exists();
                 if ($exists) {
                     $disk->delete($path);
                     $this->skipped[] = "$original: this year and paper already exist";

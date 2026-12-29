@@ -27,7 +27,8 @@ class ExamForm
                     Select::make('paper')->options([1 => 'Paper 1', 2 => 'Paper 2'])->required()->default(1)
                         ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule, Get $get) => $rule
                             ->where('subject_id', $get('subject_id'))
-                            ->where('year', $get('year')))
+                            ->where('year', $get('year'))
+                            ->where('is_demo', 0))
                         ->validationMessages(['unique' => 'This subject already has this year and paper.']),
                     Toggle::make('is_premium')->label('Premium')->helperText('Off = free for everyone.')->columnSpanFull(),
                     PdfUpload::make('exams')->required()->columnSpanFull(),
