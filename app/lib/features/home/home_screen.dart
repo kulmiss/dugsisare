@@ -38,6 +38,13 @@ class HomeScreen extends ConsumerWidget {
     final title = auth is SignedIn
         ? l.greetingName(greeting, auth.user.firstName)
         : greeting;
+    // Large text, a small phone or a long name: the greeting gets the whole width,
+    // or its words break in the middle.
+    final media = MediaQuery.of(context);
+    final wideTitle =
+        media.textScaler.scale(10) > 11 ||
+        media.size.width < 350 ||
+        title.split(' ').any((w) => w.length > 11);
     final catalog = ref.watch(visibleCatalogProvider);
     final config = ref.watch(configProvider).value;
     final exam = ref.watch(examProvider);
@@ -81,8 +88,10 @@ class HomeScreen extends ConsumerWidget {
                           DateFormat('EEEE, d MMMM').format(now).toUpperCase(),
                           style: t.labelSmall,
                         ),
-                        const SizedBox(height: 4),
-                        Text(title, style: t.headlineSmall),
+                        if (!wideTitle) ...[
+                          const SizedBox(height: 4),
+                          Text(title, style: t.headlineSmall),
+                        ],
                       ],
                     ),
                   ),
@@ -112,6 +121,10 @@ class HomeScreen extends ConsumerWidget {
                   ],
                 ],
               ),
+              if (wideTitle) ...[
+                const SizedBox(height: 4),
+                Text(title, style: t.headlineSmall),
+              ],
               if (config?.announcement case final a? when a.isNotEmpty) ...[
                 const SizedBox(height: 18),
                 Hairline(

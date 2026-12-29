@@ -315,7 +315,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String downloadsSummary(int count, String size) {
-    return '$count files · $size';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files',
+      one: '1 file',
+    );
+    return '$_temp0 · $size';
   }
 
   @override
@@ -784,7 +790,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String streakBest(int count) {
-    return 'Best: $count weeks';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count weeks',
+      one: '1 week',
+    );
+    return 'Best: $_temp0';
   }
 
   @override
@@ -838,7 +850,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String lastScores(int count) {
-    return 'Last $count quizzes';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Last $count quizzes',
+      one: 'Last quiz',
+    );
+    return '$_temp0';
   }
 
   @override

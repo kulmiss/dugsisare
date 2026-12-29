@@ -63,6 +63,9 @@ class StreakCard extends StatelessWidget {
     final c = context.ds;
     final t = Theme.of(context).textTheme;
     final l = AppLocalizations.of(context);
+    // With very large text the two do not fit beside each other.
+    final large = MediaQuery.textScalerOf(context).scale(10) > 14;
+    final best = Text(l.streakBest(streak.best), style: t.bodySmall);
     final note = streak.activeThisWeek
         ? l.streakDoneThisWeek
         : (streak.current > 0 ? l.streakKeepGoing : l.streakStart);
@@ -88,10 +91,10 @@ class StreakCard extends StatelessWidget {
                   style: t.titleLarge!.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
-              if (streak.best > 0)
-                Text(l.streakBest(streak.best), style: t.bodySmall),
+              if (streak.best > 0 && !large) best,
             ],
           ),
+          if (streak.best > 0 && large) best,
           const SizedBox(height: 6),
           Text(note, style: t.bodyMedium!.copyWith(color: c.muted)),
           const SizedBox(height: 14),

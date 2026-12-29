@@ -561,7 +561,14 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(v, style: t.titleLarge!.copyWith(fontWeight: FontWeight.w700)),
+            // Very large text: smaller, not cut into "20" and "%".
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                v,
+                style: t.titleLarge!.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
             Text(label, style: t.bodySmall),
           ],
         ),
