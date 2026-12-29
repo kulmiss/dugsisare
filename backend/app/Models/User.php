@@ -17,7 +17,7 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use SensitiveParameter;
 
-#[Fillable(['name', 'email', 'password', 'google_id', 'avatar_url', 'is_admin', 'banned_at', 'last_seen_at', 'grade_id', 'app_authentication_secret', 'premium_until',
+#[Fillable(['name', 'email', 'password', 'google_id', 'avatar_url', 'is_admin', 'banned_at', 'last_seen_at', 'grade_id', 'region', 'app_authentication_secret', 'premium_until',
     'daily_goal', 'notify_new_content', 'notify_new_quizzes', 'notify_daily_reminder', 'notify_streak', 'reminder_time', 'reminded_on', 'streak_warned_on'])]
 #[Hidden(['password', 'remember_token', 'app_authentication_secret', 'app_authentication_recovery_codes'])]
 class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery

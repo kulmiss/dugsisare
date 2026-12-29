@@ -9,6 +9,7 @@ use App\Models\Device;
 use App\Models\User;
 use App\Services\Google\GoogleIdTokenVerifier;
 use App\Services\Progress\ProgressService;
+use App\Support\Regions;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -115,6 +116,18 @@ class AuthController extends Controller
         ]);
         $user = $request->user();
         $user->update(['grade_id' => $data['grade_id']]);
+
+        return response()->json(['user' => new UserResource($user)]);
+    }
+
+    /** The region the student is from, for the admin. */
+    public function updateRegion(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'region' => ['required', 'string', Rule::in(array_keys(Regions::ALL))],
+        ]);
+        $user = $request->user();
+        $user->update(['region' => $data['region']]);
 
         return response()->json(['user' => new UserResource($user)]);
     }

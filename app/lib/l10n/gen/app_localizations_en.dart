@@ -138,6 +138,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'You see the subjects of your grade. You can change it later in Profile.';
 
   @override
+  String get welcomeGradesOffline =>
+      'No internet right now. Tap Next, and pick your grade on Home later.';
+
+  @override
+  String get regionLabel => 'REGION';
+
+  @override
+  String get regionPick => 'Pick your region';
+
+  @override
+  String get regionQuestion => 'Which region are you from?';
+
+  @override
+  String get regionQuestionBody => 'You can change it later in Profile.';
+
+  @override
   String get nothingYet => 'Nothing here yet';
 
   @override

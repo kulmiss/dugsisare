@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Users\Schemas;
 
 use App\Models\User;
 use App\Services\Progress\ProgressService;
+use App\Support\Regions;
 use Carbon\CarbonImmutable;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
@@ -19,6 +20,7 @@ class UserForm
                 TextInput::make('name')->disabled()->dehydrated(false),
                 TextInput::make('email')->disabled()->dehydrated(false),
                 TextInput::make('grade')->formatStateUsing(fn (?User $record) => $record?->grade?->name)->disabled()->dehydrated(false)->placeholder('Not picked yet'),
+                TextInput::make('region')->formatStateUsing(fn (?User $record) => Regions::name($record?->region))->disabled()->dehydrated(false)->placeholder('Not picked yet'),
                 TextInput::make('last_seen_at')->label('Last seen')->formatStateUsing(fn (?User $record) => self::when($record?->last_seen_at))->disabled()->dehydrated(false),
                 TextInput::make('premium_until')->label('Premium until')->formatStateUsing(fn (?User $record) => self::when($record?->premium_until))->disabled()->dehydrated(false)->placeholder('Free'),
                 TextInput::make('banned_at')->label('Banned')->formatStateUsing(fn (?User $record) => self::when($record?->banned_at))->disabled()->dehydrated(false)->placeholder('No'),

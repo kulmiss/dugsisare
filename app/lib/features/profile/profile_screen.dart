@@ -20,6 +20,8 @@ import '../premium/premium_access.dart';
 import '../progress/progress_models.dart';
 import '../progress/progress_repository.dart';
 import '../progress/progress_widgets.dart';
+import '../region/region_controller.dart';
+import '../region/region_sheet.dart';
 import 'account_actions.dart';
 import '../shell/app_shell.dart';
 import '../../core/widgets/format.dart';
@@ -97,6 +99,7 @@ class ProfileScreen extends ConsumerWidget {
               const GoogleButton(),
             ],
             const _GradeRow(),
+            const _RegionRow(),
             SectionLabel(l.appearance),
             const ThemePicker(),
             const HelpLinks(),
@@ -151,6 +154,29 @@ class _GradeRow extends ConsumerWidget {
           title: Text(catalog.needsGrade ? l.gradePick : catalog.grade!.name),
           trailing: Icon(Icons.chevron_right, color: context.ds.muted),
           onTap: () => showGradeSheet(context),
+        ),
+      ],
+    );
+  }
+}
+
+/// "Region  ·  Banaadir".
+class _RegionRow extends ConsumerWidget {
+  const _RegionRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionLabel(l.regionLabel),
+        ListTile(
+          key: const Key('region-row'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(regions[ref.watch(regionChoiceProvider)] ?? l.regionPick),
+          trailing: Icon(Icons.chevron_right, color: context.ds.muted),
+          onTap: () => showRegionSheet(context),
         ),
       ],
     );

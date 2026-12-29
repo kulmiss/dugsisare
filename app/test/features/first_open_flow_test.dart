@@ -1,22 +1,71 @@
 import 'package:dugsisare/l10n/gen/app_localizations_en.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../helpers/fake_api.dart';
 import '../helpers/pump_app.dart';
+import '../helpers/sample_data.dart';
 
 final l = AppLocalizationsEn();
 
 void main() {
-  testWidgets('first open shows 3 welcome screens, then Home', (t) async {
-    await pumpApp(t);
-    expect(find.text(l.welcome1Title), findsOneWidget);
+  FilledButton button(WidgetTester t) => t.widget(find.byType(FilledButton));
+
+  testWidgets('first open: 3 welcome screens, grade, region, then Home', (
+    t,
+  ) async {
+    final fake = FakeApi()..on('GET', '/catalog', (_) => (200, fiveGradesJson));
+    await pumpApp(t, api: fake);
+    for (final title in [l.welcome1Title, l.welcome2Title, l.welcome3Title]) {
+      expect(find.text(title), findsOneWidget);
+      await t.tap(find.text(l.next));
+      await t.pumpAndSettle();
+    }
+    expect(find.text(l.gradeQuestion), findsOneWidget);
+    expect(find.text(l.skip), findsNothing);
+    expect(button(t).onPressed, isNull);
+    // A swipe does not pass the question.
+    await t.drag(find.byType(PageView), const Offset(-350, 0));
+    await t.pumpAndSettle();
+    expect(find.text(l.gradeQuestion), findsOneWidget);
+    await t.tap(find.text('Grade 8'));
+    await t.pumpAndSettle();
     await t.tap(find.text(l.next));
     await t.pumpAndSettle();
-    expect(find.text(l.welcome2Title), findsOneWidget);
-    await t.tap(find.text(l.next));
+
+    expect(find.text(l.regionQuestion), findsOneWidget);
+    expect(button(t).onPressed, isNull);
+    await scrollListTo(t, 'welcome-regions', find.text('Mudug'));
+    await t.tap(find.text('Mudug'));
     await t.pumpAndSettle();
-    expect(find.text(l.welcome3Title), findsOneWidget);
     await t.tap(find.text(l.getStarted));
-    await t.pumpAndSettle();
+    await settle(t);
+
+    expect(find.text(l.navHome), findsWidgets);
+    expect(find.text('Science'), findsOneWidget); // Grade 8
+    expect(find.text(l.gradeQuestion), findsNothing);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getInt('grade_id'), 2);
+    expect(prefs.getString('region'), 'mudug');
+    // Signed out: nothing leaves the phone.
+    expect(fake.requests.where((r) => r.method == 'PUT'), isEmpty);
+  });
+
+  testWidgets('Skip goes to the questions, and works without internet', (
+    t,
+  ) async {
+    await pumpApp(t);
+    await t.tap(find.text(l.skip));
+    await settle(t, rounds: 20);
+    expect(find.text(l.gradeQuestion), findsOneWidget);
+    await t.tap(find.text(l.next));
+    await settle(t);
+    expect(find.text(l.regionQuestion), findsOneWidget);
+    await t.tap(find.text('Awdal'));
+    await t.pump();
+    await t.tap(find.text(l.getStarted));
+    await settle(t);
     expect(find.text(l.navHome), findsWidgets);
   });
 

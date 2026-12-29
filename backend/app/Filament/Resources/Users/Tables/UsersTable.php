@@ -7,6 +7,7 @@ use App\Filament\Support\CsvExport;
 use App\Filament\Support\DateRangeFilter;
 use App\Models\Grade;
 use App\Models\User;
+use App\Support\Regions;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
@@ -32,6 +33,7 @@ class UsersTable
                 TextColumn::make('name')->searchable()->sortable(),
                 TextColumn::make('email')->searchable()->copyable(),
                 TextColumn::make('grade.name')->label('Grade')->placeholder('-'),
+                TextColumn::make('region')->formatStateUsing(fn (string $state) => Regions::name($state))->placeholder('-')->sortable(),
                 TextColumn::make('devices_count')->counts('devices')->label('Phones')->sortable()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('quiz_attempts_count')->counts('quizAttempts')->label('Quizzes')->sortable(),
                 TextColumn::make('average_score')->label('Avg score')
@@ -46,6 +48,7 @@ class UsersTable
             ])
             ->filters([
                 SelectFilter::make('grade')->attribute('grade_id')->options(fn () => Grade::orderBy('sort_order')->pluck('name', 'id')->all()),
+                SelectFilter::make('region')->options(Regions::ALL)->multiple(),
                 TernaryFilter::make('premium')->label('Premium')
                     ->trueLabel('Premium now')->falseLabel('Free')
                     ->queries(
@@ -76,6 +79,7 @@ class UsersTable
                     'Avg score %' => fn (User $u) => self::averageScore($u, withSign: false),
                     'Banned' => fn (User $u) => $u->isBanned(),
                     'Grade' => fn (User $u) => $u->grade?->name,
+                    'Region' => fn (User $u) => Regions::name($u->region),
                 ]),
             ])
             ->recordActions([EditAction::make()->label('Open'), ...UserResource::banActions()])

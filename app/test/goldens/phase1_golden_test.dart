@@ -21,13 +21,7 @@ void main() {
     });
 
     testWidgets('welcome $name', (t) async {
-      setPhoneSize(t);
-      await t.pumpWidget(
-        ProviderScope(
-          child: themed(WelcomeScreen(onDone: () {}), brightness: b),
-        ),
-      );
-      await t.pumpAndSettle();
+      await pumpApp(t, themeMode: ThemeMode.values.byName(name));
       await expectLater(
         find.byType(WelcomeScreen),
         matchesGoldenFile('phase1/welcome_$name.png'),

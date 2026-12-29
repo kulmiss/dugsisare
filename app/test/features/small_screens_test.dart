@@ -137,7 +137,19 @@ void main() {
       );
     }
 
-    testWidgets('welcome fits ($name)', (t) => open(t, null));
+    testWidgets('welcome fits ($name)', (t) async {
+      await open(t, null);
+      await t.tap(find.text(l.skip));
+      await settle(t);
+      expect(find.text(l.gradeQuestion), findsOneWidget);
+      final grade = find.byKey(const Key('welcome-grade-1'));
+      await scrollListTo(t, 'welcome-grades', grade);
+      await t.tap(grade);
+      await settle(t);
+      await t.tap(find.text(l.next));
+      await settle(t);
+      expect(find.text(l.regionQuestion), findsOneWidget);
+    });
 
     testWidgets('"please update" fits ($name)', (t) async {
       await open(t, '/home', minVersion: '9.0.0');
