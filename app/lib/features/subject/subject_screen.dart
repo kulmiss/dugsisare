@@ -106,7 +106,10 @@ class _SubjectScreenState extends ConsumerState<SubjectScreen> {
             ],
           ),
           const SizedBox(height: 24),
-          Icon(subjectIcon(s.icon), size: 22, color: c.text),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Icon(subjectIcon(s.icon), size: 22, color: c.text),
+          ),
           const SizedBox(height: 10),
           Text(s.name, style: t.headlineMedium),
           const SizedBox(height: 6),
