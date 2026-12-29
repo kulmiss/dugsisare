@@ -123,6 +123,8 @@
   "waiting": "Waiting…",
   "downloadFailed": "Download stopped. Tap to try again.",
   "premiumRequired": "This is a Premium file.",
+  "quizPremiumRequired": "This quiz is for Premium members.",
+  "signInToQuiz": "Sign in to take quizzes",
   "examYearLabel": "EXAM",
   "continueLabel": "CONTINUE",
   "pageOf": "Page {page} of {total}",
@@ -269,6 +271,7 @@
   "premiumBenefit4": "Download anything to read offline",
   "planYearly": "Yearly",
   "planMonthly": "Monthly",
+  "planGift": "Gift",
   "planSave": "Save {percent}%",
   "@planSave": {
     "placeholders": {

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Device;
 use App\Models\User;
+use App\Services\Progress\ProgressService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -41,8 +42,13 @@ class NotificationController extends Controller
                 $changes[$column] = $data[$in];
             }
         }
-        if (isset($changes['reminder_time']) && $changes['reminder_time'] !== $user->reminder_time) {
-            $changes['reminded_on'] = null; // a new time today may still fire today
+        $time = $changes['reminder_time'] ?? $user->reminder_time;
+        $turnedOn = ($changes['notify_daily_reminder'] ?? false) && ! $user->notify_daily_reminder;
+        if ($time !== $user->reminder_time || $turnedOn) {
+            // A new time later today may still fire today. A time that has already passed today
+            // waits for tomorrow: otherwise moving tonight's reminder to the morning, or turning
+            // reminders on in the evening, sends one right now.
+            $changes['reminded_on'] = ProgressService::remindedOnFor($time);
         }
         $user->forceFill($changes)->save();
 

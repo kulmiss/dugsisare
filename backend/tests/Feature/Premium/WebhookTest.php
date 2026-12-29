@@ -9,6 +9,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class WebhookTest extends TestCase
@@ -141,5 +142,40 @@ class WebhookTest extends TestCase
         $event->run($this->app);
         $this->assertDatabaseMissing('webhook_events', ['event_id' => 'old']);
         $this->assertDatabaseHas('webhook_events', ['event_id' => 'new']);
+    }
+
+    public function test_a_database_error_is_not_answered_as_a_duplicate(): void
+    {
+        // "200 duplicate" tells WaafiPay to stop: the student would have paid and never get Premium.
+        $p = $this->pending();
+        Schema::rename('webhook_events', 'webhook_events_away');
+        $this->send($this->event($p))->assertStatus(500);
+        Schema::rename('webhook_events_away', 'webhook_events');
+        $this->send($this->event($p))->assertOk();
+        $this->assertSame(Payment::APPROVED, $p->fresh()->status);
+    }
+
+    public function test_a_late_declined_message_never_undoes_an_approval_made_at_the_same_moment(): void
+    {
+        $p = $this->pending();
+        $done = false;
+        Payment::retrieved(function (Payment $loaded) use ($p, &$done) {
+            // Another request approves the payment right after this one has read it.
+            if (! $done && $loaded->id === $p->id) {
+                $done = true;
+                app(PremiumService::class)->approve($p, 'TX-1');
+            }
+        });
+        $this->send($this->event($p, 'DECLINED'))->assertOk();
+        $this->assertSame(Payment::APPROVED, $p->fresh()->status);
+    }
+
+    public function test_a_very_long_transaction_id_is_cut_to_fit(): void
+    {
+        $p = $this->pending();
+        $body = $this->event($p);
+        $body['payment']['transaction_id'] = str_repeat('9', 90);
+        $this->send($body)->assertOk();
+        $this->assertSame(64, strlen($p->fresh()->transaction_id));
     }
 }

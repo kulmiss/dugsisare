@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Services\Premium\PremiumService;
-use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
@@ -39,8 +39,9 @@ class WaafiWebhookController extends Controller
 
         try {
             DB::table('webhook_events')->insert(['event_id' => $eventId, 'created_at' => now()]);
-        } catch (QueryException) {
-            return response('duplicate', 200); // already handled
+        } catch (UniqueConstraintViolationException) {
+            // Only a repeated id. Any other database error must reach WaafiPay as a 500, so it tries again.
+            return response('duplicate', 200);
         }
 
         try {
@@ -69,9 +70,10 @@ class WaafiWebhookController extends Controller
 
                 return response('amount mismatch', 200);
             }
-            $premium->approve($payment, (string) ($pay['transaction_id'] ?? ''), 'webhook', 'Approved (webhook)');
-        } elseif (in_array($status, ['DECLINED', 'FAILED', 'CANCELLED'], true) && $payment->status === Payment::PENDING) {
-            $payment->update(['status' => Payment::FAILED, 'response_msg' => ucfirst(strtolower($status)).' (webhook)']);
+            $premium->approve($payment, mb_substr((string) ($pay['transaction_id'] ?? ''), 0, 64), 'webhook', 'Approved (webhook)');
+        } elseif (in_array($status, ['DECLINED', 'FAILED', 'CANCELLED'], true)) {
+            // Checked in the update itself: the payment may have been approved since it was read above.
+            Payment::whereKey($payment->id)->where('status', Payment::PENDING)->update(['status' => Payment::FAILED, 'response_msg' => ucfirst(strtolower($status)).' (webhook)']);
         }
 
         return response('ok', 200);

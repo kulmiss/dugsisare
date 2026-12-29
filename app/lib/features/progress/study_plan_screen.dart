@@ -6,6 +6,7 @@ import '../../core/api/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
+import '../../core/widgets/format.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../premium/premium_access.dart';
 import 'progress_models.dart';
@@ -107,7 +108,8 @@ class _StudyPlanScreenState extends ConsumerState<StudyPlanScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (plan.exam.isSet) ExamCountdownCard(exam: plan.exam),
+        if (plan.exam.showOn(ref.watch(clockProvider)()))
+          ExamCountdownCard(exam: plan.exam),
         SectionLabel(l.dailyGoalLabel),
         Hairline(
           child: Column(

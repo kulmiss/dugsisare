@@ -38,7 +38,7 @@ return [
     // Google sign-in. Comma-separated OAuth client ids allowed as the token audience
     // (the "Web" client id used as serverClientId in the app). Public, not secret.
     'google' => [
-        'client_ids' => array_values(array_filter(explode(',', (string) env('GOOGLE_CLIENT_IDS', '')))),
+        'client_ids' => array_values(array_filter(array_map('trim', explode(',', (string) env('GOOGLE_CLIENT_IDS', ''))))),
     ],
 
     // WaafiPay. Keys live ONLY in the server .env. Never in the app, never in git.

@@ -30,6 +30,14 @@ class PremiumAdminTest extends AdminTestCase
         $this->assertSame(1, Payment::where('status', Payment::MANUAL)->count());
     }
 
+    public function test_giving_premium_never_takes_away_paid_time(): void
+    {
+        $s = User::factory()->student()->create(['premium_until' => '2027-12-14 10:00:00']);
+        Livewire::test(EditUser::class, ['record' => $s->getRouteKey()])
+            ->callAction('grantPremium', ['until' => '2027-01-31']);
+        $this->assertSame('2027-12-14 10:00:00', $s->refresh()->premium_until->toDateTimeString());
+    }
+
     public function test_admin_confirms_a_stuck_payment_by_hand(): void
     {
         $p = Payment::factory()->create(['status' => Payment::PENDING, 'plan' => 'yearly', 'amount' => '8.00', 'user_id' => User::factory()->student()]);
@@ -76,5 +84,30 @@ class PremiumAdminTest extends AdminTestCase
     public function test_payments_page_opens(): void
     {
         $this->get('/admin/payments')->assertOk();
+    }
+
+    public function test_given_premium_ends_at_midnight_in_somalia(): void
+    {
+        $s = User::factory()->student()->create();
+        Livewire::test(EditUser::class, ['record' => $s->getRouteKey()])
+            ->callAction('grantPremium', ['until' => '2026-12-20']);
+        // 23:59 in Mogadishu. It used to be 02:59 on 21 Dec, so the app said "ends 21 Dec".
+        $this->assertSame('2026-12-20 20:59:59', $s->refresh()->premium_until->toDateTimeString());
+    }
+
+    public function test_payment_times_are_shown_in_somalia_time(): void
+    {
+        Payment::factory()->create(['status' => Payment::APPROVED, 'user_id' => User::factory()->student(),
+            'paid_at' => '2026-12-14 22:30:00', 'period_end' => '2027-01-14 22:30:00']);
+        Livewire::test(ListPayments::class)->assertSee('15 Dec 2026 01:30')->assertSee('15 Jan 2027');
+    }
+
+    public function test_premium_cannot_be_given_past_the_last_date_mysql_can_store(): void
+    {
+        $s = User::factory()->student()->create();
+        Livewire::test(EditUser::class, ['record' => $s->getRouteKey()])
+            ->callAction('grantPremium', ['until' => '2040-01-01'])
+            ->assertHasActionErrors(['until']);
+        $this->assertNull($s->refresh()->premium_until);
     }
 }

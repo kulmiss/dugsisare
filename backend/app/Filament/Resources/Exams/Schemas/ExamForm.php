@@ -22,7 +22,7 @@ class ExamForm
                 ->schema([
                     Select::make('subject_id')->label('Subject')
                         ->relationship('subject', 'name')->preload()->searchable()->required(),
-                    TextInput::make('year')->numeric()->required()
+                    TextInput::make('year')->integer()->required()
                         ->minValue(1990)->maxValue((int) date('Y') + 1)->default((int) date('Y') - 1),
                     Select::make('paper')->options([1 => 'Paper 1', 2 => 'Paper 2'])->required()->default(1)
                         ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule, Get $get) => $rule

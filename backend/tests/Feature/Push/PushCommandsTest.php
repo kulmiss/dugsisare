@@ -7,11 +7,15 @@ use App\Models\Exam;
 use App\Models\Quiz;
 use App\Models\Subject;
 use App\Models\Textbook;
+use App\Services\Google\GoogleKeyProvider;
 use App\Services\Push\FcmClient;
 use App\Support\Features;
 use App\Support\Settings;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Laravel\Sanctum\Sanctum;
+use Tests\Support\FakeGoogle;
 
 class PushCommandsTest extends PushTestCase
 {
@@ -48,6 +52,44 @@ class PushCommandsTest extends PushTestCase
         $this->assertSame('2026-12-16', $u->fresh()->reminded_on->toDateString());
 
         $this->travelTo($this->at('2026-12-17 19:05'));
+        $this->artisan('dugsi:study-reminders');
+        $this->assertCount(2, $this->sentMessages());
+    }
+
+    public function test_moving_the_reminder_earlier_after_today_s_reminder_does_not_send_a_second_one(): void
+    {
+        $this->fakeFirebase();
+        $u = $this->studentWithPhone(['reminder_time' => '19:00']);
+        $this->travelTo($this->at('2026-12-16 19:00'));
+        $this->artisan('dugsi:study-reminders');
+        $this->assertCount(1, $this->sentMessages());
+
+        // 20:00: the student moves tomorrow's reminder to the morning.
+        $this->travelTo($this->at('2026-12-16 20:00'));
+        Sanctum::actingAs($u);
+        $this->putJson('/api/v1/notifications', ['reminder_time' => '07:00'])->assertOk();
+        $this->artisan('dugsi:study-reminders');
+        $this->assertCount(1, $this->sentMessages());
+
+        $this->travelTo($this->at('2026-12-17 07:00'));
+        $this->artisan('dugsi:study-reminders');
+        $this->assertCount(2, $this->sentMessages());
+    }
+
+    public function test_moving_the_reminder_later_today_sends_it_again_at_the_new_time(): void
+    {
+        $this->fakeFirebase();
+        $u = $this->studentWithPhone(['reminder_time' => '07:00']);
+        $this->travelTo($this->at('2026-12-16 07:00'));
+        $this->artisan('dugsi:study-reminders');
+
+        $this->travelTo($this->at('2026-12-16 12:00'));
+        Sanctum::actingAs($u);
+        $this->putJson('/api/v1/notifications', ['reminder_time' => '19:00'])->assertOk();
+        $this->artisan('dugsi:study-reminders');
+        $this->assertCount(1, $this->sentMessages());
+
+        $this->travelTo($this->at('2026-12-16 19:00'));
         $this->artisan('dugsi:study-reminders');
         $this->assertCount(2, $this->sentMessages());
     }
@@ -184,5 +226,72 @@ class PushCommandsTest extends PushTestCase
                 && $claims['scope'] === FcmClient::SCOPE
                 && $claims['iss'] === 'push@dugsi-test.iam.gserviceaccount.com';
         });
+    }
+
+    public function test_a_student_who_joins_in_the_evening_gets_the_first_reminder_the_next_day(): void
+    {
+        $this->fakeFirebase();
+        $google = new FakeGoogle;
+        $this->app->instance(GoogleKeyProvider::class, $google);
+        config(['services.google.client_ids' => [FakeGoogle::CLIENT_ID]]);
+
+        $this->travelTo($this->at('2026-12-16 21:00'));
+        $this->postJson('/api/v1/auth/google', ['id_token' => $google->token([]), 'device_id' => 'd'])->assertOk();
+        Device::query()->update(['push_token' => 'tok']);
+        $this->artisan('dugsi:study-reminders');
+        $this->assertSame([], $this->sentMessages());
+
+        $this->travelTo($this->at('2026-12-17 19:00'));
+        $this->artisan('dugsi:study-reminders');
+        $this->assertCount(1, $this->sentMessages());
+    }
+
+    public function test_turning_reminders_on_after_the_time_waits_for_tomorrow(): void
+    {
+        $this->fakeFirebase();
+        $u = $this->studentWithPhone(['notify_daily_reminder' => false, 'reminder_time' => '19:00']);
+        Sanctum::actingAs($u);
+
+        $this->travelTo($this->at('2026-12-16 21:00'));
+        $this->putJson('/api/v1/notifications', ['daily_reminder' => true])->assertOk();
+        $this->artisan('dugsi:study-reminders');
+        $this->assertSame([], $this->sentMessages());
+
+        $this->travelTo($this->at('2026-12-17 19:00'));
+        $this->artisan('dugsi:study-reminders');
+        $this->assertCount(1, $this->sentMessages());
+    }
+
+    public function test_a_tap_on_a_notification_opens_the_app(): void
+    {
+        // Android looks for a screen that declares click_action. The app has none, so with it
+        // a tap does nothing. Without it Android opens the app's normal start screen.
+        $this->fakeFirebase();
+        app(FcmClient::class)->send(['topic' => 'x'], 'T', 'B', ['quiz_id' => 3]);
+        $this->assertArrayNotHasKey('click_action', $this->sentMessages()[0]['android']['notification'] ?? []);
+        $this->assertSame('3', $this->sentMessages()[0]['data']['quiz_id']);
+    }
+
+    public function test_a_killed_cron_run_does_not_block_the_next_ones_for_a_day(): void
+    {
+        $locks = collect(app(Schedule::class)->events())->filter(fn ($e) => $e->withoutOverlapping);
+        $this->assertGreaterThanOrEqual(4, $locks->count());
+        foreach ($locks as $e) {
+            $this->assertLessThanOrEqual(60, $e->expiresAt, $e->command);
+        }
+    }
+
+    public function test_two_reminder_runs_at_once_send_one_reminder(): void
+    {
+        $this->travelTo($this->at('2026-12-16 19:00'));
+        $u = $this->studentWithPhone(['reminder_time' => '19:00']);
+        $this->fakeFirebase(['fcm.googleapis.com/*' => function () use ($u) {
+            // While Firebase is answering, a second run must already see this student as done.
+            $this->assertSame('2026-12-16', $u->fresh()->reminded_on?->toDateString());
+
+            return Http::response(['name' => 'ok']);
+        }]);
+        $this->artisan('dugsi:study-reminders')->assertSuccessful();
+        $this->assertCount(1, $this->sentMessages());
     }
 }

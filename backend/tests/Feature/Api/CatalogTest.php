@@ -98,4 +98,10 @@ class CatalogTest extends TestCase
             ->assertJsonPath('prices.yearly', '9.00')
             ->assertJsonPath('prices.currency', 'USD');
     }
+
+    public function test_an_etag_renamed_by_apache_compression_still_gets_a_304(): void
+    {
+        $etag = $this->getJson('/api/v1/config')->headers->get('ETag');
+        $this->getJson('/api/v1/config', ['If-None-Match' => substr($etag, 0, -1).'-gzip"'])->assertStatus(304);
+    }
 }

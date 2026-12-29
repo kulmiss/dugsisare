@@ -98,12 +98,48 @@ class DownloadManager extends Notifier<Map<String, DownloadState>> {
 
   bool isDone(String key) => state[key]?.status == DownloadStatus.done;
 
+  /// True when this file is on the phone but the admin has since replaced it
+  /// on the server (for example a corrected exam paper).
+  bool isOutdated(ContentItem item) {
+    final saved = _index[item.key]?['item'];
+    if (saved is! Map) return false;
+    final old = saved['sha256'] as String?;
+    return old != null && item.sha256 != null && old != item.sha256;
+  }
+
+  /// Fetches the new version of an outdated file. The old copy stays and opens
+  /// until the new one is complete, and stays if the update fails (offline).
+  Future<void> update(ContentItem item) {
+    final s = state[item.key]?.status;
+    if (!isOutdated(item) ||
+        s == DownloadStatus.downloading ||
+        s == DownloadStatus.queued) {
+      return Future.value();
+    }
+    return _enqueue(item);
+  }
+
+  /// What to show when no download runs: the saved copy if there is one.
+  DownloadState _idle(String key) {
+    final saved = _index[key]?['item'];
+    return saved is Map
+        ? DownloadState(
+            DownloadStatus.done,
+            item: ContentItem.fromStored(saved.cast<String, dynamic>()),
+          )
+        : const DownloadState(DownloadStatus.none);
+  }
+
   /// Downloads one after another, so phones on slow data are not overloaded.
   Future<void> download(ContentItem item) {
     if (isDone(item.key) ||
         state[item.key]?.status == DownloadStatus.downloading) {
       return Future.value();
     }
+    return _enqueue(item);
+  }
+
+  Future<void> _enqueue(ContentItem item) {
     _set(
       item.key,
       DownloadState(DownloadStatus.queued, total: item.size, item: item),
@@ -124,12 +160,17 @@ class DownloadManager extends Notifier<Map<String, DownloadState>> {
     final f = ref.read(featuresProvider);
     if (!f.downloads || !f.showsKind(item.kind)) {
       // Switched off by the admin while waiting in the queue: do not ask the server.
-      _set(key, const DownloadState(DownloadStatus.none));
+      _set(key, _idle(key));
       return;
     }
     await _dir.create(recursive: true);
     final part = _part(key);
     var have = await part.exists() ? await part.length() : 0;
+    if (item.size > 0 && have > item.size) {
+      // Left from an older, bigger version of this file: start over.
+      await part.delete();
+      have = 0;
+    }
     final token = CancelToken();
     _cancel[key] = token;
     _set(
@@ -143,64 +184,10 @@ class DownloadManager extends Notifier<Map<String, DownloadState>> {
     );
 
     try {
-      final res = await ref
-          .read(dioProvider)
-          .get<ResponseBody>(
-            '/files/${item.kind.name}/${item.id}',
-            options: Options(
-              responseType: ResponseType.stream,
-              headers: {if (have > 0) 'Range': 'bytes=$have-'},
-              receiveTimeout: const Duration(minutes: 2),
-              validateStatus: (_) => true,
-            ),
-            cancelToken: token,
-          );
-      final status = res.statusCode ?? 0;
-      if (status >= 400) {
-        // Read the small JSON error body, e.g. {"code": "premium_required"}.
-        final body = await utf8.decodeStream(res.data!.stream);
-        String code = 'http_$status';
-        try {
-          final j = jsonDecode(body);
-          if (j is Map && j['code'] is String) code = j['code'] as String;
-        } catch (_) {}
-        if (status == 416) {
-          await part.delete(); // our partial file is bad: start over next time
-        }
-        if (code == 'feature_off') {
-          // This request skips the usual error path, so tell the switches directly.
-          ref.read(featureOffEventsProvider).add(null);
-        }
-        throw ApiException(code, status);
-      }
-      if (res.statusCode == 200 && have > 0) {
-        // Server ignored the range: start again.
-        await part.writeAsBytes(const [], flush: true);
-        have = 0;
-      }
-      final sink = part.openWrite(mode: FileMode.append);
-      var received = have;
-      var lastTick = DateTime.now();
-      try {
-        await for (final chunk in res.data!.stream) {
-          sink.add(chunk);
-          received += chunk.length;
-          final now = DateTime.now();
-          if (now.difference(lastTick).inMilliseconds > 150) {
-            lastTick = now;
-            _set(
-              key,
-              DownloadState(
-                DownloadStatus.downloading,
-                received: received,
-                total: item.size,
-                item: item,
-              ),
-            );
-          }
-        }
-      } finally {
-        await sink.close();
+      // The whole file arrived last time, but the app closed before saving it.
+      // Asking for the bytes after the end would only get "416" from the server.
+      if (item.size == 0 || have < item.size) {
+        await _fetch(item, part, have, token);
       }
 
       if (item.sha256 != null) {
@@ -239,10 +226,12 @@ class DownloadManager extends Notifier<Map<String, DownloadState>> {
           await part.exists()) {
         await part.delete();
       }
-      if (CancelToken.isCancel(
+      final cancelled = CancelToken.isCancel(
         e is DioException ? e : DioException(requestOptions: RequestOptions()),
-      )) {
-        _set(key, const DownloadState(DownloadStatus.none));
+      );
+      if (cancelled || _index.containsKey(key)) {
+        // Cancelled, or an update that failed: the saved copy (if any) still opens.
+        _set(key, _idle(key));
       } else {
         _set(
           key,
@@ -259,10 +248,80 @@ class DownloadManager extends Notifier<Map<String, DownloadState>> {
     }
   }
 
+  /// Asks the server for the file (the rest of it, when [have] bytes are kept)
+  /// and appends what arrives to [part].
+  Future<void> _fetch(
+    ContentItem item,
+    File part,
+    int have,
+    CancelToken token,
+  ) async {
+    final key = item.key;
+    final res = await ref
+        .read(dioProvider)
+        .get<ResponseBody>(
+          '/files/${item.kind.name}/${item.id}',
+          options: Options(
+            responseType: ResponseType.stream,
+            headers: {if (have > 0) 'Range': 'bytes=$have-'},
+            receiveTimeout: const Duration(minutes: 2),
+            validateStatus: (_) => true,
+          ),
+          cancelToken: token,
+        );
+    final status = res.statusCode ?? 0;
+    if (status >= 400) {
+      // Read the small JSON error body, e.g. {"code": "premium_required"}.
+      final body = await utf8.decodeStream(res.data!.stream);
+      String code = 'http_$status';
+      try {
+        final j = jsonDecode(body);
+        if (j is Map && j['code'] is String) code = j['code'] as String;
+      } catch (_) {}
+      if (status == 416) {
+        await part.delete(); // our partial file is bad: start over next time
+      }
+      if (code == 'feature_off') {
+        // This request skips the usual error path, so tell the switches directly.
+        ref.read(featureOffEventsProvider).add(null);
+      }
+      throw ApiException(code, status);
+    }
+    if (res.statusCode == 200 && have > 0) {
+      // Server ignored the range: start again.
+      await part.writeAsBytes(const [], flush: true);
+      have = 0;
+    }
+    final sink = part.openWrite(mode: FileMode.append);
+    var received = have;
+    var lastTick = DateTime.now();
+    try {
+      await for (final chunk in res.data!.stream) {
+        sink.add(chunk);
+        received += chunk.length;
+        final now = DateTime.now();
+        if (now.difference(lastTick).inMilliseconds > 150) {
+          lastTick = now;
+          _set(
+            key,
+            DownloadState(
+              DownloadStatus.downloading,
+              received: received,
+              total: item.size,
+              item: item,
+            ),
+          );
+        }
+      }
+    } finally {
+      await sink.close();
+    }
+  }
+
   void cancel(String key) {
     _cancel[key]?.cancel();
     if (state[key]?.status == DownloadStatus.queued) {
-      _set(key, const DownloadState(DownloadStatus.none));
+      _set(key, _idle(key));
     }
   }
 

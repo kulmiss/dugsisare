@@ -82,10 +82,12 @@ class PayFailed extends PayResult {
   final String? message;
 }
 
-/// Keeps only digits; accepts "61 234 5678", "0612345678" or "+252 61 234 5678".
+/// Keeps only digits; accepts "61 234 5678", "0612345678", "+252 61 234 5678"
+/// or "00252 61 234 5678" (the same forms the server accepts).
 /// Returns the 9-digit local number, or null when it is not a wallet number.
 String? normalizeWalletNumber(String input) {
   var d = input.replaceAll(RegExp(r'\D'), '');
+  if (d.startsWith('00252')) d = d.substring(5);
   if (d.startsWith('252') && d.length == 12) d = d.substring(3);
   if (d.startsWith('0') && d.length == 10) d = d.substring(1);
   return RegExp(r'^[679]\d{8}$').hasMatch(d) ? d : null;

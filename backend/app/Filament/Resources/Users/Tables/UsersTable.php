@@ -34,12 +34,12 @@ class UsersTable
                 TextColumn::make('average_score')->label('Avg score')
                     ->getStateUsing(fn ($record) => self::averageScore($record))
                     ->placeholder('-'),
-                TextColumn::make('premium_until')->label('Premium until')->date('d M Y')->placeholder('Free')->sortable(),
+                TextColumn::make('premium_until')->label('Premium until')->dateTime('d M Y')->placeholder('Free')->sortable(),
                 TextColumn::make('last_seen_at')->label('Last seen')->since()->sortable(),
                 TextColumn::make('status')->badge()
                     ->getStateUsing(fn ($record) => $record->isBanned() ? 'Banned' : 'Active')
                     ->color(fn (string $state) => $state === 'Banned' ? 'danger' : 'success'),
-                TextColumn::make('created_at')->label('Joined')->date('d M Y')->sortable(),
+                TextColumn::make('created_at')->label('Joined')->dateTime('d M Y')->sortable(),
             ])
             ->filters([
                 TernaryFilter::make('premium')->label('Premium')

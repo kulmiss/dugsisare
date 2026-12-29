@@ -266,4 +266,82 @@ void main() {
       expect(events, 1);
     },
   );
+
+  test('a download that arrived whole but was not saved yet finishes without asking again', () async {
+    final (c, api, dir) = await setup();
+    // The app closed after the last byte arrived, before the encrypted copy was made.
+    File('${dir.path}/files/exam_11.part')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(pdf);
+    var asked = 0;
+    api.on('GET', '/files/exam/11', (o) {
+      asked++;
+      return (
+        416,
+        {'message': 'Range Not Satisfiable'},
+      ); // what Laravel answers
+    });
+    final dm = c.read(downloadManagerProvider.notifier);
+    await dm.download(item());
+
+    expect(asked, 0);
+    expect(
+      c.read(downloadManagerProvider)['exam:11']!.status,
+      DownloadStatus.done,
+    );
+    expect(await dm.openBytes('exam:11'), pdf);
+  });
+
+  group('a file the admin replaced', () {
+    final v2 = Uint8List.fromList([...pdf.take(5000), 1, 2, 3]);
+    ContentItem itemV2() => ContentItem(
+      kind: ContentKind.exam,
+      id: 11,
+      subjectId: 1,
+      subjectName: 'Mathematics',
+      title: 'Mathematics 2024 Paper 1',
+      year: 2024,
+      paper: 1,
+      isPremium: false,
+      isNew: false,
+      size: v2.length,
+      sha256: sha256.convert(v2).toString(),
+    );
+
+    test('is seen as outdated and is updated to the new file', () async {
+      final (c, api, _) = await setup();
+      api.on('GET', '/files/exam/11', (_) => (200, pdf));
+      final dm = c.read(downloadManagerProvider.notifier);
+      await dm.download(item());
+      expect(dm.isOutdated(item()), isFalse);
+      expect(dm.isOutdated(itemV2()), isTrue);
+
+      api.on('GET', '/files/exam/11', (_) => (200, v2));
+      await dm.update(itemV2());
+
+      expect(await dm.openBytes('exam:11'), v2);
+      expect(dm.isOutdated(itemV2()), isFalse);
+      expect(
+        c.read(downloadManagerProvider)['exam:11']!.status,
+        DownloadStatus.done,
+      );
+    });
+
+    test('offline: the old copy stays and still opens', () async {
+      final (c, api, _) = await setup();
+      api.on('GET', '/files/exam/11', (_) => (200, pdf));
+      final dm = c.read(downloadManagerProvider.notifier);
+      await dm.download(item());
+
+      api.handlers.clear(); // offline
+      await dm.update(itemV2());
+
+      expect(
+        c.read(downloadManagerProvider)['exam:11']!.status,
+        DownloadStatus.done,
+      );
+      expect(await dm.openBytes('exam:11'), pdf);
+      expect(dm.isOutdated(itemV2()), isTrue);
+    });
+  });
 }

@@ -76,8 +76,10 @@ class LeadBox extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
+                // Fixed-size box: these two short words do not grow with the phone's text size.
                 Text(
                   top ?? '',
+                  textScaler: TextScaler.noScaling,
                   style: TextStyle(
                     fontSize: 7,
                     letterSpacing: 0.6,
@@ -87,6 +89,7 @@ class LeadBox extends StatelessWidget {
                 ),
                 Text(
                   bottom ?? '',
+                  textScaler: TextScaler.noScaling,
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -143,39 +146,50 @@ class TextTabs extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: c.hairline)),
       ),
-      child: Row(
-        children: [
-          for (final (i, label) in labels.indexed)
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => onChanged(i),
-              child: Container(
-                padding: const EdgeInsets.only(top: 10, bottom: 10, right: 20),
-                child: IntrinsicWidth(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        label,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: i == index
-                              ? FontWeight.w600
-                              : FontWeight.w500,
-                          color: i == index ? c.text : c.muted,
-                        ),
+      // Scrolls sideways when large text makes the tabs wider than the phone.
+      child: SizedBox(
+        width: double.infinity,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final (i, label) in labels.indexed)
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onChanged(i),
+                  child: Container(
+                    padding: const EdgeInsets.only(
+                      top: 10,
+                      bottom: 10,
+                      right: 20,
+                    ),
+                    child: IntrinsicWidth(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            label,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: i == index
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
+                              color: i == index ? c.text : c.muted,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            height: 1.5,
+                            color: i == index ? c.text : Colors.transparent,
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 8),
-                      Container(
-                        height: 1.5,
-                        color: i == index ? c.text : Colors.transparent,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -445,6 +445,18 @@ abstract class AppLocalizations {
   /// **'This is a Premium file.'**
   String get premiumRequired;
 
+  /// No description provided for @quizPremiumRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This quiz is for Premium members.'**
+  String get quizPremiumRequired;
+
+  /// No description provided for @signInToQuiz.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to take quizzes'**
+  String get signInToQuiz;
+
   /// No description provided for @examYearLabel.
   ///
   /// In en, this message translates to:
@@ -846,6 +858,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Monthly'**
   String get planMonthly;
+
+  /// No description provided for @planGift.
+  ///
+  /// In en, this message translates to:
+  /// **'Gift'**
+  String get planGift;
 
   /// No description provided for @planSave.
   ///

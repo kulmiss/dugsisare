@@ -2,6 +2,7 @@
 
 namespace App\Filament\Support;
 
+use Carbon\CarbonImmutable;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Tables\Contracts\HasTable;
@@ -40,7 +41,7 @@ class CsvExport
     public static function cell(mixed $value): string
     {
         if ($value instanceof \DateTimeInterface) {
-            return $value->format('Y-m-d H:i');
+            return CarbonImmutable::instance($value)->setTimezone(config('dugsi.timezone'))->format('Y-m-d H:i');
         }
         if (is_bool($value)) {
             return $value ? 'yes' : 'no';

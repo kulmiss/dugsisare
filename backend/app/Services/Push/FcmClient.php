@@ -43,10 +43,9 @@ class FcmClient
                     'message' => $target + [
                         'notification' => ['title' => $title, 'body' => $body],
                         'data' => array_map('strval', $data),
-                        'android' => [
-                            'priority' => 'high',
-                            'notification' => ['click_action' => 'FLUTTER_NOTIFICATION_CLICK'],
-                        ],
+                        // No click_action: Android then opens the app itself. With one, it looks for a
+                        // screen that declares that action, finds none, and a tap does nothing.
+                        'android' => ['priority' => 'high'],
                     ],
                 ]);
         } catch (\Throwable $e) {

@@ -20,7 +20,9 @@ class SubjectForm
                 TextInput::make('name')->required()->maxLength(80),
                 Select::make('icon')->options(Subject::ICONS)->default('book')->required()
                     ->helperText('Line icon shown in the app.'),
-                TextInput::make('sort_order')->numeric()->default(0)->label('Order'),
+                TextInput::make('sort_order')->integer()->minValue(0)->maxValue(65535)->default(0)
+                    ->dehydrateStateUsing(fn ($state) => (int) $state) // left empty = 0
+                    ->label('Order'),
             ]),
         ]);
     }

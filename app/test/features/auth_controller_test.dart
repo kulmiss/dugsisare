@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import 'package:dugsisare/core/api/api_client.dart';
 import 'package:dugsisare/core/storage/prefs.dart';
 import 'package:dugsisare/core/storage/secure_store.dart';
@@ -15,6 +19,18 @@ class FakeGoogleAuth implements GoogleAuth {
   Future<String> getIdToken() async => 'google-id-token';
   @override
   Future<void> signOut() async => signOuts++;
+}
+
+/// Takes the request and never answers, like a very bad connection.
+class _SilentServer implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions o,
+    Stream<Uint8List>? body,
+    Future<void>? cancel,
+  ) => Completer<ResponseBody>().future;
+  @override
+  void close({bool force = false}) {}
 }
 
 Future<(ProviderContainer, FakeApi, MemorySecureStore)> setup({
@@ -109,6 +125,33 @@ void main() {
 
     await c.read(authControllerProvider.notifier).signOut();
 
+    expect(c.read(authControllerProvider), isA<SignedOut>());
+    expect(await store.readToken(), isNull);
+  });
+
+  test('sign-out does not wait long for a server that never answers', () async {
+    SharedPreferences.setMockInitialValues({
+      'auth_user': '{"id":1,"name":"A","email":"a@x.com"}',
+    });
+    final store = MemorySecureStore({'api_token': 'old'});
+    final c = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(
+          await SharedPreferences.getInstance(),
+        ),
+        secureStoreProvider.overrideWithValue(store),
+        dioProvider.overrideWithValue(
+          Dio(BaseOptions(baseUrl: 'https://api.test'))
+            ..httpClientAdapter = _SilentServer(),
+        ),
+        googleAuthProvider.overrideWithValue(FakeGoogleAuth()),
+      ],
+    );
+    addTearDown(c.dispose);
+    await c
+        .read(authControllerProvider.notifier)
+        .signOut()
+        .timeout(const Duration(seconds: 8));
     expect(c.read(authControllerProvider), isA<SignedOut>());
     expect(await store.readToken(), isNull);
   });

@@ -29,8 +29,8 @@ const signedInPrefs = <String, Object>{
   'auth_user': '{"id":1,"name":"Amina Hassan","email":"amina@example.com"}',
 };
 
-void setPhoneSize(WidgetTester tester) {
-  tester.view.physicalSize = phoneSize * 3;
+void setPhoneSize(WidgetTester tester, [Size size = phoneSize]) {
+  tester.view.physicalSize = size * 3;
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
 }
@@ -52,8 +52,13 @@ Future<(FakeApi, ProviderContainer)> pumpApp(
   FakeApi? api,
   PushService push = const NoPushService(),
   bool realInterceptors = false,
+  DateTime? now,
+  Size screen = phoneSize,
+  double textScale = 1,
 }) async {
-  setPhoneSize(tester);
+  setPhoneSize(tester, screen);
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   SharedPreferences.setMockInitialValues(prefs);
   final sp = await SharedPreferences.getInstance();
   final fake = api ?? FakeApi();
@@ -61,6 +66,7 @@ Future<(FakeApi, ProviderContainer)> pumpApp(
   addTearDown(() => dir.deleteSync(recursive: true));
   await tester.pumpWidget(
     ProviderScope(
+      retry: apiRetry, // same as main.dart
       overrides: [
         sharedPreferencesProvider.overrideWithValue(sp),
         // With realInterceptors the app's own Dio (sign-out, switches) talks to the fake.
@@ -72,7 +78,7 @@ Future<(FakeApi, ProviderContainer)> pumpApp(
           MemorySecureStore({'api_token': 't'}),
         ),
         filesDirProvider.overrideWithValue(dir),
-        clockProvider.overrideWithValue(() => fixedNow),
+        clockProvider.overrideWithValue(() => now ?? fixedNow),
         googleAuthProvider.overrideWithValue(_NoGoogle()),
         deviceModelProvider.overrideWithValue(() async => 'Test Phone'),
         appVersionProvider.overrideWithValue('1.0.0'),

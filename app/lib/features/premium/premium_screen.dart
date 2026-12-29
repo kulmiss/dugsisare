@@ -32,6 +32,10 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
   String? _error;
   Payment? _pending;
 
+  /// Premium end date when the payment started. A student renewing early already has
+  /// Premium, so "paid" means the end date moved, not just "Premium is on".
+  DateTime? _untilBefore;
+
   @override
   void dispose() {
     _phone.dispose();
@@ -49,6 +53,9 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
       return;
     }
     FocusScope.of(context).unfocus();
+    _untilBefore = ref.read(premiumActiveProvider)
+        ? ref.read(premiumControllerProvider)?.until
+        : null;
     setState(() {
       _phase = _Phase.paying;
       _error = null;
@@ -102,7 +109,10 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
         }
       } else {
         await ref.read(premiumControllerProvider.notifier).refresh();
-        if (mounted && ref.read(premiumActiveProvider)) {
+        if (!mounted || !ref.read(premiumActiveProvider)) return;
+        final until = ref.read(premiumControllerProvider)?.until;
+        final before = _untilBefore;
+        if (before == null || (until != null && until.isAfter(before))) {
           setState(() => _phase = _Phase.success);
         }
       }
@@ -303,7 +313,8 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
               keyboardType: TextInputType.phone,
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'[\d ]')),
-                LengthLimitingTextInputFormatter(12),
+                // Room for a pasted "00252 61 234 5678": cutting it made it a wrong number.
+                LengthLimitingTextInputFormatter(20),
               ],
               style: t.titleMedium,
               decoration: InputDecoration(

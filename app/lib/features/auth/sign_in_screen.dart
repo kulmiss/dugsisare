@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/content/content_repository.dart';
 import '../../core/router/router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_widgets.dart';
@@ -20,6 +23,7 @@ class SignInScreen extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final c = context.ds;
     final t = Theme.of(context).textTheme;
+    final nav = Navigator.of(context);
     final points = [
       (l.signInPoint1, l.signInPoint1Sub),
       (l.signInPoint2, l.signInPoint2Sub),
@@ -28,85 +32,91 @@ class SignInScreen extends ConsumerWidget {
     return Scaffold(
       body: SafeArea(
         child: PhoneWidth(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const LogoMark(size: 28),
-                    const SizedBox(width: 10),
-                    Text(
-                      l.appName,
-                      style: t.titleSmall!.copyWith(
-                        fontWeight: FontWeight.w600,
+          child: FillOrScroll(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const LogoMark(size: 28),
+                      const SizedBox(width: 10),
+                      Text(
+                        l.appName,
+                        style: t.titleSmall!.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const Spacer(),
+                      if (Navigator.of(context).canPop())
+                        IconButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          icon: const Icon(Icons.close),
+                        ),
+                    ],
+                  ),
+                  const Spacer(),
+                  Text(
+                    l.signInHeadline,
+                    style: t.headlineLarge!.copyWith(
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.8,
+                      height: 1.15,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    l.signInBody,
+                    style: t.bodyMedium!.copyWith(color: c.muted, height: 1.5),
+                  ),
+                  const SizedBox(height: 28),
+                  for (final (i, p) in points.indexed) ...[
+                    const Divider(),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: 32,
+                            child: Text('0${i + 1}', style: t.bodySmall),
+                          ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  p.$1,
+                                  style: t.bodyMedium!.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(p.$2, style: t.bodySmall),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const Spacer(),
-                    if (Navigator.of(context).canPop())
-                      IconButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(Icons.close),
-                      ),
                   ],
-                ),
-                const Spacer(),
-                Text(
-                  l.signInHeadline,
-                  style: t.headlineLarge!.copyWith(
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.8,
-                    height: 1.15,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  l.signInBody,
-                  style: t.bodyMedium!.copyWith(color: c.muted, height: 1.5),
-                ),
-                const SizedBox(height: 28),
-                for (final (i, p) in points.indexed) ...[
                   const Divider(),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(
-                          width: 32,
-                          child: Text('0${i + 1}', style: t.bodySmall),
-                        ),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                p.$1,
-                                style: t.bodyMedium!.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              Text(p.$2, style: t.bodySmall),
-                            ],
-                          ),
-                        ),
-                      ],
+                  const Spacer(flex: 2),
+                  GoogleButton(
+                    onSignedIn: () {
+                      if (nav.canPop()) nav.pop(true);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  Center(
+                    child: Text(
+                      l.signInLegal,
+                      style: t.bodySmall,
+                      textAlign: TextAlign.center,
                     ),
                   ),
                 ],
-                const Divider(),
-                const Spacer(flex: 2),
-                const GoogleButton(),
-                const SizedBox(height: 12),
-                Center(
-                  child: Text(
-                    l.signInLegal,
-                    style: t.bodySmall,
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -116,6 +126,8 @@ class SignInScreen extends ConsumerWidget {
 }
 
 /// "Continue with Google" button with its own busy state.
+/// It stays on its page after sign-in: a quiz or a file that asked for sign-in opens then.
+/// A page that should close passes [onSignedIn].
 class GoogleButton extends ConsumerStatefulWidget {
   const GoogleButton({super.key, this.onSignedIn});
   final VoidCallback? onSignedIn;
@@ -132,18 +144,23 @@ class _GoogleButtonState extends ConsumerState<GoogleButton> {
     setState(() => _busy = true);
     final l = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final nav = Navigator.of(context);
+    // Signing in removes this button from the screen, and "ref" stops working then.
+    // The container lives as long as the app.
+    final app = ProviderScope.containerOf(context, listen: false);
     try {
-      await ref.read(authControllerProvider.notifier).signInWithGoogle();
-      final router = ref.read(routerProvider);
-      if (widget.onSignedIn != null) {
-        widget.onSignedIn!();
-      } else if (nav.canPop()) {
-        nav.pop(true);
-      }
+      await app.read(authControllerProvider.notifier).signInWithGoogle();
+      widget.onSignedIn?.call();
       // Show the Premium offer once after sign-in, unless they already have it.
-      await ref.read(premiumControllerProvider.notifier).refresh();
-      if (!ref.read(premiumActiveProvider)) router.push('/premium');
+      await app.read(premiumControllerProvider.notifier).refresh();
+      final router = app.read(routerProvider);
+      final open = router.routerDelegate.currentConfiguration.matches;
+      final alreadyThere =
+          open.isNotEmpty && open.last.matchedLocation == '/premium';
+      if (!alreadyThere &&
+          !app.read(premiumActiveProvider) &&
+          app.read(featuresProvider).premiumPurchase) {
+        unawaited(router.push('/premium'));
+      }
     } on GoogleAuthException catch (e) {
       if (!e.cancelled) {
         messenger.showSnackBar(SnackBar(content: Text(l.signInFailed)));
@@ -191,7 +208,7 @@ class _GoogleButtonState extends ConsumerState<GoogleButton> {
                   ),
                 ),
                 const SizedBox(width: 10),
-                Text(l.continueWithGoogle),
+                Flexible(child: Text(l.continueWithGoogle)),
               ],
             ),
     );

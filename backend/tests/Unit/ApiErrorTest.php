@@ -20,4 +20,12 @@ class ApiErrorTest extends TestCase
     {
         $this->assertSame(400, (new ApiError('bad', 'Bad request'))->status);
     }
+
+    /** A phone being told "Premium only" is normal. It must not fill the log and hide real errors. */
+    public function test_normal_refusals_are_not_logged_but_a_missing_key_is(): void
+    {
+        $this->assertTrue((new ApiError('premium_required', 'Premium only.', 402))->report());
+        $this->assertTrue((new ApiError('maintenance', 'Please try again soon.', 503))->report());
+        $this->assertFalse((new ApiError('premium_unavailable', 'No signing key.', 503))->report());
+    }
 }

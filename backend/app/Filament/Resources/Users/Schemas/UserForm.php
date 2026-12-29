@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Users\Schemas;
 
 use App\Models\User;
 use App\Services\Progress\ProgressService;
+use Carbon\CarbonImmutable;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -17,9 +18,9 @@ class UserForm
             Section::make('Student')->columns(2)->schema([
                 TextInput::make('name')->disabled()->dehydrated(false),
                 TextInput::make('email')->disabled()->dehydrated(false),
-                TextInput::make('last_seen_at')->label('Last seen')->disabled()->dehydrated(false),
-                TextInput::make('premium_until')->label('Premium until')->disabled()->dehydrated(false)->placeholder('Free'),
-                TextInput::make('banned_at')->label('Banned')->disabled()->dehydrated(false)->placeholder('No'),
+                TextInput::make('last_seen_at')->label('Last seen')->formatStateUsing(fn (?User $record) => self::when($record?->last_seen_at))->disabled()->dehydrated(false),
+                TextInput::make('premium_until')->label('Premium until')->formatStateUsing(fn (?User $record) => self::when($record?->premium_until))->disabled()->dehydrated(false)->placeholder('Free'),
+                TextInput::make('banned_at')->label('Banned')->formatStateUsing(fn (?User $record) => self::when($record?->banned_at))->disabled()->dehydrated(false)->placeholder('No'),
             ]),
             Section::make('Progress')->columns(4)->schema([
                 TextEntry::make('progress_average')->label('Average score')
@@ -32,6 +33,12 @@ class UserForm
                     ->state(fn (?User $record) => self::summary($record)['weak']),
             ]),
         ]);
+    }
+
+    /** "14 Dec 2026 13:00", Somalia time. */
+    private static function when(?\DateTimeInterface $t): ?string
+    {
+        return $t ? CarbonImmutable::instance($t)->setTimezone(config('dugsi.timezone'))->format('d M Y H:i') : null;
     }
 
     /** One summary per loaded record (the four fields share it). */

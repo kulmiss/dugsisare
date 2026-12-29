@@ -1,6 +1,6 @@
 <?php
 
-use App\Support\Settings;
+use App\Http\Controllers\LegalController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -8,11 +8,6 @@ Route::get('/', function () {
 });
 
 // Public pages for Google Play: privacy policy, terms and account deletion.
-$legal = fn (string $view) => fn (Settings $s) => view("legal.$view", [
-    'updated' => '14 December 2026',
-    'email' => $s->get('support_email'),
-    'whatsapp' => $s->get('support_whatsapp'),
-]);
-Route::get('/privacy', $legal('privacy'));
-Route::get('/terms', $legal('terms'));
-Route::get('/delete-account', $legal('delete-account'));
+Route::get('/privacy', [LegalController::class, 'privacy']);
+Route::get('/terms', [LegalController::class, 'terms']);
+Route::get('/delete-account', [LegalController::class, 'deleteAccount']);

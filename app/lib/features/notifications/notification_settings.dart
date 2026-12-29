@@ -89,7 +89,7 @@ class NotificationSettingsController extends Notifier<NotificationSettings> {
     ref.onDispose(() => _tokenSub?.cancel());
     ref.listen(authControllerProvider, (prev, next) {
       if (next is SignedIn && prev is! SignedIn) unawaited(register());
-      if (next is SignedOut && prev is SignedIn) unawaited(_leaveTopics());
+      if (next is SignedOut && prev is SignedIn) _leaveTopics();
     });
     final raw = ref.read(sharedPreferencesProvider).getString(_key);
     if (ref.read(authControllerProvider) is SignedIn) {
@@ -123,7 +123,7 @@ class NotificationSettingsController extends Notifier<NotificationSettings> {
     await _push.requestPermission();
     await _sendToken(await _push.token());
     _tokenSub ??= _push.onTokenRefresh.listen(_sendToken);
-    await _syncTopics();
+    _syncTopics();
   }
 
   Future<void> _sendToken(String? token) async {
@@ -138,22 +138,29 @@ class NotificationSettingsController extends Notifier<NotificationSettings> {
     }
   }
 
-  Future<void> _syncTopics() async {
+  /// Never waited for: Firebase keeps a topic change and gives no answer until the phone
+  /// reaches its servers, which can take hours. It does them in the order they were asked.
+  void _syncTopics() {
     final s = state;
-    await _push.subscribe(PushTopics.announcements);
-    await (s.newContent ? _push.subscribe : _push.unsubscribe)(
-      PushTopics.newContent,
+    unawaited(_push.subscribe(PushTopics.announcements));
+    unawaited(
+      (s.newContent ? _push.subscribe : _push.unsubscribe)(
+        PushTopics.newContent,
+      ),
     );
-    await (s.newQuizzes ? _push.subscribe : _push.unsubscribe)(
-      PushTopics.newQuizzes,
+    unawaited(
+      (s.newQuizzes ? _push.subscribe : _push.unsubscribe)(
+        PushTopics.newQuizzes,
+      ),
     );
   }
 
-  Future<void> _leaveTopics() async {
-    await _push.unsubscribe(PushTopics.newContent);
-    await _push.unsubscribe(PushTopics.newQuizzes);
-    await ref.read(sharedPreferencesProvider).remove(_key);
-    if (ref.mounted) state = const NotificationSettings();
+  /// All at once, so nothing of this runs late and changes the next student's choices.
+  void _leaveTopics() {
+    state = const NotificationSettings();
+    unawaited(ref.read(sharedPreferencesProvider).remove(_key));
+    unawaited(_push.unsubscribe(PushTopics.newContent));
+    unawaited(_push.unsubscribe(PushTopics.newQuizzes));
   }
 
   Future<void> _save(NotificationSettings s) async {
@@ -167,7 +174,7 @@ class NotificationSettingsController extends Notifier<NotificationSettings> {
   Future<bool> update(NotificationSettings next) async {
     final before = state;
     await _save(next);
-    await _syncTopics();
+    _syncTopics();
     try {
       final res = await ref
           .read(dioProvider)
@@ -177,7 +184,7 @@ class NotificationSettingsController extends Notifier<NotificationSettings> {
     } on DioException {
       if (!ref.mounted) return false;
       await _save(before);
-      await _syncTopics();
+      _syncTopics();
       return false;
     }
   }

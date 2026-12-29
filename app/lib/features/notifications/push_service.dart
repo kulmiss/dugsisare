@@ -32,7 +32,13 @@ abstract class PushService {
 }
 
 class FirebasePushService implements PushService {
+  /// [init] connects to Firebase and starts listening. Tests pass their own.
+  FirebasePushService({@visibleForTesting Future<void> Function()? init})
+    : _customInit = init;
+  final Future<void> Function()? _customInit;
+
   bool? _ready;
+  Future<bool>? _starting;
   final _opened = StreamController<PushMessage>.broadcast();
 
   static PushMessage _from(RemoteMessage m) => PushMessage(
@@ -42,25 +48,31 @@ class FirebasePushService implements PushService {
   );
 
   @override
-  Future<bool> start() async {
-    if (_ready != null) return _ready!;
+  Future<bool> start() => _starting ??= _start();
+
+  /// Runs once, also when two parts of the app ask at the same time. Twice would
+  /// mean two listeners, and every tapped notification would open two screens.
+  Future<bool> _start() async {
     try {
-      if (Firebase.apps.isEmpty) await Firebase.initializeApp();
-      FirebaseMessaging.onMessageOpenedApp.listen((m) => _opened.add(_from(m)));
-      final first = await FirebaseMessaging.instance.getInitialMessage();
-      if (first != null) {
-        // Let the app build its first screen before moving.
-        Future<void>.delayed(
-          const Duration(milliseconds: 600),
-          () => _opened.add(_from(first)),
-        );
-      }
-      _ready = true;
+      await (_customInit ?? _init)();
+      return _ready = true;
     } catch (e) {
       debugPrint('Push is off: $e');
-      _ready = false;
+      return _ready = false;
     }
-    return _ready!;
+  }
+
+  Future<void> _init() async {
+    if (Firebase.apps.isEmpty) await Firebase.initializeApp();
+    FirebaseMessaging.onMessageOpenedApp.listen((m) => _opened.add(_from(m)));
+    final first = await FirebaseMessaging.instance.getInitialMessage();
+    if (first != null) {
+      // Let the app build its first screen before moving.
+      Future<void>.delayed(
+        const Duration(milliseconds: 600),
+        () => _opened.add(_from(first)),
+      );
+    }
   }
 
   @override

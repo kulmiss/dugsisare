@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
+import 'package:dugsisare/features/premium/payments.dart';
 import 'package:dugsisare/features/premium/premium_access.dart';
 import 'package:dugsisare/l10n/gen/app_localizations_en.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +15,20 @@ import '../../helpers/sample_data.dart';
 final l = AppLocalizationsEn();
 
 void main() {
+  test('wallet numbers are read the same way the server reads them', () {
+    for (final input in [
+      '61 234 5678',
+      '0612345678',
+      '+252 61 234 5678',
+      '252612345678',
+      '00252 61 234 5678',
+    ]) {
+      expect(normalizeWalletNumber(input), '612345678', reason: input);
+    }
+    expect(normalizeWalletNumber('12345'), isNull);
+    expect(normalizeWalletNumber('51 234 5678'), isNull);
+  });
+
   late PremiumSigner signer;
   setUpAll(() async => signer = await PremiumSigner.create());
 
@@ -36,6 +52,49 @@ void main() {
     );
     return a;
   }
+
+  testWidgets('a pasted 00252 number fits in the box and is sent right', (
+    t,
+  ) async {
+    Object? sent;
+    final fake = api()
+      ..on('POST', '/payments', (o) {
+        sent = o.data;
+        return (402, {'payment': payment(status: 'failed'), 'message': 'no'});
+      });
+    await open(t, fake: fake);
+    await t.enterText(
+      find.byKey(const Key('wallet-number')),
+      '00252 61 234 5678',
+    );
+    await t.tap(find.text(l.payWith(r'$8')));
+    await settle(t);
+    expect((sent as Map?)?['phone'], '612345678');
+  });
+
+  testWidgets('Premium given by the admin is shown as a gift', (t) async {
+    final gift = payment(plan: 'manual', status: 'manual')
+      ..['phone'] = null
+      ..['amount'] = '0.00';
+    await pumpApp(
+      t,
+      prefs: signedInPrefs,
+      api: api()
+        ..on(
+          'GET',
+          '/payments',
+          (_) => (
+            200,
+            {
+              'payments': [gift],
+            },
+          ),
+        ),
+      location: '/payments',
+    );
+    expect(find.textContaining(l.planGift.toLowerCase()), findsOneWidget);
+    expect(find.textContaining(l.planMonthly.toLowerCase()), findsNothing);
+  });
 
   testWidgets('shows both plans with prices from the server', (t) async {
     await open(t);
@@ -152,6 +211,43 @@ void main() {
     await settle(t);
     expect(find.text(l.paySuccessTitle), findsOneWidget);
   });
+
+  testWidgets(
+    'renewing early: when the answer is lost, "Check again" waits for the new end date',
+    (t) async {
+      // Premium until 14 Jan 2027 already; the student pays for a month more and the
+      // phone gives up waiting before the server answers.
+      final before = await signer.sign(until: '2027-01-14T09:00:00Z');
+      final fake = api()
+        ..on('GET', '/premium', (_) => (200, before))
+        ..on(
+          'POST',
+          '/payments',
+          (o) => throw DioException.receiveTimeout(
+            timeout: const Duration(minutes: 3),
+            requestOptions: o,
+          ),
+        );
+      await open(t, fake: fake);
+      await t.enterText(find.byKey(const Key('wallet-number')), '612345678');
+      await t.tap(find.text(l.payWith(r'$8')));
+      await settle(t);
+      expect(find.text(l.payPendingTitle), findsOneWidget);
+
+      // Not paid yet: the old Premium must not read as "payment done".
+      await t.tap(find.text(l.checkAgain));
+      await settle(t);
+      expect(find.text(l.paySuccessTitle), findsNothing);
+      expect(find.text(l.payPendingTitle), findsOneWidget);
+
+      // Paid: the end date moved.
+      final after = await signer.sign(until: '2027-02-14T09:00:00Z');
+      fake.on('GET', '/premium', (_) => (200, after));
+      await t.tap(find.text(l.checkAgain));
+      await settle(t);
+      expect(find.text(l.paySuccessTitle), findsOneWidget);
+    },
+  );
 
   testWidgets('Restore asks the server again', (t) async {
     final signed = await signer.sign();

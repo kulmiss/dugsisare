@@ -24,7 +24,9 @@ Route::prefix('v1')->group(function () {
     // WaafiPay calls this. Checked by HMAC signature, not by login.
     Route::post('webhooks/waafipay', WaafiWebhookController::class)->middleware('throttle:120,1,webhook');
 
-    Route::post('auth/google', [AuthController::class, 'google'])->middleware('throttle:20,1,auth');
+    // Counted per internet address, and a school or a mobile network puts many phones behind one.
+    // Guessing is not a risk here (Google signs the token), so the limit only stops floods.
+    Route::post('auth/google', [AuthController::class, 'google'])->middleware('throttle:300,1,auth');
 
     // Each throttle names its own bucket (third value). Without a name, every
     // limit shares one counter per user, so browsing would use up the payment limit.

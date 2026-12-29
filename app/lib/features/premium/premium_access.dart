@@ -180,6 +180,14 @@ class PremiumController extends Notifier<PremiumStatus?> {
       }),
     );
     if (!ref.mounted) return false;
+    // The server's time is the truth. A "latest time seen" after it came from a phone
+    // clock that was set ahead by mistake; kept, it would end Premium for good once the
+    // clock is put right. The server's time still stops a clock set back from here.
+    final seen = lastSeen;
+    if (seen != null && seen.isAfter(s.issuedAt)) {
+      await prefs.setInt(_seenKey, s.issuedAt.millisecondsSinceEpoch);
+    }
+    if (!ref.mounted) return false;
     await _markSeen(prefs);
     if (ref.mounted) state = s;
     return true;

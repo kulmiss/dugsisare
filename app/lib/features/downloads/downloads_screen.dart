@@ -70,9 +70,11 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
         .toList();
     final f = ref.watch(featuresProvider);
     // Files of a kind the admin switched off stay on the phone but are hidden.
+    // A saved file that is being updated shows once, with its progress.
+    final activeKeys = {for (final i in active) i.key};
     final all = [
       ...active,
-      ...saved.map((d) => d.item),
+      ...saved.map((d) => d.item).where((i) => !activeKeys.contains(i.key)),
     ].where((i) => f.showsKind(i.kind)).toList();
     final shown = switch (_filter) {
       1 => all.where((i) => i.kind == ContentKind.exam).toList(),

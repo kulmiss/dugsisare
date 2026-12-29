@@ -11,6 +11,9 @@ use Illuminate\Support\Facades\DB;
 /** The only place that gives Premium time. Safe to call twice for the same payment. */
 class PremiumService
 {
+    /** MySQL TIMESTAMP columns end in January 2038: a later date cannot be saved. */
+    public const LAST_DATE = '2037-12-31';
+
     public function approve(Payment $payment, ?string $transactionId = null, ?string $code = null, ?string $message = null): Payment
     {
         return DB::transaction(function () use ($payment, $transactionId, $code, $message) {
@@ -51,11 +54,19 @@ class PremiumService
         });
     }
 
-    /** Admin gift: Premium until the end of the chosen day. */
+    /**
+     * Admin gift: Premium until the end of the chosen day.
+     * Never shortens Premium the student already has (for example a paid year).
+     */
     public function grant(User $user, CarbonImmutable $until, ?string $note = null): Payment
     {
         return DB::transaction(function () use ($user, $until, $note) {
-            $end = $until->endOfDay();
+            $user = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            // The day ends at midnight in Somalia, not in UTC (three hours later: "until 20 Dec" showed as 21 Dec).
+            $end = CarbonImmutable::parse($until->toDateString(), config('dugsi.timezone'))->endOfDay()->utc();
+            if ($user->premium_until && $user->premium_until->greaterThan($end)) {
+                $end = CarbonImmutable::parse($user->premium_until);
+            }
             $user->forceFill(['premium_until' => $end])->save();
 
             return Payment::create([

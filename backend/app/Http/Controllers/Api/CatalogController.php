@@ -102,6 +102,11 @@ class CatalogController extends Controller
         $response = response()->json($data);
         $response->setEtag(sha1($response->getContent()));
         $response->headers->set('Cache-Control', 'no-cache, private');
+        // Apache's mod_deflate (public/.htaccess) renames "abc" to "abc-gzip" when it compresses.
+        // Read both names as the same, or a phone would never get its 304.
+        if ($sent = $request->headers->get('If-None-Match')) {
+            $request->headers->set('If-None-Match', str_replace('-gzip"', '"', $sent));
+        }
         $response->isNotModified($request);
 
         return $response;

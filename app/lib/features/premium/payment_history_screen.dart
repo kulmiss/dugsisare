@@ -16,8 +16,11 @@ String paymentStatusLabel(AppLocalizations l, Payment p) => switch (p.status) {
   _ => l.statusFailed,
 };
 
-String planLabel(AppLocalizations l, String plan) =>
-    plan == 'yearly' ? l.planYearly : l.planMonthly;
+String planLabel(AppLocalizations l, String plan) => switch (plan) {
+  'yearly' => l.planYearly,
+  'manual' => l.planGift, // Premium given by the admin, not bought
+  _ => l.planMonthly,
+};
 
 /// Every payment this account made, newest first.
 class PaymentHistoryScreen extends ConsumerWidget {
@@ -104,7 +107,7 @@ class ReceiptScreen extends StatelessWidget {
             formatDate(p.periodEnd!),
           ),
         ),
-      (l.receiptWallet, p.phone),
+      if (p.phone.isNotEmpty) (l.receiptWallet, p.phone),
       (l.receiptReference, p.referenceId),
       if (p.transactionId != null) (l.receiptTransaction, p.transactionId!),
     ];

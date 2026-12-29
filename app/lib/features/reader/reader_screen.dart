@@ -125,8 +125,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               initialPageNumber: _page,
               params: PdfViewerParams(
                 backgroundColor: c.background,
-                onViewerReady: (doc, ctrl) =>
-                    setState(() => _pages = doc.pages.length),
+                onViewerReady: (doc, ctrl) => setState(() {
+                  _pages = doc.pages.length;
+                  // The remembered page may be past the end of a shorter, corrected file.
+                  if (_pages > 0) _page = _page.clamp(1, _pages);
+                }),
                 onPageChanged: (p) {
                   if (p == null) return;
                   setState(() => _page = p);

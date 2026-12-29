@@ -58,7 +58,29 @@ class ExamCountdown {
   const ExamCountdown({this.date, this.daysLeft});
   final DateTime? date;
   final int? daysLeft;
-  bool get isSet => date != null && daysLeft != null;
+
+  /// False once the exam day has passed, so nobody reads "the exam starts today"
+  /// for weeks after it (the admin may not clear the date at once).
+  bool showOn(DateTime now) {
+    final d = date;
+    if (d == null || daysLeft == null) return false;
+    return !DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).isAfter(DateTime(d.year, d.month, d.day));
+  }
+
+  /// Days left counted from [now] on the phone, so a copy saved days ago
+  /// (the app works offline) still counts down. Never below 0.
+  int? daysLeftOn(DateTime now) {
+    final d = date;
+    if (d == null) return daysLeft;
+    final today = DateTime.utc(now.year, now.month, now.day);
+    final exam = DateTime.utc(d.year, d.month, d.day);
+    final days = exam.difference(today).inDays;
+    return days < 0 ? 0 : days;
+  }
 
   factory ExamCountdown.fromJson(Map<String, dynamic>? j) => ExamCountdown(
     date: DateTime.tryParse((j?['date'] as String?) ?? ''),
