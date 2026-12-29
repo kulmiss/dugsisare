@@ -333,6 +333,14 @@ const quizJson = {
   ],
 };
 
+/// The same list with only these grades, like when the others are empty.
+Map<String, Object?> onlyGrades(Set<int> orders) => {
+  'grades': [
+    for (final g in fiveGradesJson['grades']!)
+      if (orders.contains(g['order'])) g,
+  ],
+};
+
 /// GET /catalog with grades 8 to 12, highest first like the server sends them.
 /// Ids are not in grade order: Grade 12 was there first.
 final fiveGradesJson = {
@@ -350,7 +358,16 @@ final fiveGradesJson = {
         'name': 'Grade $n',
         'order': n,
         'exam_date': null,
-        'subjects': <Object>[],
+        'subjects': [
+          {
+            'id': n * 10,
+            'name': 'English $n',
+            'icon': 'language',
+            'exam_count': 0,
+            'book_count': 1,
+            'quiz_count': 0,
+          },
+        ],
       },
     {
       'id': 2,

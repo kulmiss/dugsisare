@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Support\Features;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -37,10 +39,24 @@ class Grade extends Model
         return $this->hasMany(User::class)->where('is_admin', false);
     }
 
-    /** For students who have not picked a grade: the highest one shown in the app (Grade 12). */
+    /** Grades students can see: switched on, with at least one thing in them to open. */
+    public function scopeShown(Builder $q): Builder
+    {
+        return $q->where('is_active', true)
+            ->whereHas('subjects', fn ($s) => $s->withContent(app(Features::class)->all()));
+    }
+
+    public function isShown(): bool
+    {
+        return self::shown()->whereKey($this->id)->exists();
+    }
+
+    /** For students who have not picked a grade: the highest one they can see, or the highest one while all are empty. */
     public static function default(): ?self
     {
-        return self::where('is_active', true)->orderByDesc('sort_order')->orderBy('id')->first();
+        $highest = fn (Builder $q) => $q->orderByDesc('sort_order')->orderBy('id')->first();
+
+        return $highest(self::shown()) ?? $highest(self::where('is_active', true));
     }
 
     /** True when a subject of this grade holds an exam, a textbook or a quiz. */

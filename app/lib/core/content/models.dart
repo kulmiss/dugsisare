@@ -92,7 +92,7 @@ class Catalog {
   /// Lowest grade first.
   final List<Grade> grades;
 
-  /// The student's choice. It can be a grade the admin has hidden since.
+  /// The student's choice. It can be a grade that was hidden or emptied since.
   final int? pickedId;
 
   Grade? get _picked => grades.where((g) => g.id == pickedId).firstOrNull;
@@ -116,8 +116,12 @@ class Catalog {
   Catalog forGrade(int? id) => Catalog(grades: grades, pickedId: id);
 
   /// Only what the admin has switched on, so a saved list never shows hidden content.
+  /// A grade with nothing to open is left out.
   Catalog visible(AppFeatures f) => Catalog(
-    grades: [for (final g in grades) g.visible(f)],
+    grades: [
+      for (final g in grades.map((g) => g.visible(f)))
+        if (g.subjects.isNotEmpty) g,
+    ],
     pickedId: pickedId,
   );
 

@@ -2,10 +2,13 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\Exam;
 use App\Models\Grade;
 use App\Models\Quiz;
 use App\Models\Subject;
+use App\Models\Textbook;
 use App\Models\User;
+use App\Support\Features;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
@@ -50,6 +53,7 @@ class GradeTest extends ProgressTestCase
     public function test_catalog_sends_every_shown_grade_highest_first(): void
     {
         $this->seed(DatabaseSeeder::class);
+        Grade::all()->each(fn (Grade $g) => Exam::factory()->create(['subject_id' => $g->subjects()->value('id')]));
         Grade::where('name', 'Grade 9')->update(['is_active' => false]);
         Grade::where('name', 'Grade 8')->update(['exam_date' => '2099-06-01']);
 
@@ -58,6 +62,49 @@ class GradeTest extends ProgressTestCase
         $this->assertSame([12, 11, 10, 8], array_column($grades, 'order'));
         $this->assertSame([null, null, null, '2099-06-01'], array_column($grades, 'exam_date'));
         $this->getJson('/api/v1/config')->assertJsonPath('exam.date', null); // Grade 12 has none
+    }
+
+    public function test_a_grade_is_shown_only_when_it_has_something_to_open(): void
+    {
+        $names = fn () => array_column($this->getJson('/api/v1/catalog')->assertOk()->json('grades'), 'name');
+        $this->seed(DatabaseSeeder::class);
+        $this->assertSame([], $names());
+
+        $subject = fn (int $n) => Grade::where('name', "Grade $n")->sole()->subjects()->value('id');
+        $exam = Exam::factory()->create(['subject_id' => $subject(8)]);
+        Textbook::factory()->create(['subject_id' => $subject(9)]);
+        $quiz = Quiz::factory()->create(['subject_id' => $subject(10)]); // not approved yet
+        $this->assertSame(['Grade 9', 'Grade 8'], $names());
+        $quiz->update(['status' => Quiz::APPROVED]);
+        $this->assertSame(['Grade 10', 'Grade 9', 'Grade 8'], $names());
+
+        app(Features::class)->set(['quizzes' => false]);
+        $this->assertSame(['Grade 9', 'Grade 8'], $names());
+        $exam->delete();
+        $this->assertSame(['Grade 9'], $names());
+    }
+
+    public function test_a_chosen_grade_that_becomes_empty_falls_back_and_comes_back(): void
+    {
+        $this->travelTo($this->at('2026-12-16 10:00'));
+        $eight = Grade::factory()->create(['name' => 'Grade 8', 'sort_order' => 8, 'exam_date' => '2027-01-06']);
+        $nine = Grade::factory()->create(['name' => 'Grade 9', 'sort_order' => 9, 'exam_date' => '2027-01-10']);
+        Grade::factory()->create(['exam_date' => '2027-01-20']); // Grade 12, empty
+        $exam = Exam::factory()->create(['subject_id' => Subject::factory()->create(['grade_id' => $eight->id])->id]);
+        Exam::factory()->create(['subject_id' => Subject::factory()->create(['grade_id' => $nine->id])->id]);
+
+        // Until they pick, students are in the highest grade they can see, not in an empty Grade 12.
+        $this->getJson('/api/v1/config')->assertJsonPath('exam.date', '2027-01-10');
+
+        Sanctum::actingAs($user = $this->premium());
+        $this->putJson('/api/v1/me/grade', ['grade_id' => $eight->id])->assertOk();
+        $this->getJson('/api/v1/study-plan')->assertJsonPath('exam.date', '2027-01-06');
+        $exam->delete();
+        Sanctum::actingAs($user->fresh());
+        $this->getJson('/api/v1/study-plan')->assertJsonPath('exam.date', '2027-01-10');
+        $this->assertSame($eight->id, $user->fresh()->grade_id); // kept for when it has papers again
+        Exam::factory()->create(['subject_id' => $exam->subject_id]);
+        $this->getJson('/api/v1/study-plan')->assertJsonPath('exam.date', '2027-01-06');
     }
 
     public function test_a_student_saves_their_grade(): void

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Grades\Tables;
 
 use App\Models\Grade;
+use App\Support\Features;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
@@ -17,12 +18,22 @@ class GradesTable
             ->defaultSort('sort_order')
             ->striped()
             ->paginated(false)
-            ->description('Students pick their grade in the app and see only its subjects.')
+            ->description('Students see a grade once it has an exam, a textbook or an approved quiz. They pick their grade and see only its subjects.')
+            ->modifyQueryUsing(fn ($query) => $query->withExists([
+                'subjects as has_visible_content' => fn ($q) => $q->withContent(app(Features::class)->all()),
+            ]))
             ->columns([
                 TextColumn::make('name')->searchable(),
                 TextColumn::make('subjects_count')->counts('subjects')->label('Subjects'),
                 TextColumn::make('exam_date')->label('National exam')->date('d M Y')->placeholder('-'),
                 ToggleColumn::make('is_active')->label('Show in the app'),
+                TextColumn::make('students')->label('Students see it')->badge()
+                    ->state(fn (Grade $record) => match (true) {
+                        ! $record->is_active => 'No, switched off',
+                        ! $record->has_visible_content => 'No, it is empty',
+                        default => 'Yes',
+                    })
+                    ->color(fn (string $state) => $state === 'Yes' ? 'success' : 'gray'),
             ])
             ->recordActions([EditAction::make(), self::deleteAction(DeleteAction::make())]);
     }

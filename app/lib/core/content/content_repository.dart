@@ -287,17 +287,19 @@ final currentGradeIdProvider = Provider<int?>(
 /// Whether something of this subject belongs to a grade that is not on screen. Uses the
 /// whole list: a switched-off kind must not make another grade's file look unknown.
 final isOtherGradeProvider = Provider<bool Function(int subjectId)>((ref) {
-  final picked = ref.watch(gradeChoiceProvider);
-  final catalog = ref.watch(catalogProvider).value?.forGrade(picked);
+  final onScreen =
+      ref.watch(currentGradeIdProvider) ?? ref.watch(gradeChoiceProvider);
+  final catalog = ref.watch(catalogProvider).value?.forGrade(onScreen);
   return (id) => catalog?.isOtherGrade(id) ?? false;
 });
 
 /// The national exam of the student's grade. Without a date: this grade has none.
-final examProvider = Provider<ExamCountdown?>(
-  (ref) =>
-      ref.watch(visibleCatalogProvider).value?.grade?.exam ??
-      ref.watch(configProvider).value?.exam,
-);
+/// Null when there is no grade to show, so nobody counts down to another grade's exam.
+final examProvider = Provider<ExamCountdown?>((ref) {
+  final catalog = ref.watch(visibleCatalogProvider).value;
+  if (catalog != null && catalog.grade == null) return null;
+  return catalog?.grade?.exam ?? ref.watch(configProvider).value?.exam;
+});
 
 /// Opened again each time the subject screen opens, so its list is checked in the background.
 final subjectProvider = AsyncNotifierProvider.autoDispose
