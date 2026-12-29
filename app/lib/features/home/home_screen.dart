@@ -41,9 +41,11 @@ class HomeScreen extends ConsumerWidget {
     final exam = ref.watch(examProvider);
     final f = ref.watch(featuresProvider);
     final last = ref.watch(lastReadProvider);
-    final downloads = ref.watch(downloadManagerProvider);
     final streak = ref.watch(streakProvider);
-    final lastDownload = last == null ? null : downloads[last.key];
+    // Only this file: a running download changes the list several times a second.
+    final lastDownload = last == null
+        ? null
+        : ref.watch(downloadManagerProvider.select((d) => d[last.key]));
     final lastItem =
         lastDownload?.status == DownloadStatus.done &&
             lastDownload?.item != null &&

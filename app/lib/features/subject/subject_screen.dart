@@ -7,6 +7,7 @@ import '../../core/content/models.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
+import '../../core/widgets/fade_in.dart';
 import '../../core/widgets/subject_icon.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../gate/feature_gate.dart';
@@ -33,32 +34,83 @@ class _SubjectScreenState extends ConsumerState<SubjectScreen> {
     return Scaffold(
       body: SafeArea(
         child: PhoneWidth(
-          child: switch (async) {
-            AsyncData(:final value) => _body(context, value, l, t),
-            AsyncError() => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: SquareIconButton(
-                    icon: Icons.chevron_left,
-                    onTap: () => context.pop(),
+          child: FadeIn(
+            trigger: async.hasValue,
+            child: switch (async) {
+              AsyncData(:final value) => _body(context, value, l, t),
+              AsyncError() => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: SquareIconButton(
+                      icon: Icons.chevron_left,
+                      onTap: () => context.pop(),
+                    ),
                   ),
-                ),
-                LoadError(
-                  message: l.couldNotLoad,
-                  retryLabel: l.tryAgain,
-                  onRetry: () =>
-                      ref.invalidate(subjectProvider(widget.subjectId)),
-                ),
-              ],
-            ),
-            _ => const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-          },
+                  LoadError(
+                    message: l.couldNotLoad,
+                    retryLabel: l.tryAgain,
+                    onRetry: () =>
+                        ref.invalidate(subjectProvider(widget.subjectId)),
+                  ),
+                ],
+              ),
+              _ => _loading(context),
+            },
+          ),
         ),
       ),
     );
   }
+
+  /// The name and icon are known from the list, so the page is there from the first
+  /// moment, with a way back, also when the internet is slow.
+  Widget _loading(BuildContext context) {
+    final known = ref
+        .read(catalogProvider)
+        .value
+        ?.grades
+        .expand((g) => g.subjects)
+        .where((s) => s.id == widget.subjectId)
+        .firstOrNull;
+    return ListView(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      children: [
+        ..._header(context, name: known?.name ?? '', icon: known?.icon),
+        const Padding(
+          padding: EdgeInsets.all(40),
+          child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+        ),
+      ],
+    );
+  }
+
+  List<Widget> _header(
+    BuildContext context, {
+    required String name,
+    required String? icon,
+  }) => [
+    const SizedBox(height: 16),
+    Row(
+      children: [
+        SquareIconButton(
+          icon: Icons.chevron_left,
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          onTap: () => context.pop(),
+        ),
+      ],
+    ),
+    const SizedBox(height: 24),
+    Align(
+      alignment: Alignment.centerLeft,
+      child: icon == null
+          ? const SizedBox(height: 22)
+          : Icon(subjectIcon(icon), size: 22, color: context.ds.text),
+    ),
+    const SizedBox(height: 10),
+    Text(name, style: Theme.of(context).textTheme.headlineMedium),
+  ];
 
   Widget _body(
     BuildContext context,
@@ -66,7 +118,6 @@ class _SubjectScreenState extends ConsumerState<SubjectScreen> {
     AppLocalizations l,
     TextTheme t,
   ) {
-    final c = context.ds;
     final f = ref.watch(featuresProvider);
     // Only the kinds the admin has switched on get a tab.
     final kinds = [
@@ -95,23 +146,7 @@ class _SubjectScreenState extends ConsumerState<SubjectScreen> {
       child: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         children: [
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              SquareIconButton(
-                icon: Icons.chevron_left,
-                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                onTap: () => context.pop(),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Icon(subjectIcon(s.icon), size: 22, color: c.text),
-          ),
-          const SizedBox(height: 10),
-          Text(s.name, style: t.headlineMedium),
+          ..._header(context, name: s.name, icon: s.icon),
           const SizedBox(height: 6),
           Text(
             subjectMetaText(

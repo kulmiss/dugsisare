@@ -74,6 +74,7 @@ void main() {
       SharedPreferences.setMockInitialValues({'cache:/quizzes/5': '{broken'});
       final sp = await SharedPreferences.getInstance();
       final c = ProviderContainer(
+        retry: (_, _) => null,
         overrides: [
           sharedPreferencesProvider.overrideWithValue(sp),
           dioProvider.overrideWithValue(FakeApi().dio()),
@@ -81,7 +82,7 @@ void main() {
       );
       addTearDown(c.dispose);
       await expectLater(
-        c.read(contentRepositoryProvider).quiz(5),
+        c.read(quizProvider(5).future),
         throwsA(isA<ApiException>()),
       );
     },

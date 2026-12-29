@@ -22,7 +22,7 @@ class ItemRow extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final c = context.ds;
     final t = Theme.of(context).textTheme;
-    final s = ref.watch(downloadManagerProvider)[item.key];
+    final s = ref.watch(downloadManagerProvider.select((d) => d[item.key]));
     final locked = item.isPremium && !ref.watch(premiumActiveProvider);
     final status = s?.status ?? DownloadStatus.none;
 
@@ -156,14 +156,22 @@ class DownloadAllButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final c = context.ds;
-    final states = ref.watch(downloadManagerProvider);
     final premium = ref.watch(premiumActiveProvider);
-    final todo = items
-        .where(
-          (i) =>
-              (premium || !i.isPremium) &&
-              states[i.key]?.status != DownloadStatus.done,
+    // As text, so the button is built again only when a file is finished or removed,
+    // not for every step of a running download.
+    final done = ref
+        .watch(
+          downloadManagerProvider.select(
+            (d) => [
+              for (final i in items)
+                if (d[i.key]?.status == DownloadStatus.done) i.key,
+            ].join(','),
+          ),
         )
+        .split(',')
+        .toSet();
+    final todo = items
+        .where((i) => (premium || !i.isPremium) && !done.contains(i.key))
         .toList();
     if (items.isEmpty || !ref.watch(featuresProvider).downloads) {
       return const SizedBox.shrink();
