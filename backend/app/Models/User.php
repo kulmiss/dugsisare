@@ -71,6 +71,11 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $this->hasMany(QuizAttempt::class);
     }
 
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
     /** Push tokens of this student's signed-in phones. */
     public function pushTokens(): array
     {

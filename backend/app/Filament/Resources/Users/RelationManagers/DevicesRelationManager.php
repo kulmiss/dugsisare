@@ -2,14 +2,14 @@
 
 namespace App\Filament\Resources\Users\RelationManagers;
 
+use App\Filament\Support\RelatedRecords;
 use App\Models\Device;
 use Filament\Actions\Action;
-use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
 /** Phones where this student is signed in. */
-class DevicesRelationManager extends RelationManager
+class DevicesRelationManager extends RelatedRecords
 {
     protected static string $relationship = 'devices';
 

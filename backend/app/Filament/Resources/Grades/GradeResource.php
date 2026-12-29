@@ -5,6 +5,8 @@ namespace App\Filament\Resources\Grades;
 use App\Filament\Resources\Grades\Pages\CreateGrade;
 use App\Filament\Resources\Grades\Pages\EditGrade;
 use App\Filament\Resources\Grades\Pages\ListGrades;
+use App\Filament\Resources\Grades\RelationManagers\StudentsRelationManager;
+use App\Filament\Resources\Grades\RelationManagers\SubjectsRelationManager;
 use App\Filament\Resources\Grades\Schemas\GradeForm;
 use App\Filament\Resources\Grades\Tables\GradesTable;
 use App\Models\Grade;
@@ -36,9 +38,7 @@ class GradeResource extends Resource
 
     public static function getRelations(): array
     {
-        return [
-            //
-        ];
+        return [SubjectsRelationManager::class, StudentsRelationManager::class];
     }
 
     public static function getPages(): array

@@ -33,6 +33,12 @@ class Grade extends Model
         return $this->hasMany(Subject::class)->orderBy('sort_order');
     }
 
+    /** Students who picked this grade in the app. */
+    public function students(): HasMany
+    {
+        return $this->hasMany(User::class)->where('is_admin', false);
+    }
+
     /** Grades students can see: switched on, with at least one thing in them to open. */
     public function scopeShown(Builder $q): Builder
     {

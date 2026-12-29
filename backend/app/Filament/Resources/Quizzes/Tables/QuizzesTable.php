@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Quizzes\Tables;
 
+use App\Filament\Resources\Subjects\RelationManagers\QuizzesRelationManager;
 use App\Filament\Support\BulkPremium;
 use App\Filament\Support\DateRangeFilter;
 use App\Filament\Support\SubjectFields;
@@ -32,8 +33,8 @@ class QuizzesTable
             ->modifyQueryUsing(fn ($query) => $query->with('subject.grade'))
             ->columns([
                 TextColumn::make('title')->searchable()->sortable()->wrap(),
-                SubjectFields::gradeColumn(),
-                TextColumn::make('subject.name')->sortable()->searchable(),
+                SubjectFields::gradeColumn()->hiddenOn(QuizzesRelationManager::class),
+                TextColumn::make('subject.name')->sortable()->searchable()->hiddenOn(QuizzesRelationManager::class),
                 TextColumn::make('questions_count')->counts('questions')->label('Questions')->sortable(),
                 IconColumn::make('is_premium')->label('Premium')->boolean()
                     ->trueIcon('heroicon-o-lock-closed')->falseIcon('heroicon-o-lock-open'),
@@ -46,7 +47,7 @@ class QuizzesTable
             ])
             ->filters([
                 SelectFilter::make('status')->options([Quiz::NEEDS_REVIEW => 'Needs my review', Quiz::APPROVED => 'Approved']),
-                ...SubjectFields::filters(),
+                ...SubjectFields::filters(hiddenOn: QuizzesRelationManager::class),
                 TernaryFilter::make('is_premium')->label('Premium'),
                 DateRangeFilter::make('created_at', 'Added'),
             ])

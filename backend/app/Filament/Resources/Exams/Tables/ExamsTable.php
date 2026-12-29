@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Exams\Tables;
 
+use App\Filament\Resources\Subjects\RelationManagers\ExamsRelationManager;
 use App\Filament\Support\BulkPremium;
 use App\Filament\Support\DateRangeFilter;
 use App\Filament\Support\SubjectFields;
@@ -28,8 +29,8 @@ class ExamsTable
             ->persistFiltersInSession()
             ->modifyQueryUsing(fn ($query) => $query->with('subject.grade'))
             ->columns([
-                SubjectFields::gradeColumn(),
-                TextColumn::make('subject.name')->sortable()->searchable(),
+                SubjectFields::gradeColumn()->hiddenOn(ExamsRelationManager::class),
+                TextColumn::make('subject.name')->sortable()->searchable()->hiddenOn(ExamsRelationManager::class),
                 TextColumn::make('year')->sortable(),
                 TextColumn::make('paper')->sortable()->formatStateUsing(fn ($state) => "Paper $state"),
                 IconColumn::make('is_premium')->label('Premium')->boolean()
@@ -39,7 +40,7 @@ class ExamsTable
                 TextColumn::make('created_at')->label('Uploaded')->since()->sortable(),
             ])
             ->filters([
-                ...SubjectFields::filters(),
+                ...SubjectFields::filters(hiddenOn: ExamsRelationManager::class),
                 SelectFilter::make('year')->options(fn () => Exam::query()->distinct()->orderByDesc('year')->pluck('year', 'year')->all()),
                 SelectFilter::make('paper')->options([1 => 'Paper 1', 2 => 'Paper 2']),
                 TernaryFilter::make('is_premium')->label('Premium'),
