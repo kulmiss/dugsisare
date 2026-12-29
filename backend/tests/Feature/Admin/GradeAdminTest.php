@@ -8,6 +8,7 @@ use App\Filament\Resources\Grades\Pages\CreateGrade;
 use App\Filament\Resources\Grades\Pages\EditGrade;
 use App\Filament\Resources\Grades\Pages\ListGrades;
 use App\Filament\Resources\Subjects\Pages\ListSubjects;
+use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Support\SubjectFields;
 use App\Models\Exam;
@@ -71,5 +72,15 @@ class GradeAdminTest extends AdminTestCase
         [$ua, $ub] = array_map(fn ($g) => User::factory()->student()->create(['grade_id' => $g->id]), [$a, $b]);
         Livewire::test(ListUsers::class)->resetTableFilters()->filterTable('grade', $a->id)
             ->assertCanSeeTableRecords([$ua])->assertCanNotSeeTableRecords([$ub]);
+    }
+
+    public function test_students_show_their_region_and_can_be_filtered_by_it(): void
+    {
+        [$a, $b] = array_map(fn ($r) => User::factory()->student()->create(['region' => $r]), ['lower_juba', null]);
+        Livewire::test(ListUsers::class)->resetTableFilters()
+            ->assertTableColumnFormattedStateSet('region', 'Lower Juba', $a)
+            ->filterTable('region', ['lower_juba'])
+            ->assertCanSeeTableRecords([$a])->assertCanNotSeeTableRecords([$b]);
+        Livewire::test(EditUser::class, ['record' => $a->id])->assertSchemaStateSet(['region' => 'Lower Juba']);
     }
 }

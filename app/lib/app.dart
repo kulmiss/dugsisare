@@ -6,6 +6,7 @@ import 'core/settings/theme_mode.dart';
 import 'core/theme/app_theme.dart';
 import 'features/gate/update_required_screen.dart';
 import 'features/notifications/push_bridge.dart';
+import 'features/region/region_controller.dart';
 import 'l10n/gen/app_localizations.dart';
 
 class DugsiApp extends ConsumerWidget {
@@ -16,6 +17,8 @@ class DugsiApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Kept awake on every screen, so a region picked before sign-in is sent at sign-in.
+    ref.listen(regionChoiceProvider, (_, _) {});
     return MaterialApp.router(
       onGenerateTitle: (c) => AppLocalizations.of(c).appName,
       debugShowCheckedModeBanner: false,

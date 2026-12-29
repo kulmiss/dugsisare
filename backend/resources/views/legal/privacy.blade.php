@@ -8,6 +8,7 @@
 <h2>What we collect</h2>
 <ul>
     <li><strong>Your Google account:</strong> name, email address and profile picture, when you sign in with Google.</li>
+    <li><strong>Your grade and region:</strong> the ones you pick in the app. They stay on your phone until you sign in, then they are saved in your account.</li>
     <li><strong>Your phones:</strong> the phone model and when it was last used, so you can see your signed-in phones and we can stop misuse.</li>
     <li><strong>Payments:</strong> the wallet number you pay with, the plan, the amount, the date and the WaafiPay reference.</li>
     <li><strong>Use:</strong> how many times each file is downloaded (not who downloaded it in the stats).</li>
@@ -19,6 +20,7 @@
 <ul>
     <li>To sign you in and keep your account safe.</li>
     <li>To give you Premium after you pay, and to show your receipts.</li>
+    <li>To show you the subjects of your grade, and to know which regions our students are from.</li>
     <li>To fix crashes and see which papers are most useful.</li>
 </ul>
 

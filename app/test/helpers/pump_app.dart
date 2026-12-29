@@ -123,6 +123,22 @@ class PresetDownloads extends DownloadManager {
   Map<String, DownloadState> build() => preset;
 }
 
+/// Scrolls the list with this storage key until [f] is in the middle of it.
+Future<void> scrollListTo(WidgetTester tester, String list, Finder f) async {
+  await tester.scrollUntilVisible(
+    f,
+    100,
+    scrollable: find.descendant(
+      of: find.byKey(PageStorageKey(list)),
+      matching: find.byType(Scrollable),
+    ),
+  );
+  await tester.runAsync(
+    () => Scrollable.ensureVisible(tester.element(f), alignment: 0.5),
+  );
+  await tester.pump(const Duration(milliseconds: 100));
+}
+
 /// Scrolls until [f] is in the middle of the screen, clear of the tab bar.
 Future<void> scrollToCenter(WidgetTester tester, Finder f) async {
   await tester.scrollUntilVisible(f, 200);

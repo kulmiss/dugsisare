@@ -25,7 +25,7 @@ Raise `version:` in `pubspec.yaml` (for example `1.0.1+2`) for every upload.
 - [ ] **Privacy policy:** `https://api.yourdomain.com/privacy`
 - [ ] **Account deletion URL:** `https://api.yourdomain.com/delete-account`
 - [ ] **Ads:** No ads.
-- [ ] **Data safety:** collects name, email, user IDs (Google), purchase history, phone number (wallet, for payments), crash logs and device info. Data is encrypted in transit. Users can request deletion. Not shared for ads; shared with payment processor (WaafiPay) only to process payments.
+- [ ] **Data safety:** collects name, email, user IDs (Google), grade and region (picked by the student; declare the region as approximate location), purchase history, phone number (wallet, for payments), crash logs and device info. Data is encrypted in transit. Users can request deletion. Not shared for ads; shared with payment processor (WaafiPay) only to process payments.
 - [ ] **Target audience:** 13–17 and 18+ (secondary school). Do not choose under 13.
 - [ ] **Content rating** questionnaire: education, no violence.
 - [ ] **Payments:** WaafiPay is used for a digital subscription. Google Play's payments policy normally requires Google Play Billing for digital content. **Check this with Google before launch** (see the report). This is the biggest launch risk.

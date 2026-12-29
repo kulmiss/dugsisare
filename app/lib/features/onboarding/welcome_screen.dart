@@ -1,20 +1,28 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/content/content_repository.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/choice_list.dart';
 import '../../core/widgets/ds_widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../grade/grade_controller.dart';
+import '../region/region_controller.dart';
 
-/// Three short welcome screens, shown on the first open only.
-class WelcomeScreen extends StatefulWidget {
+/// Three short welcome screens, then the student's grade and region. First open only.
+/// The answers stay on the phone and go to the account at sign-in.
+class WelcomeScreen extends ConsumerStatefulWidget {
   const WelcomeScreen({super.key, required this.onDone});
   final VoidCallback onDone;
 
   @override
-  State<WelcomeScreen> createState() => _WelcomeScreenState();
+  ConsumerState<WelcomeScreen> createState() => _WelcomeScreenState();
 }
 
-class _WelcomeScreenState extends State<WelcomeScreen> {
+class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
+  static const _gradePage = 3;
+  static const _regionPage = 4;
   final _page = PageController();
   int _index = 0;
 
@@ -24,22 +32,30 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     super.dispose();
   }
 
+  void _goTo(int page) => _page.animateToPage(
+    page,
+    duration: const Duration(milliseconds: 260),
+    curve: Curves.easeOutCubic,
+  );
+
   void _next() {
     HapticFeedback.selectionClick();
-    if (_index == 2) {
-      widget.onDone();
-    } else {
-      _page.nextPage(
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeOutCubic,
-      );
-    }
+    _index == _regionPage ? widget.onDone() : _goTo(_index + 1);
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final c = context.ds;
+    // The grades come from the server. Without them the student can go on, and Home asks later.
+    final gradeMissing =
+        ref.watch(visibleCatalogProvider).value?.needsGrade ?? false;
+    final regionMissing = ref.watch(regionChoiceProvider) == null;
+    final canGoOn = switch (_index) {
+      _gradePage => !gradeMissing,
+      _regionPage => !regionMissing,
+      _ => true,
+    };
     final pages = [
       (Icons.description_outlined, l.welcome1Title, l.welcome1Body),
       (Icons.menu_book_outlined, l.welcome2Title, l.welcome2Body),
@@ -57,9 +73,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   children: [
                     const LogoMark(size: 28),
                     const Spacer(),
-                    if (_index < 2)
+                    if (_index < _gradePage)
                       TextButton(
-                        onPressed: widget.onDone,
+                        onPressed: () => _goTo(_gradePage),
                         child: Text(l.skip, style: TextStyle(color: c.muted)),
                       ),
                   ],
@@ -93,12 +109,17 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             ),
                           ],
                         ),
+                      const _GradePage(),
+                      // A swipe cannot pass the grade question either.
+                      if (!gradeMissing || _index == _regionPage)
+                        const _RegionPage(),
                     ],
                   ),
                 ),
+                const SizedBox(height: 12),
                 Row(
                   children: [
-                    for (var i = 0; i < 3; i++)
+                    for (var i = 0; i <= _regionPage; i++)
                       AnimatedContainer(
                         duration: const Duration(milliseconds: 200),
                         margin: const EdgeInsets.only(right: 6),
@@ -113,12 +134,133 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 ),
                 const SizedBox(height: 24),
                 FilledButton(
-                  onPressed: _next,
-                  child: Text(_index == 2 ? l.getStarted : l.next),
+                  onPressed: canGoOn ? _next : null,
+                  child: Text(_index == _regionPage ? l.getStarted : l.next),
                 ),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GradePage extends ConsumerWidget {
+  const _GradePage();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final answer = ref.watch(visibleCatalogProvider);
+    final catalog = answer.value;
+    final grades = catalog?.grades ?? const [];
+    return _QuestionPage(
+      storageKey: 'welcome-grades',
+      title: l.gradeQuestion,
+      body: l.gradeQuestionBody,
+      children: [
+        for (final g in grades)
+          ChoiceRow(
+            key: Key('welcome-grade-${g.id}'),
+            label: g.name,
+            selected: !catalog!.needsGrade && g.id == catalog.grade?.id,
+            onTap: () => ref.read(gradeChoiceProvider.notifier).pick(g.id),
+          ),
+        if (grades.isEmpty)
+          if (catalog == null && !answer.hasError)
+            const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else
+            Text(
+              l.welcomeGradesOffline,
+              style: Theme.of(context).textTheme.bodyMedium!
+                  .copyWith(color: context.ds.muted),
+            ),
+      ],
+    );
+  }
+}
+
+class _RegionPage extends ConsumerWidget {
+  const _RegionPage();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final picked = ref.watch(regionChoiceProvider);
+    return _QuestionPage(
+      storageKey: 'welcome-regions',
+      title: l.regionQuestion,
+      body: l.regionQuestionBody,
+      children: [
+        for (final MapEntry(:key, :value) in regions.entries)
+          ChoiceRow(
+            key: Key('welcome-region-$key'),
+            label: value,
+            selected: key == picked,
+            onTap: () => ref.read(regionChoiceProvider.notifier).pick(key),
+          ),
+      ],
+    );
+  }
+}
+
+/// A question with its answers under it. All of it scrolls, for small phones.
+class _QuestionPage extends StatefulWidget {
+  const _QuestionPage({
+    required this.storageKey,
+    required this.title,
+    required this.body,
+    required this.children,
+  });
+  final String storageKey;
+  final String title;
+  final String body;
+  final List<Widget> children;
+
+  @override
+  State<_QuestionPage> createState() => _QuestionPageState();
+}
+
+class _QuestionPageState extends State<_QuestionPage> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    // Its own Material: otherwise the tapped colour is drawn over the logo and the button.
+    return Material(
+      type: MaterialType.transparency,
+      // Always there when the list is longer than the screen, so nobody thinks it ends early.
+      child: Scrollbar(
+        controller: _scroll,
+        thumbVisibility: true,
+        child: ListView(
+          key: PageStorageKey(widget.storageKey),
+          controller: _scroll,
+          padding: const EdgeInsets.only(top: 28, bottom: 12, right: 10),
+          children: [
+            Text(widget.title, style: t.headlineMedium),
+            const SizedBox(height: 10),
+            Text(
+              widget.body,
+              style: t.bodyLarge!.copyWith(
+                color: context.ds.muted,
+                height: 1.5,
+              ),
+            ),
+            const SizedBox(height: 16),
+            ...widget.children,
+          ],
         ),
       ),
     );

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/content/content_repository.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/choice_list.dart';
 import '../../core/widgets/ds_rows.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'grade_controller.dart';
@@ -24,7 +25,6 @@ class _GradeSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
-    final c = context.ds;
     final catalog = ref.watch(visibleCatalogProvider).value;
     return SafeArea(
       child: ListView(
@@ -33,23 +33,16 @@ class _GradeSheet extends ConsumerWidget {
         children: [
           Text(l.gradeQuestion, style: t.titleLarge),
           const SizedBox(height: 8),
-          for (final g in catalog?.grades ?? const []) ...[
-            ListTile(
+          for (final g in catalog?.grades ?? const [])
+            ChoiceRow(
               key: Key('grade-option-${g.id}'),
-              contentPadding: EdgeInsets.zero,
+              label: g.name,
               selected: g.id == catalog?.grade?.id,
-              selectedColor: c.accent,
-              title: Text(g.name),
-              trailing: g.id == catalog?.grade?.id
-                  ? Icon(Icons.check, color: c.accent, size: 20)
-                  : null,
               onTap: () {
                 ref.read(gradeChoiceProvider.notifier).pick(g.id);
                 Navigator.of(context).pop();
               },
             ),
-            const Divider(),
-          ],
         ],
       ),
     );

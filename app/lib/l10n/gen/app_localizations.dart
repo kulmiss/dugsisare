@@ -331,6 +331,36 @@ abstract class AppLocalizations {
   /// **'You see the subjects of your grade. You can change it later in Profile.'**
   String get gradeQuestionBody;
 
+  /// No description provided for @welcomeGradesOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet right now. Tap Next, and pick your grade on Home later.'**
+  String get welcomeGradesOffline;
+
+  /// No description provided for @regionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'REGION'**
+  String get regionLabel;
+
+  /// No description provided for @regionPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick your region'**
+  String get regionPick;
+
+  /// No description provided for @regionQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Which region are you from?'**
+  String get regionQuestion;
+
+  /// No description provided for @regionQuestionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change it later in Profile.'**
+  String get regionQuestionBody;
+
   /// No description provided for @nothingYet.
   ///
   /// In en, this message translates to:
