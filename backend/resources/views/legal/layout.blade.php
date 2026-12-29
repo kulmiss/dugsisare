@@ -7,7 +7,9 @@
     <link rel="stylesheet" href="{{ asset('css/admin-font.css') }}">
     <style>
         :root { --accent:#0B5F59; --text:#121514; --muted:#6B716F; --line:#E4E5E1; --bg:#F7F7F4; }
-        @media (prefers-color-scheme: dark) { :root { --accent:#63B9AE; --text:#EDEFEE; --muted:#9BA19F; --line:#262A28; --bg:#0C0E0D; } }
+        @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --accent:#63B9AE; --text:#EDEFEE; --muted:#9BA19F; --line:#262A28; --bg:#0C0E0D; } }
+        /* The app sets data-theme when the student picked a theme there. */
+        :root[data-theme=dark] { --accent:#63B9AE; --text:#EDEFEE; --muted:#9BA19F; --line:#262A28; --bg:#0C0E0D; }
         body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 "Plus Jakarta Sans", system-ui, sans-serif; }
         main { max-width:680px; margin:0 auto; padding:40px 20px 80px; }
         .brand { display:flex; align-items:center; gap:10px; font-weight:600; margin-bottom:32px; }
