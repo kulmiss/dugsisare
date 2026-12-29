@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Device;
+use App\Models\SentNotification;
 use App\Models\User;
 use App\Services\Progress\ProgressService;
 use Illuminate\Http\JsonResponse;
@@ -53,6 +54,21 @@ class NotificationController extends Controller
         $user->forceFill($changes)->save();
 
         return response()->json(self::settings($user));
+    }
+
+    /** The newest notifications this student was sent, for the list behind the bell. */
+    public function history(Request $request): JsonResponse
+    {
+        return response()->json([
+            'notifications' => $request->user()->sentNotifications()->latest('id')->limit(50)->get()
+                ->map(fn (SentNotification $n) => [
+                    'id' => $n->id,
+                    'title' => $n->title,
+                    'body' => $n->body,
+                    'data' => (object) $n->data,
+                    'sent_at' => $n->created_at->toIso8601String(),
+                ]),
+        ]);
     }
 
     /** Saves (or clears, with null) the push token of the phone making this call. */

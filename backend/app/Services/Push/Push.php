@@ -3,7 +3,9 @@
 namespace App\Services\Push;
 
 use App\Models\Device;
+use App\Models\SentNotification;
 use App\Models\User;
+use Illuminate\Support\Str;
 
 /**
  * Sends notifications. Topics reach every phone that subscribed (the app subscribes
@@ -31,14 +33,23 @@ class Push
         return $this->fcm->isConfigured();
     }
 
-    public function toTopic(string $topic, string $title, string $body, array $data = []): bool
+    /** $gradeId: the grade the topic belongs to. Null: every student. */
+    public function toTopic(string $topic, string $title, string $body, array $data = [], ?int $gradeId = null): bool
     {
-        return $this->fcm->send(['topic' => $topic], $title, $body, $data + ['type' => $topic]) === 'sent';
+        $data += ['type' => $topic];
+        $saved = $this->save($title, $body, $data, Str::before($topic, '_grade_'), gradeId: $gradeId);
+        $sent = $this->fcm->send(['topic' => $topic], $title, $body, $data) === 'sent';
+        if (! $sent) {
+            $saved->delete();
+        }
+
+        return $sent;
     }
 
     /** Returns how many phones got it. Tokens Firebase no longer knows are removed. */
     public function toUser(User $user, string $title, string $body, array $data = []): int
     {
+        $saved = $this->save($title, $body, $data, $data['type'] ?? '', userId: $user->id);
         $sent = 0;
         foreach ($user->devices()->whereNotNull('push_token')->get(['id', 'push_token']) as $device) {
             $result = $this->fcm->send(['token' => $device->push_token], $title, $body, $data);
@@ -49,6 +60,16 @@ class Push
             }
         }
 
+        if ($sent === 0) {
+            $saved->delete();
+        }
+
         return $sent;
+    }
+
+    /** Saved before sending: an open app loads its list the moment the notification arrives. */
+    private function save(string $title, string $body, array $data, string $type, ?int $userId = null, ?int $gradeId = null): SentNotification
+    {
+        return SentNotification::create(['user_id' => $userId, 'grade_id' => $gradeId, 'type' => $type, 'title' => $title, 'body' => $body, 'data' => $data]);
     }
 }

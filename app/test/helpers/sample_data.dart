@@ -395,3 +395,29 @@ final fiveGradesJson = {
     },
   ],
 };
+
+const notificationHistoryJson = {
+  'notifications': [
+    {
+      'id': 3,
+      'title': 'Exam week',
+      'body': 'Exams start on Saturday. Good luck!',
+      'data': {'type': 'announcements'},
+      'sent_at': '2026-12-14T05:00:00Z',
+    },
+    {
+      'id': 2,
+      'title': 'New exam paper',
+      'body': 'Mathematics 2024 Paper 1',
+      'data': {'type': 'new_content_grade_1', 'subject_id': 1},
+      'sent_at': '2026-12-13T09:30:00Z',
+    },
+    {
+      'id': 1,
+      'title': 'Time to study',
+      'body': 'A short quiz today keeps your streak going.',
+      'data': {'type': 'daily_reminder'},
+      'sent_at': '2026-12-12T16:00:00Z',
+    },
+  ],
+};

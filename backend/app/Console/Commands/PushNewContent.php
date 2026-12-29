@@ -63,20 +63,20 @@ class PushNewContent extends Command
             $item = $exams->first() ?? $books->first();
             $name = $item instanceof Exam ? $item->title() : $item->title;
             $push->toTopic($topic, $item instanceof Exam ? 'New exam paper' : 'New textbook', $name,
-                ['subject_id' => $item->subject_id]);
+                ['subject_id' => $item->subject_id], $grade->id);
         } elseif ($files > 1) {
             $subjects = $exams->concat($books)->pluck('subject.name')->filter()->unique()->take(3)->implode(', ');
-            $push->toTopic($topic, "{$files} new papers and books", $subjects);
+            $push->toTopic($topic, "{$files} new papers and books", $subjects, gradeId: $grade->id);
         }
 
         $topic = Push::newQuizzesTopic($grade->id);
         if ($quizzes->count() === 1) {
             $q = $quizzes->first();
             $push->toTopic($topic, 'New quiz', trim($q->title.' · '.$q->subject?->name, ' ·'),
-                ['quiz_id' => $q->id, 'subject_id' => $q->subject_id]);
+                ['quiz_id' => $q->id, 'subject_id' => $q->subject_id], $grade->id);
         } elseif ($quizzes->count() > 1) {
             $push->toTopic($topic, "{$quizzes->count()} new quizzes",
-                $quizzes->pluck('subject.name')->filter()->unique()->take(3)->implode(', '));
+                $quizzes->pluck('subject.name')->filter()->unique()->take(3)->implode(', '), gradeId: $grade->id);
         }
     }
 }
