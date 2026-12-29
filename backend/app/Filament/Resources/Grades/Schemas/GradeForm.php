@@ -22,7 +22,7 @@ class GradeForm
                     ->displayFormat('d M Y')
                     ->helperText('Students of this grade see a countdown, and the study plan suggests a daily goal from the days left. Leave empty for a grade with no national exam.'),
                 Toggle::make('is_active')->label('Show in the app')->default(true)
-                    ->helperText('Off: students cannot pick this grade. Nothing is deleted.'),
+                    ->helperText('On: students see this grade once it has an exam, a textbook or an approved quiz. Off: they never see it. Nothing is deleted.'),
             ]),
         ]);
     }

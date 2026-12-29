@@ -1,3 +1,4 @@
+import 'package:dugsisare/core/content/content_repository.dart';
 import 'package:dugsisare/l10n/gen/app_localizations_en.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -67,6 +68,49 @@ void main() {
     await t.tap(find.text(l.getStarted));
     await settle(t);
     expect(find.text(l.navHome), findsWidgets);
+  });
+
+  testWidgets('first open with no grade to show yet: not stuck, and it does '
+      'not blame the internet', (t) async {
+    final fake = FakeApi()..on('GET', '/catalog', (_) => (200, onlyGrades({})));
+    await pumpApp(t, api: fake);
+    await t.tap(find.text(l.skip));
+    await settle(t);
+    expect(find.text(l.welcomeGradesSoon), findsOneWidget);
+    expect(find.text(l.welcomeGradesOffline), findsNothing);
+    await t.tap(find.text(l.next));
+    await settle(t);
+    await t.tap(find.text('Awdal'));
+    await t.pump();
+    await t.tap(find.text(l.getStarted));
+    await settle(t);
+    expect(find.text(l.nothingYet), findsOneWidget);
+    expect(find.text(l.gradeQuestion), findsNothing);
+  });
+
+  testWidgets('first open with one grade: can go on without it, and Home asks '
+      'when there are more', (t) async {
+    var orders = {12};
+    final fake = FakeApi()
+      ..on('GET', '/catalog', (_) => (200, onlyGrades(orders)));
+    final (_, c) = await pumpApp(t, api: fake);
+    await t.tap(find.text(l.skip));
+    await settle(t);
+    expect(find.text('Grade 12'), findsOneWidget);
+    expect(find.text(l.welcomeGradeMissing), findsOneWidget);
+    await t.tap(find.text(l.next));
+    await settle(t);
+    await t.tap(find.text('Awdal'));
+    await t.pump();
+    await t.tap(find.text(l.getStarted));
+    await settle(t);
+    expect(find.text('Mathematics'), findsOneWidget);
+    expect(find.text(l.gradeQuestion), findsNothing);
+
+    orders = {8, 12};
+    await t.runAsync(() => c.read(catalogProvider.notifier).reload());
+    await settle(t);
+    expect(find.text(l.gradeQuestion), findsOneWidget);
   });
 
   testWidgets('welcome screens are skipped after the first open', (t) async {

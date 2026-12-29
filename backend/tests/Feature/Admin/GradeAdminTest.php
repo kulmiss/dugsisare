@@ -45,6 +45,18 @@ class GradeAdminTest extends AdminTestCase
         $this->assertSame(1, Subject::count());
     }
 
+    public function test_the_list_says_which_grades_students_see(): void
+    {
+        $shown = Exam::factory()->create()->subject->grade;
+        $empty = Grade::factory()->create(['name' => 'Grade 8']);
+        $off = Grade::factory()->create(['name' => 'Grade 9', 'is_active' => false]);
+        Livewire::test(ListGrades::class)
+            ->assertCanSeeTableRecords([$shown, $empty, $off])
+            ->assertTableColumnStateSet('students', 'Yes', $shown)
+            ->assertTableColumnStateSet('students', 'No, it is empty', $empty)
+            ->assertTableColumnStateSet('students', 'No, switched off', $off);
+    }
+
     public function test_subjects_are_listed_under_their_grade_in_order(): void
     {
         $this->seed(DatabaseSeeder::class);

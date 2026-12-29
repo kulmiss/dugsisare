@@ -77,7 +77,9 @@ class FeatureSwitchTest extends TestCase
         Exam::factory()->for($s)->create();
         $this->getJson('/api/v1/catalog')->assertJsonCount(1, 'grades.0.subjects');
         $this->off('exams');
-        $this->getJson('/api/v1/catalog')->assertJsonCount(0, 'grades.0.subjects');
+        $this->getJson('/api/v1/catalog')->assertJsonCount(0, 'grades'); // and its grade with it
+        Textbook::factory()->for(Subject::factory()->for($s->grade))->create();
+        $this->getJson('/api/v1/catalog')->assertJsonCount(1, 'grades.0.subjects');
     }
 
     public function test_server_refuses_switched_off_features(): void
@@ -114,7 +116,8 @@ class FeatureSwitchTest extends TestCase
 
     public function test_countdown_switched_off_hides_the_exam_date(): void
     {
-        Grade::factory()->create(['exam_date' => '2027-05-20']);
+        $g = Grade::factory()->create(['exam_date' => '2027-05-20']);
+        Exam::factory()->for(Subject::factory()->for($g))->create();
         $this->getJson('/api/v1/config')->assertJsonPath('exam.date', '2027-05-20');
         $this->getJson('/api/v1/catalog')->assertJsonPath('grades.0.exam_date', '2027-05-20');
         $this->off('exam_countdown');

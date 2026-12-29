@@ -51,6 +51,8 @@
   "gradeQuestion": "Which grade are you in?",
   "gradeQuestionBody": "You see the subjects of your grade. You can change it later in Profile.",
   "welcomeGradesOffline": "No internet right now. Tap Next, and pick your grade on Home later.",
+  "welcomeGradesSoon": "Papers and books are coming soon. Tap Next, and pick your grade on Home later.",
+  "welcomeGradeMissing": "Your grade is not in the list? It will be here when it has papers or books.",
   "regionLabel": "REGION",
   "regionPick": "Pick your region",
   "regionQuestion": "Which region are you from?",

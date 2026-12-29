@@ -142,6 +142,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'No internet right now. Tap Next, and pick your grade on Home later.';
 
   @override
+  String get welcomeGradesSoon =>
+      'Papers and books are coming soon. Tap Next, and pick your grade on Home later.';
+
+  @override
+  String get welcomeGradeMissing =>
+      'Your grade is not in the list? It will be here when it has papers or books.';
+
+  @override
   String get regionLabel => 'REGION';
 
   @override

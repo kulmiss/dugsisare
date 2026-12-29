@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:dugsisare/core/content/content_repository.dart';
 import 'package:dugsisare/core/content/models.dart';
 import 'package:dugsisare/core/files/download_manager.dart';
 import 'package:dugsisare/features/auth/auth_controller.dart';
@@ -58,6 +59,14 @@ void main() {
       expect(c.needsGrade, isTrue);
     });
 
+    test('a grade with nothing switched on in it is hidden', () {
+      final c = Catalog.fromJson(fiveGradesJson).forGrade(3);
+      final v = c.visible(const AppFeatures({'textbooks'}));
+      expect(v.grades.map((g) => g.order), [8, 12]);
+      expect(v.grade!.name, 'Grade 12');
+      expect(c.visible(const AppFeatures()).grades, hasLength(5));
+    });
+
     test('one grade never asks, and no grades is empty', () {
       expect(Catalog.fromJson(catalogJson).needsGrade, isFalse);
       final none = Catalog.fromJson(const {'grades': []});
@@ -94,7 +103,7 @@ void main() {
     await t.tap(find.byKey(const Key('grade-option-3')));
     await settle(t);
     expect(find.text('Grade 9'), findsOneWidget);
-    expect(find.text(l.nothingYet), findsOneWidget);
+    expect(find.text('English 9'), findsOneWidget);
     expect(find.byKey(const Key('exam-countdown')), findsNothing);
     expect(sentGrades(fake), [3]);
     expect(
@@ -122,6 +131,39 @@ void main() {
     await pumpApp(t, prefs: _open, api: fake);
     expect(find.text(l.gradeQuestion), findsNothing);
     expect(find.byKey(const Key('grade-button')), findsNothing);
+  });
+
+  testWidgets('a chosen grade that becomes empty is hidden, and comes back', (
+    t,
+  ) async {
+    var orders = {8, 12};
+    final fake = api()..on('GET', '/catalog', (_) => (200, onlyGrades(orders)));
+    final (_, c) = await pumpApp(
+      t,
+      prefs: {...signedInPrefs, 'grade_id': 2},
+      api: fake,
+    );
+    Future<void> reload(Set<int> now) async {
+      orders = now;
+      await t.runAsync(() => c.read(catalogProvider.notifier).reload());
+      await settle(t);
+    }
+
+    expect(find.text('Science'), findsOneWidget);
+    await reload({12}); // the only one left is shown, without a question
+    expect(find.text('Mathematics'), findsOneWidget);
+    expect(find.text(l.gradeQuestion), findsNothing);
+    await reload({9, 12}); // more to choose from: Home asks
+    expect(find.text(l.gradeQuestion), findsOneWidget);
+    expect(find.byKey(const Key('grade-chip-2')), findsNothing);
+    await reload({}); // nothing at all: no countdown of a grade nobody sees
+    expect(find.text(l.nothingYet), findsOneWidget);
+    expect(find.text(l.gradeQuestion), findsNothing);
+    expect(find.byKey(const Key('exam-countdown')), findsNothing);
+    await reload({8, 9, 12});
+    expect(find.text('Science'), findsOneWidget);
+    expect(find.text(l.gradeQuestion), findsNothing);
+    expect(sentGrades(fake), isEmpty); // the choice itself never changed
   });
 
   testWidgets('a change made offline is sent at the next start', (t) async {
