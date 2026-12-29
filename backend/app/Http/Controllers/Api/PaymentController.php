@@ -73,7 +73,7 @@ class PaymentController extends Controller
         }
 
         if ($payment->status === Payment::FAILED) {
-            return response()->json(['code' => 'payment_failed', 'message' => $payment->response_msg ?: 'The payment did not go through.', 'payment' => $payment->toApi()], 402);
+            return response()->json(['code' => 'payment_failed', 'message' => $payment->studentMessage() ?: 'The payment did not go through.', 'payment' => $payment->toApi()], 402);
         }
 
         // No answer yet. The WaafiPay webhook (or the admin) will finish it.

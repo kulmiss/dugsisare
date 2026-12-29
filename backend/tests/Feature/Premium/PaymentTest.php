@@ -8,6 +8,7 @@ use App\Services\Premium\PremiumService;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
@@ -96,6 +97,22 @@ class PaymentTest extends TestCase
             ->assertJsonPath('payment.status', 'failed');
         $this->assertNull($this->user->refresh()->premium_until);
         $this->assertSame('5306', Payment::sole()->response_code);
+    }
+
+    public function test_students_never_read_technical_codes(): void
+    {
+        foreach ([
+            'RCS_USER_REJECTED' => 'You did not approve the payment on your phone.',
+            'RCS_NO_ROUTE_FOUND' => 'The payment did not go through.',
+            'Your balance is not enough.' => 'Your balance is not enough.',
+        ] as $fromWaafi => $shown) {
+            Http::swap(new Factory);
+            Http::fake(['*' => Http::response(['responseCode' => '5310', 'responseMsg' => $fromWaafi, 'params' => null])]);
+            $res = $this->postJson('/api/v1/payments', ['plan' => 'monthly', 'phone' => '615123456'])->assertStatus(402);
+            $this->assertSame([$shown, $shown], [$res->json('message'), $res->json('payment.message')]);
+            // The admin still sees the code, for WaafiPay support.
+            $this->assertSame($fromWaafi, Payment::latest('id')->first()->response_msg);
+        }
     }
 
     public function test_no_answer_from_waafipay_leaves_payment_pending(): void
