@@ -126,8 +126,9 @@ class NotificationSettingsController extends Notifier<NotificationSettings> {
       final res = await dio.get<Map<String, dynamic>>('/notifications');
       if (!ref.mounted) return;
       // A switch changed meanwhile is newer than this answer.
-      if (changes == _changes)
+      if (changes == _changes && _onServer == null) {
         await _save(NotificationSettings.fromJson(res.data!));
+      }
     } on DioException {
       // Offline: keep the saved choices.
     }
@@ -229,18 +230,18 @@ class NotificationSettingsController extends Notifier<NotificationSettings> {
           .read(dioProvider)
           .put<Map<String, dynamic>>('/notifications', data: next.toJson());
       if (!ref.mounted || _onServer == null) return true;
-      _onServer = NotificationSettings.fromJson(res.data!);
-      if (change == _changes) {
-        await _save(_onServer!);
-        _onServer = null;
-      }
+      final saved = NotificationSettings.fromJson(res.data!);
+      // Cleared before the save: a change made during it starts afresh.
+      _onServer = change == _changes ? null : saved;
+      if (change == _changes) await _save(saved);
       return true;
     } on DioException {
       if (!ref.mounted) return false;
       // A newer change also holds this one, and is sent next.
       if (change != _changes) return true;
-      await _save(_onServer!);
+      final saved = _onServer!;
       _onServer = null;
+      await _save(saved);
       _syncTopics();
       return false;
     }
