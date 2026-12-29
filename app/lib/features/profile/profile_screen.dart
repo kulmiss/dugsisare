@@ -262,12 +262,18 @@ class HelpLinks extends ConsumerWidget {
         row(
           l.privacyPolicy,
           Icons.shield_outlined,
-          () => ext.openUrl(webPage('/privacy')),
+          () => context.push(
+            '/web',
+            extra: (url: webPage('/privacy'), title: l.privacyPolicy),
+          ),
         ),
         row(
           l.termsOfUse,
           Icons.description_outlined,
-          () => ext.openUrl(webPage('/terms')),
+          () => context.push(
+            '/web',
+            extra: (url: webPage('/terms'), title: l.termsOfUse),
+          ),
         ),
       ],
     );

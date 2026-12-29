@@ -13,6 +13,7 @@ import '../../features/quiz/quiz_screens.dart';
 import '../../features/reader/reader_screen.dart';
 import '../../features/subject/subject_screen.dart';
 import '../analytics/analytics.dart';
+import '../../features/web/web_page_screen.dart';
 import '../content/models.dart';
 import '../../features/downloads/downloads_screen.dart';
 import '../../features/home/home_screen.dart';
@@ -100,6 +101,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) =>
             ReaderScreen(item: state.extra! as ContentItem),
+      ),
+      GoRoute(
+        path: '/web',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) {
+          final page = state.extra! as ({Uri url, String title});
+          return WebPageScreen(url: page.url, title: page.title);
+        },
       ),
       GoRoute(
         path: '/quiz/:id',
