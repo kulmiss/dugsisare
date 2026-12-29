@@ -226,8 +226,10 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
                 _session!.quiz,
                 _result!,
                 onAgain: () => switch (async) {
-                  AsyncData(:final value) => _start(value),
-                  // Refused meanwhile (Premium ended, quiz removed): say so.
+                  AsyncData(:final value)
+                      when signedIn && (!value.isPremium || premiumOk) =>
+                    _start(value),
+                  // Refused meanwhile (signed out, Premium ended, quiz removed): say so.
                   _ => setState(() => _session = _result = null),
                 },
               ),

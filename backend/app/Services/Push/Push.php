@@ -56,7 +56,8 @@ class Push
             if ($result === 'sent') {
                 $sent++;
             } elseif ($result === 'unregistered') {
-                Device::whereKey($device->id)->update(['push_token' => null]);
+                // Only this token: the phone may have reported a new one meanwhile.
+                Device::whereKey($device->id)->where('push_token', $device->push_token)->update(['push_token' => null]);
             }
         }
 

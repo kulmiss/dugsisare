@@ -123,7 +123,11 @@ void main() {
       final fake = api()..on('DELETE', '/account', (_) => (204, null));
       final (_, c) = await pumpApp(
         t,
-        prefs: signedInPrefs,
+        prefs: {
+          ...signedInPrefs,
+          'notification_history:1': '{"notifications":[]}',
+          'notifications_seen:1': 3,
+        },
         api: fake,
         location: '/profile',
         overrides: [externalActionsProvider.overrideWithValue(ext)],
@@ -144,7 +148,9 @@ void main() {
       await settle(t);
       expect(fake.requests.where((r) => r.method == 'DELETE'), hasLength(1));
       expect(c.read(authControllerProvider), isA<SignedOut>());
-      expect(c.read(sharedPreferencesProvider).getString('auth_user'), isNull);
+      final prefs = c.read(sharedPreferencesProvider);
+      expect(prefs.getString('auth_user'), isNull);
+      expect(prefs.getKeys().where((k) => k.contains('notification')), isEmpty);
     });
 
     testWidgets('delete account failing keeps the student signed in', (

@@ -122,16 +122,41 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
           });
         }
       } else {
-        await ref.read(premiumControllerProvider.notifier).refresh();
-        if (!mounted || !ref.read(premiumActiveProvider)) return;
-        final until = ref.read(premiumControllerProvider)?.until;
-        final before = _untilBefore;
-        if (before == null || (until != null && until.isAfter(before))) {
-          _paid();
-        }
+        await _findLostPayment();
       }
     } on ApiException {
       // Still offline: stay on the waiting screen.
+    }
+  }
+
+  /// The app never heard which payment it was, so it looks at the newest one.
+  Future<void> _findLostPayment() async {
+    // Asked before Premium: a payment approved in between is then still found.
+    List<Payment>? payments;
+    try {
+      payments = await ref.read(paymentsRepositoryProvider).history();
+    } on ApiException {
+      // Unknown: only a Premium that moved can end the waiting.
+    }
+    if (!mounted) return;
+    await ref.read(premiumControllerProvider.notifier).refresh();
+    if (!mounted) return;
+    final before = _untilBefore;
+    final until = ref.read(premiumControllerProvider)?.until;
+    final newest = payments?.firstOrNull;
+    final now = ref.read(clockProvider)();
+    bool moved(DateTime? end) => end != null && end.isAfter(before ?? now);
+    if ((ref.read(premiumActiveProvider) && (before == null || moved(until))) ||
+        (newest != null && newest.isPaid && moved(newest.periodEnd))) {
+      _paid();
+    } else if (newest != null && newest.isPending) {
+      _pending = newest;
+    } else if (payments != null) {
+      _count('premium_pay_failed');
+      setState(() {
+        _phase = _Phase.form;
+        _error = AppLocalizations.of(context).payFailedGeneric;
+      });
     }
   }
 
