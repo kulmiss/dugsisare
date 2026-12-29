@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/router/router.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../progress/progress_repository.dart';
+import 'notification_history.dart';
 import 'notification_settings.dart';
 import 'push_service.dart';
 
@@ -21,6 +23,14 @@ String? pushRoute(Map<String, dynamic> data) {
     _ when id('subject_id') != null => '/subject/${id('subject_id')}',
     _ => null,
   };
+}
+
+void openPushRoute(GoRouter router, String route) {
+  if (route == '/progress') {
+    router.go(route); // a tab
+  } else {
+    router.push(route);
+  }
 }
 
 /// Starts push for signed-in students and handles taps on notifications.
@@ -60,15 +70,11 @@ class _PushBridgeState extends ConsumerState<PushBridge> {
   void _open(PushMessage m) {
     final route = pushRoute(m.data);
     if (route == null) return;
-    final router = ref.read(routerProvider);
-    if (route == '/progress') {
-      router.go(route);
-    } else {
-      router.push(route);
-    }
+    openPushRoute(ref.read(routerProvider), route);
   }
 
   Future<void> _show(PushMessage m) async {
+    ref.invalidate(notificationHistoryProvider);
     if (m.data['type'] == 'streak' || m.data['type'] == 'daily_reminder') {
       ref.invalidate(progressProvider);
     }

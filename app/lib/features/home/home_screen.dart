@@ -14,6 +14,8 @@ import '../../core/widgets/subject_icon.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../gate/feature_gate.dart';
 import '../grade/grade_picker.dart';
+import '../notifications/notification_history.dart';
+import '../notifications/notifications_screen.dart';
 import '../premium/premium_reminder.dart';
 import '../auth/auth_controller.dart';
 import '../progress/progress_repository.dart';
@@ -60,6 +62,9 @@ class HomeScreen extends ConsumerWidget {
           onRefresh: () => Future.wait([
             ref.read(configProvider.notifier).reload(),
             ref.read(catalogProvider.notifier).reload(),
+            ref
+                .refresh(notificationHistoryProvider.future)
+                .then((_) {}, onError: (_) {}),
           ]),
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -88,7 +93,9 @@ class HomeScreen extends ConsumerWidget {
                     ),
                     const SizedBox(width: 8),
                   ],
-                  if (auth is SignedIn)
+                  if (auth is SignedIn) ...[
+                    const NotificationBell(),
+                    const SizedBox(width: 8),
                     GestureDetector(
                       onTap: () => context.go('/profile'),
                       child: CircleAvatar(
@@ -102,6 +109,7 @@ class HomeScreen extends ConsumerWidget {
                         ),
                       ),
                     ),
+                  ],
                 ],
               ),
               if (config?.announcement case final a? when a.isNotEmpty) ...[

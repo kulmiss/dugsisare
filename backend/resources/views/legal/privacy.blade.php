@@ -33,7 +33,7 @@
 <p>We share data with others only if the law requires it.</p>
 
 <h2>How long we keep it</h2>
-<p>We keep your account until you delete it. Payment records are kept for our accounts, but when you delete your account we remove your name and most of your wallet number from them. Server backups are deleted after 7 days.</p>
+<p>We keep your account until you delete it. Payment records are kept for our accounts, but when you delete your account we remove your name and most of your wallet number from them. The notifications we sent you are deleted after 90 days. Server backups are deleted after 7 days.</p>
 
 <h2>Your choices</h2>
 <ul>

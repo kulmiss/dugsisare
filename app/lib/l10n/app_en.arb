@@ -567,6 +567,10 @@
   "weekdayThu": "T",
   "weekdayFri": "F",
   "openNotification": "Open",
+  "notifications": "Notifications",
+  "notificationsNew": "Notifications, new",
+  "noNotifications": "No notifications yet",
+  "noNotificationsBody": "News about exams, new papers and your reminders will show here.",
   "countExams": "{count, plural, =1{1 exam} other{{count} exams}}",
   "@countExams": {
     "placeholders": {

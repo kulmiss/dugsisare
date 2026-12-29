@@ -14,6 +14,7 @@ FakeApi api() => FakeApi()
   ..on('GET', '/config', (_) => (200, configWithExamJson))
   ..on('GET', '/progress', (_) => (200, progressJson))
   ..on('GET', '/notifications', (_) => (200, notificationsJson))
+  ..on('GET', '/notifications/history', (_) => (200, notificationHistoryJson))
   ..on('GET', '/study-plan', (_) => (200, planJson()));
 
 Future<void> shot(WidgetTester t, String name) => expectLater(
@@ -62,6 +63,11 @@ void main() {
     testWidgets('study plan $m', (t) async {
       await open(t, '/study-plan', mode: mode, premium: true);
       await shot(t, 'study_plan_$m');
+    });
+
+    testWidgets('notifications $m', (t) async {
+      await open(t, '/notifications', mode: mode);
+      await shot(t, 'notifications_$m');
     });
 
     testWidgets('home with streak and countdown $m', (t) async {

@@ -43,6 +43,11 @@ students only.
 
 Weeks for streaks run Saturday to Friday, Somalia time.
 
+## Where sent notifications are kept
+
+Every notification that goes out is saved for 90 days. The admin sees them on the student's page (tab
+**Notifications**) and the student sees them behind the bell on Home. Ones sent before this was added are not listed.
+
 ## Check it works
 
 - Admin panel → Students → Send notification. Without the server file it says

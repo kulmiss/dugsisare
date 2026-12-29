@@ -1615,6 +1615,30 @@ abstract class AppLocalizations {
   /// **'Open'**
   String get openNotification;
 
+  /// No description provided for @notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notifications;
+
+  /// No description provided for @notificationsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications, new'**
+  String get notificationsNew;
+
+  /// No description provided for @noNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'No notifications yet'**
+  String get noNotifications;
+
+  /// No description provided for @noNotificationsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'News about exams, new papers and your reminders will show here.'**
+  String get noNotificationsBody;
+
   /// No description provided for @countExams.
   ///
   /// In en, this message translates to:

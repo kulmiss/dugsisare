@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth/sign_in_screen.dart';
 import '../../features/gate/feature_gate.dart';
+import '../../features/notifications/notifications_screen.dart';
 import '../../features/premium/payment_history_screen.dart';
 import '../../features/premium/payments.dart';
 import '../../features/premium/premium_screen.dart';
@@ -56,6 +57,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: rootNavigatorKey,
         pageBuilder: (context, state) =>
             const MaterialPage(fullscreenDialog: true, child: PremiumScreen()),
+      ),
+      GoRoute(
+        path: '/notifications',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const NotificationsScreen(),
       ),
       GoRoute(
         path: '/payments',

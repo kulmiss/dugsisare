@@ -7,6 +7,7 @@ use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\RelationManagers\DevicesRelationManager;
 use App\Filament\Resources\Users\RelationManagers\PaymentsRelationManager;
 use App\Filament\Resources\Users\RelationManagers\QuizAttemptsRelationManager;
+use App\Filament\Resources\Users\RelationManagers\SentNotificationsRelationManager;
 use App\Filament\Resources\Users\Schemas\UserForm;
 use App\Filament\Resources\Users\Tables\UsersTable;
 use App\Models\User;
@@ -82,7 +83,7 @@ class UserResource extends Resource
 
     public static function getRelations(): array
     {
-        return [QuizAttemptsRelationManager::class, PaymentsRelationManager::class, DevicesRelationManager::class];
+        return [QuizAttemptsRelationManager::class, PaymentsRelationManager::class, DevicesRelationManager::class, SentNotificationsRelationManager::class];
     }
 
     public static function getPages(): array

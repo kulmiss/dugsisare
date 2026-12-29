@@ -949,6 +949,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openNotification => 'Open';
 
   @override
+  String get notifications => 'Notifications';
+
+  @override
+  String get notificationsNew => 'Notifications, new';
+
+  @override
+  String get noNotifications => 'No notifications yet';
+
+  @override
+  String get noNotificationsBody =>
+      'News about exams, new papers and your reminders will show here.';
+
+  @override
   String countExams(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

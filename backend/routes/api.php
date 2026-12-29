@@ -46,6 +46,7 @@ Route::prefix('v1')->group(function () {
         Route::post('attempts', [ProgressController::class, 'storeAttempt'])->middleware([RequireFeature::class.':quizzes', 'throttle:60,1,attempts']);
         Route::get('study-plan', [ProgressController::class, 'plan'])->middleware([RequireFeature::class.':study_plan', 'throttle:60,1,plan']);
         Route::put('study-plan', [ProgressController::class, 'updatePlan'])->middleware([RequireFeature::class.':study_plan', 'throttle:30,1,plan-save']);
+        Route::get('notifications/history', [NotificationController::class, 'history'])->middleware('throttle:60,1,notify-history');
         Route::get('notifications', [NotificationController::class, 'show'])->middleware('throttle:60,1,notify');
         Route::put('notifications', [NotificationController::class, 'update'])->middleware('throttle:30,1,notify-save');
         Route::put('push-token', [NotificationController::class, 'pushToken'])->middleware('throttle:30,1,push-token');

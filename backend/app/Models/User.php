@@ -9,9 +9,11 @@ use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -75,6 +77,25 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
+    }
+
+    /**
+     * Notifications to this student, to the student's grade, or to everyone since the student joined.
+     * Types the student has turned off are left out: those phones do not get them.
+     */
+    public function sentNotifications(): HasMany
+    {
+        $off = array_keys(array_filter([
+            'new_content' => ! $this->notify_new_content,
+            'new_quizzes' => ! $this->notify_new_quizzes,
+        ]));
+
+        return Relation::noConstraints(fn () => $this->hasMany(SentNotification::class))->where(
+            fn (Builder $q) => $q->where('user_id', $this->id)->orWhere(
+                fn (Builder $all) => $all->whereNull('user_id')
+                    ->where('sent_notifications.created_at', '>=', $this->created_at)
+                    ->where(fn (Builder $g) => $g->whereNull('grade_id')->orWhere('grade_id', $this->grade_id))
+                    ->whereNotIn('type', $off)));
     }
 
     /** Push tokens of this student's signed-in phones. */
