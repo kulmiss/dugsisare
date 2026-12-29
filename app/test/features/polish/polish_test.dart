@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:dugsisare/core/app_info.dart';
+import 'package:dugsisare/core/content/models.dart';
 import 'package:dugsisare/core/external/external_actions.dart';
+import 'package:dugsisare/core/files/download_manager.dart';
 import 'package:dugsisare/core/storage/prefs.dart';
 import 'package:dugsisare/features/auth/auth_controller.dart';
 import 'package:dugsisare/features/rating/rating_prompt.dart';
@@ -151,6 +155,43 @@ void main() {
       final prefs = c.read(sharedPreferencesProvider);
       expect(prefs.getString('auth_user'), isNull);
       expect(prefs.getKeys().where((k) => k.contains('notification')), isEmpty);
+    });
+
+    testWidgets('delete account also stops files still on their way', (
+      t,
+    ) async {
+      final fake = api()
+        ..on('DELETE', '/account', (_) => (204, null))
+        ..hold = ((o) =>
+            o.path.startsWith('/files/') ? Completer<void>().future : null);
+      final (_, c) = await pumpApp(
+        t,
+        prefs: signedInPrefs,
+        api: fake,
+        location: '/profile',
+      );
+      ContentItem file(int id) => ContentItem(
+        kind: ContentKind.exam,
+        id: id,
+        subjectId: 1,
+        subjectName: 'Mathematics',
+        title: 'Paper $id',
+        isPremium: false,
+        isNew: false,
+        size: 10,
+      );
+      final dm = c.read(downloadManagerProvider.notifier);
+      unawaited(dm.downloadAll([file(1), file(2)]));
+      await settle(t);
+      await scrollToCenter(t, find.text(l.deleteAccount));
+      await t.tap(find.text(l.deleteAccount));
+      await settle(t);
+      await t.tap(find.text(l.deleteAccountConfirm));
+      await settle(t);
+      expect(
+        c.read(downloadManagerProvider).values.map((s) => s.status),
+        everyElement(DownloadStatus.none),
+      );
     });
 
     testWidgets('delete account failing keeps the student signed in', (

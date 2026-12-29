@@ -64,7 +64,9 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
           (s) =>
               s.item != null &&
               (s.status == DownloadStatus.downloading ||
-                  s.status == DownloadStatus.queued),
+                  s.status == DownloadStatus.queued ||
+                  // Stopped (no internet): stays here, a tap tries again.
+                  s.status == DownloadStatus.failed),
         )
         .map((s) => s.item!)
         .toList();
@@ -79,7 +81,9 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     ].where((i) => f.showsKind(i.kind)).toList();
     final all = everyGrade.where((i) => !other(i.subjectId)).toList();
     final hidden = everyGrade.length - all.length;
-    final savedHere = saved.where((d) => !other(d.item.subjectId)).toList();
+    final savedHere = saved
+        .where((d) => f.showsKind(d.item.kind) && !other(d.item.subjectId))
+        .toList();
     final shown = switch (_filter) {
       1 => all.where((i) => i.kind == ContentKind.exam).toList(),
       2 => all.where((i) => i.kind == ContentKind.textbook).toList(),
