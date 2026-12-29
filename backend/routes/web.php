@@ -3,9 +3,7 @@
 use App\Http\Controllers\LegalController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::get('/', [LegalController::class, 'home']);
 
 // Public pages for Google Play: privacy policy, terms and account deletion.
 Route::get('/privacy', [LegalController::class, 'privacy']);
