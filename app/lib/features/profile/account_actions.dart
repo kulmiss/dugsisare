@@ -16,8 +16,9 @@ Future<void> deleteAccount(WidgetRef ref) async {
     throw toApiException(e);
   }
   final dm = ref.read(downloadManagerProvider.notifier);
-  for (final f in dm.downloaded()) {
-    await dm.delete(f.item.key);
+  // Also files still waiting or on their way.
+  for (final key in ref.read(downloadManagerProvider).keys.toList()) {
+    await dm.delete(key);
   }
   await ref.read(premiumControllerProvider.notifier).clear();
   final prefs = ref.read(sharedPreferencesProvider);

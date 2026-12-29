@@ -6,12 +6,17 @@ use App\Support\Settings;
 use Illuminate\Contracts\View\View;
 
 /**
- * Public pages for Google Play: privacy policy, terms and account deletion.
+ * The front page, and the public pages for Google Play: privacy policy, terms and account deletion.
  * A controller, not closures in routes/web.php: those break once routes are cached.
  */
 class LegalController extends Controller
 {
     public function __construct(private Settings $settings) {}
+
+    public function home(): View
+    {
+        return $this->page('home');
+    }
 
     public function privacy(): View
     {

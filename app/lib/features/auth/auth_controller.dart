@@ -101,7 +101,10 @@ class AuthController extends Notifier<AuthState> {
     await ref.read(secureStoreProvider).delete('api_token');
     await _clearPersonalData();
     try {
-      await ref.read(googleAuthProvider).signOut();
+      await ref
+          .read(googleAuthProvider)
+          .signOut()
+          .timeout(const Duration(seconds: 5));
     } catch (_) {}
     state = const SignedOut();
   }

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/content/content_repository.dart';
 import '../../core/content/models.dart';
 import '../../core/files/download_manager.dart';
+import '../../core/router/router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
@@ -171,7 +172,7 @@ class HomeScreen extends ConsumerWidget {
               if (lastItem != null) ...[
                 SectionLabel(l.continueLabel),
                 Hairline(
-                  onTap: () => context.push('/reader', extra: lastItem),
+                  onTap: () => context.open('/reader', extra: lastItem),
                   child: Row(
                     children: [
                       LeadBox(
@@ -283,7 +284,7 @@ class SubjectGrid extends StatelessWidget {
   Widget _cell(BuildContext context, SubjectSummary s, AppLocalizations l) {
     final t = Theme.of(context).textTheme;
     return InkWell(
-      onTap: () => context.push('/subject/${s.id}'),
+      onTap: () => context.open('/subject/${s.id}'),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
         child: Column(

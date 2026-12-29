@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/content/content_repository.dart';
+import '../../core/router/router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/format.dart';
@@ -42,7 +42,7 @@ class PremiumReminder extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 18),
       child: Hairline(
-        onTap: () => context.push('/premium'),
+        onTap: () => context.open('/premium'),
         child: Row(
           children: [
             Icon(Icons.schedule, size: 18, color: c.accent),

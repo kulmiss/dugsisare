@@ -9,6 +9,7 @@ import '../../core/analytics/analytics.dart';
 import '../../core/content/models.dart';
 import '../../core/files/download_manager.dart';
 import '../../core/files/secure_screen.dart';
+import '../../core/router/router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
@@ -96,7 +97,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
             const SizedBox(height: 20),
             if (signedIn)
               FilledButton(
-                onPressed: () => context.push('/premium'),
+                onPressed: () => context.open('/premium'),
                 child: Text(l.premiumTitle),
               )
             else

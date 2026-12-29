@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/content/content_repository.dart';
 import '../../core/content/models.dart';
 import '../../core/files/download_manager.dart';
+import '../../core/router/router.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../premium/premium_access.dart';
@@ -22,11 +22,11 @@ Future<void> openOrDownload(
 ) async {
   HapticFeedback.selectionClick();
   if (ref.read(authControllerProvider) is! SignedIn) {
-    context.push('/sign-in');
+    context.open('/sign-in');
     return;
   }
   if (item.isPremium && !ref.read(premiumActiveProvider)) {
-    context.push('/premium');
+    context.open('/premium');
     return;
   }
   final dm = ref.read(downloadManagerProvider.notifier);
@@ -39,7 +39,7 @@ Future<void> openOrDownload(
       if (dm.isOutdated(item) && f.downloads && f.showsKind(item.kind)) {
         unawaited(dm.update(item));
       }
-      context.push('/reader', extra: item);
+      context.open('/reader', extra: item);
     case DownloadStatus.downloading || DownloadStatus.queued:
       dm.cancel(item.key);
     default:
@@ -58,7 +58,7 @@ Future<void> openOrDownload(
       if (!context.mounted) return;
       final after = ref.read(downloadManagerProvider)[item.key];
       if (after?.error == 'premium_required') {
-        context.push('/premium');
+        context.open('/premium');
       }
   }
 }
@@ -70,11 +70,11 @@ bool canStartQuiz(
   required bool isPremium,
 }) {
   if (ref.read(authControllerProvider) is! SignedIn) {
-    context.push('/sign-in');
+    context.open('/sign-in');
     return false;
   }
   if (isPremium && !ref.read(premiumActiveProvider)) {
-    context.push('/premium');
+    context.open('/premium');
     return false;
   }
   return true;

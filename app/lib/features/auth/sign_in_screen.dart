@@ -24,6 +24,7 @@ class SignInScreen extends ConsumerWidget {
     final c = context.ds;
     final t = Theme.of(context).textTheme;
     final nav = Navigator.of(context);
+    final page = ModalRoute.of(context);
     final points = [
       (l.signInPoint1, l.signInPoint1Sub),
       (l.signInPoint2, l.signInPoint2Sub),
@@ -104,7 +105,10 @@ class SignInScreen extends ConsumerWidget {
                   const Spacer(flex: 2),
                   GoogleButton(
                     onSignedIn: () {
-                      if (nav.canPop()) nav.pop(true);
+                      // Left already with the back button: nothing more to close.
+                      if ((page?.isCurrent ?? false) && nav.canPop()) {
+                        nav.pop(true);
+                      }
                     },
                   ),
                   const SizedBox(height: 12),

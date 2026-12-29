@@ -75,6 +75,11 @@ class AccountDeletionTest extends TestCase
         $this->get('/terms')->assertOk()->assertSee('Terms of use');
     }
 
+    public function test_the_front_page_is_about_the_app_not_about_laravel(): void
+    {
+        $this->get('/')->assertOk()->assertSee('Dugsi Sare')->assertSee(url('/privacy'))->assertDontSee('Laravel');
+    }
+
     public function test_privacy_page_says_what_is_really_collected(): void
     {
         $this->get('/privacy')

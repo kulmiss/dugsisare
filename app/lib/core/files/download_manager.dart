@@ -164,27 +164,27 @@ class DownloadManager extends Notifier<Map<String, DownloadState>> {
       _set(key, _idle(key));
       return;
     }
-    await _dir.create(recursive: true);
     final part = _part(key);
-    var have = await part.exists() ? await part.length() : 0;
-    if (item.size > 0 && have > item.size) {
-      // Left from an older, bigger version of this file: start over.
-      await part.delete();
-      have = 0;
-    }
     final token = CancelToken();
     _cancel[key] = token;
-    _set(
-      key,
-      DownloadState(
-        DownloadStatus.downloading,
-        received: have,
-        total: item.size,
-        item: item,
-      ),
-    );
 
     try {
+      await _dir.create(recursive: true);
+      var have = await part.exists() ? await part.length() : 0;
+      if (item.size > 0 && have > item.size) {
+        // Left from an older, bigger version of this file: start over.
+        await part.delete();
+        have = 0;
+      }
+      _set(
+        key,
+        DownloadState(
+          DownloadStatus.downloading,
+          received: have,
+          total: item.size,
+          item: item,
+        ),
+      );
       // The whole file arrived last time, but the app closed before saving it.
       // Asking for the bytes after the end would only get "416" from the server.
       if (item.size == 0 || have < item.size) {

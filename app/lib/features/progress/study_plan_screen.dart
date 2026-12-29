@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/router/router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
@@ -229,7 +230,7 @@ class _StudyPlanScreenState extends ConsumerState<StudyPlanScreen> {
                     minimumSize: const Size(88, 44),
                   ),
                   onPressed: () =>
-                      context.push('/quiz/${q.id}', extra: q.subjectName),
+                      context.open('/quiz/${q.id}', extra: q.subjectName),
                   child: Text(l.startQuiz),
                 ),
               ],
@@ -290,7 +291,7 @@ class StudyPlanCardLocked extends StatelessWidget {
       title: l.studyPlanTitle,
       body: l.studyPlanPremiumBody,
       action: FilledButton(
-        onPressed: () => context.push('/premium'),
+        onPressed: () => context.open('/premium'),
         child: Text(
           l.getPremium,
           style: t.labelLarge!.copyWith(color: context.ds.onAccent),

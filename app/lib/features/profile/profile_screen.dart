@@ -1,13 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:go_router/go_router.dart';
-
 import '../../core/api/api_client.dart';
 import '../../core/app_info.dart';
 import '../../core/content/content_repository.dart';
 import '../../core/external/external_actions.dart';
 import '../../core/content/models.dart';
+import '../../core/router/router.dart';
 import '../../core/settings/theme_mode.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_widgets.dart';
@@ -82,7 +81,7 @@ class ProfileScreen extends ConsumerWidget {
                 contentPadding: EdgeInsets.zero,
                 title: Text(l.paymentHistory),
                 trailing: Icon(Icons.chevron_right, color: c.muted),
-                onTap: () => context.push('/payments'),
+                onTap: () => context.open('/payments'),
               ),
               const Divider(),
               if (f.streaks) ...[
@@ -262,7 +261,7 @@ class HelpLinks extends ConsumerWidget {
         row(
           l.privacyPolicy,
           Icons.shield_outlined,
-          () => context.push(
+          () => context.open(
             '/web',
             extra: (url: webPage('/privacy'), title: l.privacyPolicy),
           ),
@@ -270,7 +269,7 @@ class HelpLinks extends ConsumerWidget {
         row(
           l.termsOfUse,
           Icons.description_outlined,
-          () => context.push(
+          () => context.open(
             '/web',
             extra: (url: webPage('/terms'), title: l.termsOfUse),
           ),
@@ -366,7 +365,7 @@ class PremiumRow extends ConsumerWidget {
         style: t.bodySmall!.copyWith(color: c.muted),
       ),
       trailing: Icon(Icons.chevron_right, color: c.muted),
-      onTap: () => context.push('/premium'),
+      onTap: () => context.open('/premium'),
     );
   }
 }

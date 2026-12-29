@@ -57,6 +57,7 @@ Future<(FakeApi, ProviderContainer)> pumpApp(
   FakeUpdater? updater,
   bool realInterceptors = false,
   DateTime? now,
+  GoogleAuth? google,
   Size screen = phoneSize,
   double textScale = 1,
 }) async {
@@ -83,7 +84,7 @@ Future<(FakeApi, ProviderContainer)> pumpApp(
         ),
         filesDirProvider.overrideWithValue(dir),
         clockProvider.overrideWithValue(() => now ?? fixedNow),
-        googleAuthProvider.overrideWithValue(_NoGoogle()),
+        googleAuthProvider.overrideWithValue(google ?? _NoGoogle()),
         deviceModelProvider.overrideWithValue(() async => 'Test Phone'),
         appVersionProvider.overrideWithValue('1.0.0'),
         pushServiceProvider.overrideWithValue(push),

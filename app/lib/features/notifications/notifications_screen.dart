@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/router/router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
@@ -26,7 +27,7 @@ class NotificationBell extends ConsumerWidget {
       child: GestureDetector(
         key: const Key('notification-bell'),
         behavior: HitTestBehavior.opaque,
-        onTap: () => context.push('/notifications'),
+        onTap: () => context.open('/notifications'),
         child: SizedBox.square(
           dimension: 36,
           child: Center(

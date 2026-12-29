@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/analytics/analytics.dart';
 import '../../core/api/api_client.dart';
 import '../../core/content/content_repository.dart';
+import '../../core/router/router.dart';
 import '../../core/storage/prefs.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_rows.dart';
@@ -399,7 +400,7 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
           const SizedBox(height: 20),
           if (premium)
             FilledButton(
-              onPressed: () => context.push('/premium'),
+              onPressed: () => context.open('/premium'),
               child: Text(l.premiumTitle),
             )
           else

@@ -60,7 +60,7 @@ class ItemRow extends ConsumerWidget {
                 ),
               ),
       );
-      if (item.isNew) meta.addAll([const SizedBox(width: 8), Tag(l.newTag)]);
+      if (item.isNew) meta.add(Tag(l.newTag));
     }
 
     return InkWell(
@@ -85,7 +85,13 @@ class ItemRow extends ConsumerWidget {
                     style: t.bodyMedium!.copyWith(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 3),
-                  Row(children: meta),
+                  // On the next line when a small phone has no room beside each other.
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: meta,
+                  ),
                 ],
               ),
             ),

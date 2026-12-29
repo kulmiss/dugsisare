@@ -57,6 +57,18 @@ Future<(ProviderContainer, FakeApi, Directory)> setup({
 
 void main() {
   test(
+    'a phone that cannot save files says so, it does not wait forever',
+    () async {
+      final (c, api, dir) = await setup();
+      api.on('GET', '/files/exam/11', (_) => (200, pdf));
+      File('${dir.path}/files').writeAsStringSync('in the way');
+      await c.read(downloadManagerProvider.notifier).download(item());
+      final s = c.read(downloadManagerProvider)['exam:11']!;
+      expect(s.status, DownloadStatus.failed);
+    },
+  );
+
+  test(
     'download saves an encrypted copy and opens it back as the same PDF',
     () async {
       final (c, api, dir) = await setup();
