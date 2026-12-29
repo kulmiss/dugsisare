@@ -4,13 +4,13 @@ namespace App\Filament\Resources\Textbooks\Tables;
 
 use App\Filament\Support\BulkPremium;
 use App\Filament\Support\DateRangeFilter;
+use App\Filament\Support\SubjectFields;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Number;
@@ -24,8 +24,10 @@ class TextbooksTable
             ->striped()
             ->paginated([25, 50, 100])
             ->persistFiltersInSession()
+            ->modifyQueryUsing(fn ($query) => $query->with('subject.grade'))
             ->columns([
                 TextColumn::make('title')->searchable()->sortable()->wrap(),
+                SubjectFields::gradeColumn(),
                 TextColumn::make('subject.name')->sortable()->searchable(),
                 IconColumn::make('is_premium')->label('Premium')->boolean()
                     ->trueIcon('heroicon-o-lock-closed')->falseIcon('heroicon-o-lock-open'),
@@ -35,7 +37,7 @@ class TextbooksTable
                 TextColumn::make('created_at')->label('Uploaded')->since()->sortable(),
             ])
             ->filters([
-                SelectFilter::make('subject')->relationship('subject', 'name')->searchable()->preload(),
+                ...SubjectFields::filters(),
                 TernaryFilter::make('is_premium')->label('Premium'),
                 DateRangeFilter::make('created_at', 'Uploaded'),
             ])

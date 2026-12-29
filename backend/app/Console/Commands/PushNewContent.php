@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Exam;
+use App\Models\Grade;
 use App\Models\Quiz;
 use App\Models\Textbook;
 use App\Services\Push\Push;
@@ -10,9 +11,10 @@ use App\Support\Features;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
+use Illuminate\Support\Collection;
 
 /**
- * One notification for everything added since the last run, so a bulk upload of 40 papers
+ * One notification per grade for everything added since the last run, so a bulk upload of 40 papers
  * sends one message, not 40. Runs every 15 minutes.
  */
 class PushNewContent extends Command
@@ -35,33 +37,46 @@ class PushNewContent extends Command
 
         $since = CarbonImmutable::parse($since);
         $on = $features->all();
-        $exams = ! ($on['notify_new_content'] && $on['exams']) ? collect() : Exam::with('subject:id,name')->where('created_at', '>', $since)->where('created_at', '<=', $now)->get();
-        $books = ! ($on['notify_new_content'] && $on['textbooks']) ? collect() : Textbook::with('subject:id,name')->where('created_at', '>', $since)->where('created_at', '<=', $now)->get();
-        $quizzes = ! ($on['notify_new_quizzes'] && $on['quizzes']) ? collect() : Quiz::visible()->with('subject:id,name')->where('approved_at', '>', $since)->where('approved_at', '<=', $now)->get();
+        $exams = ! ($on['notify_new_content'] && $on['exams']) ? collect() : Exam::with('subject.grade')->where('created_at', '>', $since)->where('created_at', '<=', $now)->get();
+        $books = ! ($on['notify_new_content'] && $on['textbooks']) ? collect() : Textbook::with('subject.grade')->where('created_at', '>', $since)->where('created_at', '<=', $now)->get();
+        $quizzes = ! ($on['notify_new_quizzes'] && $on['quizzes']) ? collect() : Quiz::visible()->with('subject.grade')->where('approved_at', '>', $since)->where('approved_at', '<=', $now)->get();
 
+        // Each grade hears only about its own papers. A hidden grade hears nothing.
+        $grades = $exams->concat($books)->concat($quizzes)->pluck('subject.grade')->filter(fn ($g) => $g?->is_active)->unique('id');
+        foreach ($grades as $grade) {
+            $own = fn ($item) => $item->subject?->grade_id === $grade->id;
+            $this->announce($push, $grade, $exams->filter($own), $books->filter($own), $quizzes->filter($own));
+        }
+
+        $settings->set(['push_content_since' => $now->toIso8601String()]);
+        $files = $exams->count() + $books->count();
+        $this->info("Files: {$files}. Quizzes: {$quizzes->count()}.");
+
+        return self::SUCCESS;
+    }
+
+    private function announce(Push $push, Grade $grade, Collection $exams, Collection $books, Collection $quizzes): void
+    {
+        $topic = Push::newContentTopic($grade->id);
         $files = $exams->count() + $books->count();
         if ($files === 1) {
             $item = $exams->first() ?? $books->first();
             $name = $item instanceof Exam ? $item->title() : $item->title;
-            $push->toTopic(Push::TOPIC_NEW_CONTENT, $item instanceof Exam ? 'New exam paper' : 'New textbook', $name,
+            $push->toTopic($topic, $item instanceof Exam ? 'New exam paper' : 'New textbook', $name,
                 ['subject_id' => $item->subject_id]);
         } elseif ($files > 1) {
             $subjects = $exams->concat($books)->pluck('subject.name')->filter()->unique()->take(3)->implode(', ');
-            $push->toTopic(Push::TOPIC_NEW_CONTENT, "{$files} new papers and books", $subjects);
+            $push->toTopic($topic, "{$files} new papers and books", $subjects);
         }
 
+        $topic = Push::newQuizzesTopic($grade->id);
         if ($quizzes->count() === 1) {
             $q = $quizzes->first();
-            $push->toTopic(Push::TOPIC_NEW_QUIZZES, 'New quiz', trim($q->title.' · '.$q->subject?->name, ' ·'),
+            $push->toTopic($topic, 'New quiz', trim($q->title.' · '.$q->subject?->name, ' ·'),
                 ['quiz_id' => $q->id, 'subject_id' => $q->subject_id]);
         } elseif ($quizzes->count() > 1) {
-            $push->toTopic(Push::TOPIC_NEW_QUIZZES, "{$quizzes->count()} new quizzes",
+            $push->toTopic($topic, "{$quizzes->count()} new quizzes",
                 $quizzes->pluck('subject.name')->filter()->unique()->take(3)->implode(', '));
         }
-
-        $settings->set(['push_content_since' => $now->toIso8601String()]);
-        $this->info("Files: {$files}. Quizzes: {$quizzes->count()}.");
-
-        return self::SUCCESS;
     }
 }

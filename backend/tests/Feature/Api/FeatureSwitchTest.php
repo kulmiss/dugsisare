@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Filament\Pages\FeatureSwitches;
 use App\Models\Device;
 use App\Models\Exam;
+use App\Models\Grade;
 use App\Models\Quiz;
 use App\Models\QuizQuestion;
 use App\Models\Subject;
@@ -113,9 +114,11 @@ class FeatureSwitchTest extends TestCase
 
     public function test_countdown_switched_off_hides_the_exam_date(): void
     {
-        app(Settings::class)->set(['exam_date' => '2027-05-20']);
+        Grade::factory()->create(['exam_date' => '2027-05-20']);
         $this->getJson('/api/v1/config')->assertJsonPath('exam.date', '2027-05-20');
+        $this->getJson('/api/v1/catalog')->assertJsonPath('grades.0.exam_date', '2027-05-20');
         $this->off('exam_countdown');
+        $this->getJson('/api/v1/catalog')->assertJsonPath('grades.0.exam_date', null);
         $this->getJson('/api/v1/config')->assertJsonPath('exam.date', null)->assertJsonPath('exam.days_left', null);
     }
 

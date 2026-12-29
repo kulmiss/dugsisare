@@ -138,7 +138,10 @@ void main() {
     });
 
     testWidgets('offline: shows the saved copy', (t) async {
-      final prefs = {...signedInPrefs, 'progress:1': jsonEncode(progressJson)};
+      final prefs = {
+        ...signedInPrefs,
+        'progress:1:1': jsonEncode(progressJson),
+      };
       await pumpApp(
         t,
         prefs: prefs,
@@ -176,7 +179,7 @@ void main() {
     final prefs = {
       ...signedInPrefs,
       'cache:/config': jsonEncode(configWithExamJson),
-      'progress:1': jsonEncode(progressJson),
+      'progress:1:1': jsonEncode(progressJson),
     };
     await pumpApp(
       t,
@@ -325,7 +328,11 @@ void main() {
       await pumpApp(t, prefs: signedInPrefs, api: fake, push: push);
       final put = fake.requests.where((r) => r.path == '/push-token').single;
       expect(put.data, {'token': 'fcm-token-1'});
-      expect(push.subscribed, {'announcements', 'new_content', 'new_quizzes'});
+      expect(push.subscribed, {
+        'announcements',
+        'new_content_grade_1',
+        'new_quizzes_grade_1',
+      });
     });
 
     testWidgets('turning a type off saves it and leaves the topic', (t) async {
@@ -434,7 +441,11 @@ void main() {
         await settle(t, rounds: 1);
       }
       expect(c.read(notificationSettingsProvider).reminderTime, '06:30');
-      expect(push.subscribed, {'announcements', 'new_content', 'new_quizzes'});
+      expect(push.subscribed, {
+        'announcements',
+        'new_content_grade_1',
+        'new_quizzes_grade_1',
+      });
     });
 
     testWidgets('profile shows streak badges', (t) async {
@@ -479,11 +490,11 @@ void main() {
   testWidgets('signing out removes saved progress from the phone', (t) async {
     final (_, c) = await pumpApp(
       t,
-      prefs: {...signedInPrefs, 'progress:1': jsonEncode(progressJson)},
+      prefs: {...signedInPrefs, 'progress:1:1': jsonEncode(progressJson)},
       api: api(),
     );
     await t.runAsync(c.read(authControllerProvider.notifier).signOut);
     await settle(t);
-    expect(c.read(sharedPreferencesProvider).getString('progress:1'), isNull);
+    expect(c.read(sharedPreferencesProvider).getString('progress:1:1'), isNull);
   });
 }

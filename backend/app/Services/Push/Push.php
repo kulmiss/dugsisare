@@ -11,13 +11,20 @@ use App\Models\User;
  */
 class Push
 {
-    public const TOPIC_NEW_CONTENT = 'new_content';
-
-    public const TOPIC_NEW_QUIZZES = 'new_quizzes';
-
     public const TOPIC_ANNOUNCEMENTS = 'announcements';
 
     public function __construct(private FcmClient $fcm) {}
+
+    /** Students of one grade who want new exams and textbooks. The app builds the same name. */
+    public static function newContentTopic(int $gradeId): string
+    {
+        return "new_content_grade_{$gradeId}";
+    }
+
+    public static function newQuizzesTopic(int $gradeId): string
+    {
+        return "new_quizzes_grade_{$gradeId}";
+    }
 
     public function enabled(): bool
     {

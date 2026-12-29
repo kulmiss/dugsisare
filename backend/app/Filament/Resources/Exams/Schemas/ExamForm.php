@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Exams\Schemas;
 
 use App\Filament\Support\PdfUpload;
+use App\Filament\Support\SubjectFields;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -20,8 +21,7 @@ class ExamForm
                 ->description('One file per paper. Question papers only.')
                 ->columns(3)
                 ->schema([
-                    Select::make('subject_id')->label('Subject')
-                        ->relationship('subject', 'name')->preload()->searchable()->required(),
+                    SubjectFields::select(),
                     TextInput::make('year')->integer()->required()
                         ->minValue(1990)->maxValue((int) date('Y') + 1)->default((int) date('Y') - 1),
                     Select::make('paper')->options([1 => 'Paper 1', 2 => 'Paper 2'])->required()->default(1)

@@ -34,7 +34,7 @@ class CatalogTest extends TestCase
         $this->assertSame(2, $subjects[0]['exam_count']);
         $this->assertSame(1, $subjects[1]['book_count']);
         $this->assertSame('math', $subjects[0]['icon']);
-        $this->assertSame('Form 4', $res->json('grades.0.name'));
+        $this->assertSame('Grade 12', $res->json('grades.0.name'));
     }
 
     public function test_unchanged_lists_answer_304_with_no_body(): void

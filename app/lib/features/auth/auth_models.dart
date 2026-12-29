@@ -6,11 +6,15 @@ class AppUser {
     required this.name,
     required this.email,
     this.avatarUrl,
+    this.gradeId,
   });
   final int id;
   final String name;
   final String email;
   final String? avatarUrl;
+
+  /// The grade saved in the account at sign-in. Null: never picked.
+  final int? gradeId;
 
   String get firstName => name.trim().split(RegExp(r'\s+')).first;
   String get initials {
@@ -31,6 +35,7 @@ class AppUser {
     name: j['name'] as String,
     email: j['email'] as String,
     avatarUrl: j['avatar_url'] as String?,
+    gradeId: j['grade_id'] as int?,
   );
 
   Map<String, dynamic> toJson() => {
@@ -38,5 +43,6 @@ class AppUser {
     'name': name,
     'email': email,
     'avatar_url': avatarUrl,
+    'grade_id': gradeId,
   };
 }

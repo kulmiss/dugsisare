@@ -3,14 +3,13 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Support\PdfUpload;
+use App\Filament\Support\SubjectFields;
 use App\Models\Exam;
-use App\Models\Subject;
 use App\Models\Textbook;
 use App\Support\FileNameParser;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Radio;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -56,7 +55,7 @@ class BulkUpload extends Page
             Section::make()->columns(2)->schema([
                 Radio::make('kind')->label('What are you uploading?')->inline()->required()->live()
                     ->options(['exam' => 'Exam papers', 'textbook' => 'Textbooks']),
-                Select::make('subject_id')->label('Subject')->options(fn () => Subject::orderBy('sort_order')->pluck('name', 'id'))->required(),
+                SubjectFields::select(),
                 Toggle::make('is_premium')->label('Premium')->helperText('Applies to every file in this upload.'),
                 TextInput::make('source_url')->label('Source link (optional)')->url()->maxLength(1024)
                     ->visible(fn (Get $get) => $get('kind') === 'textbook'),

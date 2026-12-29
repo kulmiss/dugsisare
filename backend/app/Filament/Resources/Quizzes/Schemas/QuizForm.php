@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Quizzes\Schemas;
 
+use App\Filament\Support\SubjectFields;
 use App\Models\Quiz;
 use Closure;
 use Filament\Actions\Action;
@@ -21,7 +22,7 @@ class QuizForm
     {
         return $schema->components([
             Section::make('Quiz')->columns(2)->schema([
-                Select::make('subject_id')->label('Subject')->relationship('subject', 'name')->preload()->required(),
+                SubjectFields::select(),
                 TextInput::make('title')->required()->maxLength(120),
                 TextInput::make('time_limit_minutes')->label('Timer (minutes, optional)')->integer()->minValue(1)->maxValue(180),
                 Toggle::make('is_premium')->label('Premium'),

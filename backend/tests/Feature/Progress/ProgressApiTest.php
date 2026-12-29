@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\Progress;
 
+use App\Models\Grade;
 use App\Models\Quiz;
 use App\Models\User;
 use App\Services\Progress\ProgressService;
 use App\Support\Features;
-use App\Support\Settings;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 
@@ -79,7 +79,7 @@ class ProgressApiTest extends ProgressTestCase
     public function test_exam_countdown_is_free_and_in_config(): void
     {
         $this->travelTo($this->at('2026-12-16 23:30'));
-        app(Settings::class)->set(['exam_date' => '2027-05-20']);
+        Grade::factory()->create(['exam_date' => '2027-05-20']);
 
         $this->getJson('/api/v1/config')->assertOk()
             ->assertJsonPath('exam.date', '2027-05-20')
@@ -91,14 +91,14 @@ class ProgressApiTest extends ProgressTestCase
     public function test_no_exam_date_and_past_exam_date(): void
     {
         $this->getJson('/api/v1/config')->assertJsonPath('exam.date', null)->assertJsonPath('exam.days_left', null);
-        app(Settings::class)->set(['exam_date' => '2020-01-01']);
+        Grade::factory()->create(['exam_date' => '2020-01-01']);
         // Over: no countdown. "0 days" would say "the exam starts today" every day from then on.
         $this->getJson('/api/v1/config')->assertJsonPath('exam.date', null)->assertJsonPath('exam.days_left', null);
     }
 
     public function test_the_countdown_shows_zero_on_the_exam_day_and_is_gone_the_day_after(): void
     {
-        app(Settings::class)->set(['exam_date' => '2027-05-20']);
+        Grade::factory()->create(['exam_date' => '2027-05-20']);
         $this->travelTo($this->at('2027-05-20 23:30'));
         $this->getJson('/api/v1/config')->assertJsonPath('exam.days_left', 0);
         $this->travelTo($this->at('2027-05-21 00:30'));
@@ -121,7 +121,7 @@ class ProgressApiTest extends ProgressTestCase
         $this->assertSame(20, ProgressService::suggestedGoal(null));
 
         $this->travelTo($this->at('2026-12-16 10:00'));
-        app(Settings::class)->set(['exam_date' => '2027-01-20']);
+        Grade::factory()->create(['exam_date' => '2027-01-20']);
         Sanctum::actingAs($this->premium());
         $this->getJson('/api/v1/study-plan')->assertOk()
             ->assertJsonPath('exam.days_left', 35)

@@ -40,7 +40,8 @@ class _PushBridgeState extends ConsumerState<PushBridge> {
     super.initState();
     final push = ref.read(pushServiceProvider);
     // Builds the settings controller, which registers this phone when signed in.
-    ref.read(notificationSettingsProvider);
+    // Listened to, not read: without a listener it sleeps and misses a changed grade.
+    ref.listenManual(notificationSettingsProvider, (_, _) {});
     push.start().then((ready) {
       if (!ready || !mounted) return;
       _subs.add(push.onOpened.listen(_open));

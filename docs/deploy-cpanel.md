@@ -42,7 +42,7 @@ Edit `.env` in the cPanel File Manager and fill in:
 ## 4. Database, files and admin
 ```bash
 php artisan migrate --force
-php artisan db:seed --force          # Form 4 and the subject list (check the list first)
+php artisan db:seed --force          # grades 8 to 12 and their subject lists (check the lists first)
 php artisan db:seed --class=SampleQuizSeeder --force   # optional: 2 sample quizzes, hidden until you approve them
 php artisan filament:assets
 php artisan storage:link

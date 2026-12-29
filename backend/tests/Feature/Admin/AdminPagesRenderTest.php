@@ -18,7 +18,8 @@ class AdminPagesRenderTest extends AdminTestCase
         $student = User::factory()->student()->create();
 
         foreach ([
-            '/admin', '/admin/subjects', '/admin/subjects/create',
+            '/admin', '/admin/grades', '/admin/grades/create', "/admin/grades/{$exam->subject->grade_id}/edit",
+            '/admin/subjects', '/admin/subjects/create',
             '/admin/exams', '/admin/exams/create', "/admin/exams/{$exam->id}/edit",
             '/admin/textbooks', '/admin/textbooks/create', "/admin/textbooks/{$book->id}/edit",
             '/admin/quizzes', '/admin/quizzes/create', "/admin/quizzes/{$quiz->id}/edit",

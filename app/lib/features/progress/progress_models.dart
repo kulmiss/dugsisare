@@ -165,7 +165,11 @@ class ProgressSummary {
     required this.history,
     required this.subjects,
     required this.exam,
+    this.gradeId,
   });
+
+  /// The grade that was asked for.
+  final int? gradeId;
   final int quizzesDone;
   final int? averagePercent;
   final Streak streak;
@@ -173,22 +177,26 @@ class ProgressSummary {
   final List<SubjectProgress> subjects;
   final ExamCountdown exam;
 
-  factory ProgressSummary.fromJson(Map<String, dynamic> j) => ProgressSummary(
-    quizzesDone: _int(j['quizzes_done']),
-    averagePercent: (j['average_percent'] as num?)?.toInt(),
-    streak: j['streak'] is Map
-        ? Streak.fromJson((j['streak'] as Map).cast<String, dynamic>())
-        : Streak.empty,
-    history: ((j['history'] as List?) ?? const [])
-        .cast<Map<String, dynamic>>()
-        .map(ScorePoint.fromJson)
-        .toList(),
-    subjects: ((j['subjects'] as List?) ?? const [])
-        .cast<Map<String, dynamic>>()
-        .map(SubjectProgress.fromJson)
-        .toList(),
-    exam: ExamCountdown.fromJson((j['exam'] as Map?)?.cast<String, dynamic>()),
-  );
+  factory ProgressSummary.fromJson(Map<String, dynamic> j, {int? gradeId}) =>
+      ProgressSummary(
+        gradeId: gradeId,
+        quizzesDone: _int(j['quizzes_done']),
+        averagePercent: (j['average_percent'] as num?)?.toInt(),
+        streak: j['streak'] is Map
+            ? Streak.fromJson((j['streak'] as Map).cast<String, dynamic>())
+            : Streak.empty,
+        history: ((j['history'] as List?) ?? const [])
+            .cast<Map<String, dynamic>>()
+            .map(ScorePoint.fromJson)
+            .toList(),
+        subjects: ((j['subjects'] as List?) ?? const [])
+            .cast<Map<String, dynamic>>()
+            .map(SubjectProgress.fromJson)
+            .toList(),
+        exam: ExamCountdown.fromJson(
+          (j['exam'] as Map?)?.cast<String, dynamic>(),
+        ),
+      );
 }
 
 class PlanDay {

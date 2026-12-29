@@ -7,6 +7,8 @@ import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../features/grade/grade_controller.dart';
+import '../../features/progress/progress_models.dart';
 import '../../features/quiz/quiz_models.dart';
 import '../api/api_client.dart';
 import '../storage/prefs.dart';
@@ -268,11 +270,34 @@ final catalogProvider = AsyncNotifierProvider<CatalogController, Catalog>(
   CatalogController.new,
 );
 
-/// The catalog without anything the admin has switched off.
+/// The student's grade, without anything the admin has switched off.
 final visibleCatalogProvider = Provider<AsyncValue<Catalog>>((ref) {
   final f = ref.watch(featuresProvider);
-  return ref.watch(catalogProvider).whenData((c) => c.visible(f));
+  final picked = ref.watch(gradeChoiceProvider);
+  return ref
+      .watch(catalogProvider)
+      .whenData((c) => c.visible(f).forGrade(picked));
 });
+
+/// The grade on screen: the one picked, or the default. Null until the list is loaded.
+final currentGradeIdProvider = Provider<int?>(
+  (ref) => ref.watch(visibleCatalogProvider).value?.grade?.id,
+);
+
+/// Whether something of this subject belongs to a grade that is not on screen. Uses the
+/// whole list: a switched-off kind must not make another grade's file look unknown.
+final isOtherGradeProvider = Provider<bool Function(int subjectId)>((ref) {
+  final picked = ref.watch(gradeChoiceProvider);
+  final catalog = ref.watch(catalogProvider).value?.forGrade(picked);
+  return (id) => catalog?.isOtherGrade(id) ?? false;
+});
+
+/// The national exam of the student's grade. Without a date: this grade has none.
+final examProvider = Provider<ExamCountdown?>(
+  (ref) =>
+      ref.watch(visibleCatalogProvider).value?.grade?.exam ??
+      ref.watch(configProvider).value?.exam,
+);
 
 /// Opened again each time the subject screen opens, so its list is checked in the background.
 final subjectProvider = AsyncNotifierProvider.autoDispose

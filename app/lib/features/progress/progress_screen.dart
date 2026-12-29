@@ -28,7 +28,7 @@ class ProgressScreen extends ConsumerWidget {
     final c = context.ds;
     final auth = ref.watch(authControllerProvider);
     final f = ref.watch(featuresProvider);
-    final exam = f.examCountdown ? ref.watch(configProvider).value?.exam : null;
+    final exam = f.examCountdown ? ref.watch(examProvider) : null;
 
     if (auth is! SignedIn) {
       return SafeArea(
@@ -54,7 +54,7 @@ class ProgressScreen extends ConsumerWidget {
     }
 
     final async = ref.watch(progressProvider);
-    final data = async.value ?? ref.watch(progressRepositoryProvider).saved();
+    final data = ref.watch(gradeProgressProvider);
     return SafeArea(
       child: PhoneWidth(
         child: RefreshIndicator(
@@ -269,7 +269,10 @@ class StudyPlanCard extends ConsumerWidget {
         ),
       );
     }
-    final plan = ref.watch(studyPlanProvider).value;
+    final plan = switch (ref.watch(studyPlanProvider)) {
+      AsyncData(:final value) => value,
+      _ => null, // loading, perhaps with the plan of the grade before
+    };
     return Hairline(
       key: const Key('study-plan-card'),
       onTap: () => context.push('/study-plan'),

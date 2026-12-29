@@ -18,6 +18,7 @@ class UserForm
             Section::make('Student')->columns(2)->schema([
                 TextInput::make('name')->disabled()->dehydrated(false),
                 TextInput::make('email')->disabled()->dehydrated(false),
+                TextInput::make('grade')->formatStateUsing(fn (?User $record) => $record?->grade?->name)->disabled()->dehydrated(false)->placeholder('Not picked yet'),
                 TextInput::make('last_seen_at')->label('Last seen')->formatStateUsing(fn (?User $record) => self::when($record?->last_seen_at))->disabled()->dehydrated(false),
                 TextInput::make('premium_until')->label('Premium until')->formatStateUsing(fn (?User $record) => self::when($record?->premium_until))->disabled()->dehydrated(false)->placeholder('Free'),
                 TextInput::make('banned_at')->label('Banned')->formatStateUsing(fn (?User $record) => self::when($record?->banned_at))->disabled()->dehydrated(false)->placeholder('No'),

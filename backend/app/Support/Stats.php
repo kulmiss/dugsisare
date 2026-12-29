@@ -73,10 +73,10 @@ class Stats
     /** @return list<array{title:string,type:string,downloads:int}> */
     public function topDownloads(int $limit = 10): array
     {
-        $exams = Exam::with('subject')->where('download_count', '>', 0)->orderByDesc('download_count')->limit($limit)->get()
-            ->map(fn (Exam $e) => ['title' => $e->title(), 'type' => 'Exam', 'downloads' => $e->download_count]);
-        $books = Textbook::where('download_count', '>', 0)->orderByDesc('download_count')->limit($limit)->get()
-            ->map(fn (Textbook $b) => ['title' => $b->title, 'type' => 'Textbook', 'downloads' => $b->download_count]);
+        $exams = Exam::with('subject.grade')->where('download_count', '>', 0)->orderByDesc('download_count')->limit($limit)->get()
+            ->map(fn (Exam $e) => ['title' => $e->title().' · '.$e->subject->grade->name, 'type' => 'Exam', 'downloads' => $e->download_count]);
+        $books = Textbook::with('subject.grade')->where('download_count', '>', 0)->orderByDesc('download_count')->limit($limit)->get()
+            ->map(fn (Textbook $b) => ['title' => $b->title.' · '.$b->subject->grade->name, 'type' => 'Textbook', 'downloads' => $b->download_count]);
 
         return $exams->concat($books)->sortByDesc('downloads')->take($limit)->values()->all();
     }

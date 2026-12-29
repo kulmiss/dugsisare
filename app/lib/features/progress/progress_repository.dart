@@ -19,20 +19,34 @@ import 'progress_models.dart';
 /// Progress lives on the server. The last copy is kept per student for offline use,
 /// and finished quizzes wait in a queue until the phone is online.
 class ProgressRepository {
-  ProgressRepository(this._dio, this._prefs, this._userId, this._now);
+  ProgressRepository(
+    this._dio,
+    this._prefs,
+    this._userId,
+    this._now, {
+    this.gradeId,
+  });
   final Dio _dio;
   final SharedPreferences _prefs;
   final int? _userId;
   final DateTime Function() _now;
 
-  String get _cacheKey => 'progress:$_userId';
+  /// Scores and the plan are of this grade only. Null until the grades are loaded.
+  final int? gradeId;
+
+  Map<String, dynamic> get _query => {'grade_id': ?gradeId};
+  String get _cacheKey =>
+      ['progress', '$_userId', if (gradeId != null) '$gradeId'].join(':');
   String get _queueKey => 'pending_attempts:$_userId';
 
   ProgressSummary? saved() {
     final raw = _prefs.getString(_cacheKey);
     if (raw == null) return null;
     try {
-      return ProgressSummary.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      return ProgressSummary.fromJson(
+        jsonDecode(raw) as Map<String, dynamic>,
+        gradeId: gradeId,
+      );
     } catch (_) {
       return null;
     }
@@ -44,9 +58,12 @@ class ProgressRepository {
     if (_userId == null) throw ApiException('signed_out', 401);
     await flush();
     try {
-      final res = await _dio.get<Map<String, dynamic>>('/progress');
+      final res = await _dio.get<Map<String, dynamic>>(
+        '/progress',
+        queryParameters: _query,
+      );
       await _prefs.setString(_cacheKey, jsonEncode(res.data));
-      return ProgressSummary.fromJson(res.data!);
+      return ProgressSummary.fromJson(res.data!, gradeId: gradeId);
     } on DioException catch (e) {
       final copy = saved();
       if (copy != null && e.response?.statusCode != 401) return copy;
@@ -154,7 +171,10 @@ class ProgressRepository {
 
   Future<StudyPlan> plan() async {
     try {
-      final res = await _dio.get<Map<String, dynamic>>('/study-plan');
+      final res = await _dio.get<Map<String, dynamic>>(
+        '/study-plan',
+        queryParameters: _query,
+      );
       return StudyPlan.fromJson(res.data!);
     } on DioException catch (e) {
       throw toApiException(e);
@@ -165,6 +185,7 @@ class ProgressRepository {
     try {
       final res = await _dio.put<Map<String, dynamic>>(
         '/study-plan',
+        queryParameters: _query,
         data: {'daily_goal': goal},
       );
       return StudyPlan.fromJson(res.data!);
@@ -181,6 +202,7 @@ final progressRepositoryProvider = Provider<ProgressRepository>((ref) {
     ref.watch(sharedPreferencesProvider),
     auth is SignedIn ? auth.user.id : null,
     ref.watch(clockProvider),
+    gradeId: ref.watch(currentGradeIdProvider),
   );
 });
 
@@ -191,6 +213,17 @@ final progressProvider = FutureProvider<ProgressSummary?>((ref) async {
   final f = ref.watch(featuresProvider);
   // Nothing on screen uses it while both are switched off.
   if (!f.progress && !f.streaks) return repo.saved();
+  if (repo.gradeId == null) {
+    // First open: wait for the grades, so the scores are asked for once and for the right one.
+    try {
+      final catalog = await ref.watch(catalogProvider.future);
+      // The grade is known now, so this runs again with it.
+      if (catalog.grades.isNotEmpty) return null;
+    } catch (_) {
+      // Offline: the server uses the grade of the account.
+    }
+    if (!ref.mounted) return null;
+  }
   // Coming back to the app: send quizzes finished offline and load what changed.
   // At most every 5 minutes, unless a quiz is still waiting to be sent.
   final loadedAt = DateTime.now();
@@ -204,6 +237,16 @@ final progressProvider = FutureProvider<ProgressSummary?>((ref) async {
   );
   ref.onDispose(lifecycle.dispose);
   return repo.load();
+});
+
+/// The scores of the grade on screen. After a change of grade the old answer stays in
+/// [progressProvider] until the new one arrives, so it is skipped here.
+final gradeProgressProvider = Provider<ProgressSummary?>((ref) {
+  final repo = ref.watch(progressRepositoryProvider);
+  final loaded = ref.watch(progressProvider).value;
+  return loaded != null && loaded.gradeId == repo.gradeId
+      ? loaded
+      : repo.saved();
 });
 
 /// The streak to show on Home: fresh if loaded, else the saved copy.
@@ -235,7 +278,7 @@ class StudyPlanController extends AsyncNotifier<StudyPlan> {
     try {
       await repo.flush(); // waiting quizzes count for today's goal
       final plan = await repo.plan();
-      if (ref.mounted) state = AsyncData(plan);
+      if (_isCurrent(repo)) state = AsyncData(plan);
     } on ApiException {
       // Keep what is shown.
     }
@@ -243,9 +286,14 @@ class StudyPlanController extends AsyncNotifier<StudyPlan> {
 
   /// null goes back to the suggested goal. Throws [ApiException] on failure.
   Future<void> setGoal(int? goal) async {
-    final plan = await ref.read(progressRepositoryProvider).setGoal(goal);
-    if (ref.mounted) state = AsyncData(plan);
+    final repo = ref.read(progressRepositoryProvider);
+    final plan = await repo.setGoal(goal);
+    if (_isCurrent(repo)) state = AsyncData(plan);
   }
+
+  /// False when the student changed grade while the answer was on its way.
+  bool _isCurrent(ProgressRepository repo) =>
+      ref.mounted && identical(repo, ref.read(progressRepositoryProvider));
 }
 
 final studyPlanProvider = AsyncNotifierProvider<StudyPlanController, StudyPlan>(

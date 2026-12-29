@@ -8,6 +8,6 @@ class GradeFactory extends Factory
 {
     public function definition(): array
     {
-        return ['name' => 'Form 4', 'sort_order' => 0, 'is_active' => true];
+        return ['name' => 'Grade 12', 'sort_order' => 12, 'is_active' => true];
     }
 }

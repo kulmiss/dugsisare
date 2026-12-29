@@ -49,7 +49,7 @@ void main() {
           prefs: {
             ...signedInPrefs,
             'cache:/config': jsonEncode(configWithExamJson),
-            'progress:1': jsonEncode(progressJson),
+            'progress:1:1': jsonEncode(progressJson),
           },
           api: FakeApi()..on('GET', '/catalog', (_) => (200, catalogJson)),
           location: page,

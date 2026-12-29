@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Quizzes\Tables;
 
 use App\Filament\Support\BulkPremium;
 use App\Filament\Support\DateRangeFilter;
+use App\Filament\Support\SubjectFields;
 use App\Models\Quiz;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -28,8 +29,10 @@ class QuizzesTable
             ->striped()
             ->paginated([25, 50, 100])
             ->persistFiltersInSession()
+            ->modifyQueryUsing(fn ($query) => $query->with('subject.grade'))
             ->columns([
                 TextColumn::make('title')->searchable()->sortable()->wrap(),
+                SubjectFields::gradeColumn(),
                 TextColumn::make('subject.name')->sortable()->searchable(),
                 TextColumn::make('questions_count')->counts('questions')->label('Questions')->sortable(),
                 IconColumn::make('is_premium')->label('Premium')->boolean()
@@ -43,7 +46,7 @@ class QuizzesTable
             ])
             ->filters([
                 SelectFilter::make('status')->options([Quiz::NEEDS_REVIEW => 'Needs my review', Quiz::APPROVED => 'Approved']),
-                SelectFilter::make('subject')->relationship('subject', 'name')->searchable()->preload(),
+                ...SubjectFields::filters(),
                 TernaryFilter::make('is_premium')->label('Premium'),
                 DateRangeFilter::make('created_at', 'Added'),
             ])

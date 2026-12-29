@@ -3,7 +3,7 @@
 <h1>Privacy policy</h1>
 <p class="muted">Last updated: {{ $updated }}</p>
 
-<p>Dugsi Sare is a study app for Form 4 students in Somalia. This page says what we collect, why, and what you can do about it. We show no ads and we do not sell your data.</p>
+<p>Dugsi Sare is a study app for students in grades 8 to 12 in Somalia. This page says what we collect, why, and what you can do about it. We show no ads and we do not sell your data.</p>
 
 <h2>What we collect</h2>
 <ul>

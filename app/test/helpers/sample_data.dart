@@ -3,7 +3,7 @@ const catalogJson = {
   'grades': [
     {
       'id': 1,
-      'name': 'Form 4',
+      'name': 'Grade 12',
       'subjects': [
         {
           'id': 1,
@@ -329,6 +329,52 @@ const quizJson = {
       'options': ['6', '9'],
       'correct_index': 1,
       'explanation': null,
+    },
+  ],
+};
+
+/// GET /catalog with grades 8 to 12, highest first like the server sends them.
+/// Ids are not in grade order: Grade 12 was there first.
+final fiveGradesJson = {
+  'grades': [
+    {
+      'id': 1,
+      'name': 'Grade 12',
+      'order': 12,
+      'exam_date': '2027-05-20',
+      'subjects': catalogJson['grades']![0]['subjects'],
+    },
+    for (final (id, n) in [(5, 11), (4, 10), (3, 9)])
+      {
+        'id': id,
+        'name': 'Grade $n',
+        'order': n,
+        'exam_date': null,
+        'subjects': <Object>[],
+      },
+    {
+      'id': 2,
+      'name': 'Grade 8',
+      'order': 8,
+      'exam_date': '2027-05-06',
+      'subjects': [
+        {
+          'id': 80,
+          'name': 'Science',
+          'icon': 'biology',
+          'exam_count': 2,
+          'book_count': 1,
+          'quiz_count': 1,
+        },
+        {
+          'id': 81,
+          'name': 'Social Studies',
+          'icon': 'geography',
+          'exam_count': 2,
+          'book_count': 1,
+          'quiz_count': 0,
+        },
+      ],
     },
   ],
 };

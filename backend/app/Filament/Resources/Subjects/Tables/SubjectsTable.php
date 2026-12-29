@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Subjects\Tables;
 
+use App\Models\Grade;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
@@ -16,19 +17,22 @@ class SubjectsTable
     {
         return $table
             ->reorderable('sort_order')
-            ->defaultSort('sort_order')
+            // Grade by grade, then the order inside the grade.
+            ->defaultSort(fn (Builder $query) => $query
+                ->orderBy(Grade::select('sort_order')->whereColumn('grades.id', 'subjects.grade_id'))
+                ->orderBy('subjects.sort_order'))
             ->striped()
             ->paginated([25, 50, 100])
-            ->description('Drag to set the order students see. Subjects with no files are hidden in the app.')
+            ->description('To set the order students see, filter by one grade, then drag. Subjects with no files are hidden in the app.')
             ->columns([
+                TextColumn::make('grade.name'),
                 TextColumn::make('name')->searchable()->sortable(),
-                TextColumn::make('grade.name')->sortable(),
                 TextColumn::make('exams_count')->counts('exams')->label('Exams')->sortable(),
                 TextColumn::make('textbooks_count')->counts('textbooks')->label('Books')->sortable(),
                 TextColumn::make('quizzes_count')->counts('quizzes')->label('Quizzes')->sortable(),
             ])
             ->filters([
-                SelectFilter::make('grade')->relationship('grade', 'name'),
+                SelectFilter::make('grade')->attribute('grade_id')->options(fn () => Grade::orderBy('sort_order')->pluck('name', 'id')->all()),
                 TernaryFilter::make('has_content')->label('Has content')
                     ->trueLabel('Shown in the app')->falseLabel('Empty (hidden in the app)')
                     ->queries(

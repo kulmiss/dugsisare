@@ -14,6 +14,7 @@ import '../../core/widgets/ds_widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../auth/sign_in_screen.dart';
+import '../grade/grade_picker.dart';
 import '../notifications/notification_settings_section.dart';
 import '../premium/premium_access.dart';
 import '../progress/progress_models.dart';
@@ -95,6 +96,7 @@ class ProfileScreen extends ConsumerWidget {
               const SizedBox(height: 16),
               const GoogleButton(),
             ],
+            const _GradeRow(),
             SectionLabel(l.appearance),
             const ThemePicker(),
             const HelpLinks(),
@@ -126,6 +128,31 @@ class ProfileScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// "Grade  ·  Grade 9". Hidden while there is only one grade.
+class _GradeRow extends ConsumerWidget {
+  const _GradeRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final catalog = ref.watch(visibleCatalogProvider).value;
+    if (catalog == null || catalog.grades.length < 2) return const SizedBox();
+    final l = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionLabel(l.gradeLabel),
+        ListTile(
+          key: const Key('grade-row'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(catalog.needsGrade ? l.gradePick : catalog.grade!.name),
+          trailing: Icon(Icons.chevron_right, color: context.ds.muted),
+          onTap: () => showGradeSheet(context),
+        ),
+      ],
     );
   }
 }

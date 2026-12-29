@@ -180,7 +180,7 @@ void main() {
       t,
       prefs: {
         ...signedInPrefs,
-        'cache:/catalog': '{"grades":[{"id":1,"name":"Form 4","subjects":[{"id":2,"name":"Physics","icon":"physics","exam_count":1,"book_count":0,"quiz_count":0}]}]}',
+        'cache:/catalog': '{"grades":[{"id":1,"name":"Grade 12","subjects":[{"id":2,"name":"Physics","icon":"physics","exam_count":1,"book_count":0,"quiz_count":0}]}]}',
       },
       api: FakeApi(),
     );
