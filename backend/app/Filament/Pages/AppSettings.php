@@ -2,8 +2,10 @@
 
 namespace App\Filament\Pages;
 
+use App\Services\Premium\PhoneNumber;
 use App\Support\Settings;
 use BackedEnum;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -51,10 +53,28 @@ class AppSettings extends Page
                     ->regex('/^\d+\.\d+\.\d+$/')->helperText('Older apps must update. Example: 1.0.0'),
             ]),
             Section::make('Support (shown in Profile)')->columns(2)->schema([
-                TextInput::make('support_whatsapp')->label('WhatsApp number')->tel()->maxLength(20),
+                TextInput::make('support_whatsapp')->label('WhatsApp number')->validationAttribute('WhatsApp number')->tel()->maxLength(20)
+                    ->helperText('For a number outside Somalia, start with + and the country code.')
+                    ->rule(fn () => function (string $attribute, $value, Closure $fail) {
+                        if (filled($value) && ! self::whatsapp($value)) {
+                            $fail('The WhatsApp number must be a Somali mobile number, or start with + and the country code.');
+                        }
+                    })
+                    ->dehydrateStateUsing(fn ($state) => filled($state) ? self::whatsapp($state) : null),
                 TextInput::make('support_email')->label('Email')->email()->maxLength(120),
             ]),
         ]);
+    }
+
+    /** The app opens https://wa.me/<number>. That link needs the country code: "061..." does not open a chat. */
+    private static function whatsapp(string $typed): ?string
+    {
+        if ($somali = PhoneNumber::normalize($typed)) {
+            return '+'.$somali;
+        }
+        $number = preg_replace('/^00/', '+', preg_replace('/[^\d+]/', '', $typed));
+
+        return preg_match('/^\+\d{8,15}$/', $number) ? $number : null;
     }
 
     public function content(Schema $schema): Schema

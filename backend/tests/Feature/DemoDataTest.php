@@ -148,7 +148,7 @@ class DemoDataTest extends PushTestCase
             ->call('create')->assertHasNoFormErrors();
         Livewire::test(BulkUpload::class)
             ->fillForm(['kind' => 'exam', 'subject_id' => $two->subject_id, 'files' => [$pdf("Maths {$two->year} Paper {$two->paper}.pdf")]])
-            ->call('upload')->assertHasNoFormErrors();
+            ->call('addFiles')->assertHasNoFormErrors();
 
         foreach ([$one, $two] as $old) {
             $this->assertModelMissing($old);

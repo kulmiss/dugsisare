@@ -12,7 +12,7 @@ class PdfUpload
     public static function make(string $directory, string $name = 'file_path'): FileUpload
     {
         return FileUpload::make($name)
-            ->label('PDF file')
+            ->label('PDF file')->validationAttribute('PDF file')
             ->disk('content')
             ->directory($directory)
             ->visibility('private')
