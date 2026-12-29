@@ -8,6 +8,7 @@ import 'package:crypto/crypto.dart' as crypto;
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../analytics/analytics.dart';
 import '../api/api_client.dart';
 import '../content/content_repository.dart';
 import '../content/models.dart';
@@ -206,6 +207,10 @@ class DownloadManager extends Notifier<Map<String, DownloadState>> {
         'saved_at': DateTime.now().toIso8601String(),
       };
       await _save();
+      ref.read(analyticsProvider).event('content_download', {
+        'kind': item.kind.name,
+        'item_id': '${item.id}',
+      });
       _set(
         key,
         DownloadState(

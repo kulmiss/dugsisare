@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/analytics/analytics.dart';
 import '../../core/api/api_client.dart';
 import '../../core/storage/prefs.dart';
 import '../../core/storage/secure_store.dart';
@@ -80,6 +81,7 @@ class AuthController extends Notifier<AuthState> {
           .read(sharedPreferencesProvider)
           .setString(_userKey, jsonEncode(user.toJson()));
       state = SignedIn(user);
+      ref.read(analyticsProvider).event('login');
     } on DioException catch (e) {
       throw toApiException(e);
     }

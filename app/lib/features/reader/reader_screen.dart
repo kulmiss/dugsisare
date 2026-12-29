@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../../core/analytics/analytics.dart';
 import '../../core/content/models.dart';
 import '../../core/files/download_manager.dart';
 import '../../core/files/secure_screen.dart';
@@ -39,6 +40,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _lastRead = ref.read(lastReadProvider.notifier);
     _page = _lastRead.pageFor(widget.item.key);
     if (widget.item.isPremium) SecureScreen.set(true);
+    ref.read(analyticsProvider).event('content_open', {
+      'kind': widget.item.kind.name,
+      'item_id': '${widget.item.id}',
+    });
   }
 
   late final LastReadController _lastRead;

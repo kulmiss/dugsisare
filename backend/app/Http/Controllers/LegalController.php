@@ -31,7 +31,7 @@ class LegalController extends Controller
     private function page(string $view): View
     {
         return view("legal.$view", [
-            'updated' => '14 December 2026',
+            'updated' => $view === 'privacy' ? '29 December 2026' : '14 December 2026',
             'email' => $this->settings->get('support_email'),
             'whatsapp' => $this->settings->get('support_whatsapp'),
         ]);

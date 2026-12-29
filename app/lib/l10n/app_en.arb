@@ -392,6 +392,8 @@
   "updateTitle": "Please update Dugsi Sare",
   "updateBody": "This version is too old. Update from the Play Store to keep using the app. Your downloads are safe.",
   "updateButton": "Update",
+  "updateReady": "A new version is ready",
+  "updateRestart": "Restart",
   "helpSection": "HELP",
   "supportWhatsapp": "Chat on WhatsApp",
   "supportEmail": "Email support",

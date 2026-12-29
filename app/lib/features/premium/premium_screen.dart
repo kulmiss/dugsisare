@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/analytics/analytics.dart';
 import '../../core/api/api_client.dart';
 import '../../core/content/content_repository.dart';
 import '../../core/content/models.dart';
@@ -42,6 +43,15 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
     super.dispose();
   }
 
+  /// Which step of buying was reached. Only the plan, never the wallet number.
+  void _count(String step) =>
+      ref.read(analyticsProvider).event(step, {'plan': _plan.name});
+
+  void _paid() {
+    _count('premium_paid');
+    setState(() => _phase = _Phase.success);
+  }
+
   Future<void> _pay(AppLocalizations l) async {
     if (ref.read(authControllerProvider) is! SignedIn) {
       context.push('/sign-in');
@@ -60,19 +70,21 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
       _phase = _Phase.paying;
       _error = null;
     });
+    _count('premium_pay_start');
     try {
       final r = await ref.read(paymentsRepositoryProvider).pay(_plan, phone);
       if (!mounted) return;
       switch (r) {
         case PayApproved():
           HapticFeedback.mediumImpact();
-          setState(() => _phase = _Phase.success);
+          _paid();
         case PayPending(:final payment):
           setState(() {
             _pending = payment;
             _phase = _Phase.pending;
           });
         case PayFailed(:final message):
+          _count('premium_pay_failed');
           setState(() {
             _phase = _Phase.form;
             _error = message ?? l.payFailedGeneric;
@@ -80,6 +92,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
       }
     } on ApiException catch (e) {
       if (!mounted) return;
+      _count('premium_pay_failed');
       setState(() {
         _phase = _Phase.form;
         _error = switch (e.code) {
@@ -99,8 +112,9 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
         final fresh = await ref.read(paymentsRepositoryProvider).check(p.id);
         if (!mounted) return;
         if (fresh.isPaid) {
-          setState(() => _phase = _Phase.success);
+          _paid();
         } else if (!fresh.isPending) {
+          _count('premium_pay_failed');
           setState(() {
             _phase = _Phase.form;
             _error =
@@ -113,7 +127,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
         final until = ref.read(premiumControllerProvider)?.until;
         final before = _untilBefore;
         if (before == null || (until != null && until.isAfter(before))) {
-          setState(() => _phase = _Phase.success);
+          _paid();
         }
       }
     } on ApiException {

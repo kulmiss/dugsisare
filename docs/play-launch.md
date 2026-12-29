@@ -4,7 +4,8 @@
 - [ ] Backend deployed (`deploy-cpanel.md`) and `/api/v1/config` works over HTTPS.
 - [ ] Google sign-in set up with all three SHA-1s (`google-sign-in.md`).
 - [ ] Upload keystore made and backed up (`release-signing.md`).
-- [ ] Firebase project (optional, for crash reports): add an Android app `com.kulmis.dugsisare`, download `google-services.json` to `app/android/app/` (not in git). Without it the app works but sends no crash reports.
+- [ ] Firebase project (optional, for crash reports and analytics): add an Android app `com.kulmis.dugsisare`, download `google-services.json` to `app/android/app/` (not in git). Without it the app works but sends no crash reports and counts nothing.
+- [ ] Google Analytics turned on in Firebase (`analytics.md`).
 - [ ] Privacy and terms text checked, then `LEGAL_PAGES_DRAFT=false`.
 - [ ] Support WhatsApp and email set in the admin (App settings).
 - [ ] Subjects checked, real exams and textbooks uploaded, sample quizzes reviewed or left hidden.
@@ -25,7 +26,14 @@ Raise `version:` in `pubspec.yaml` (for example `1.0.1+2`) for every upload.
 - [ ] **Privacy policy:** `https://api.yourdomain.com/privacy`
 - [ ] **Account deletion URL:** `https://api.yourdomain.com/delete-account`
 - [ ] **Ads:** No ads.
-- [ ] **Data safety:** collects name, email, user IDs (Google), grade and region (picked by the student; declare the region as approximate location), purchase history, phone number (wallet, for payments), crash logs and device info. Data is encrypted in transit. Users can request deletion. Not shared for ads; shared with payment processor (WaafiPay) only to process payments.
+- [ ] **Data safety:** collects name, email, user IDs (Google), grade and region (picked by the student; declare the region as approximate location), purchase history, phone number (wallet, for payments), crash logs and device info, plus what Google Analytics collects:
+  - App activity → App interactions (pages opened, papers and quizzes used), purpose Analytics.
+  - App activity → Other actions (quiz answers and scores saved in the account), purpose App functionality.
+  - Device or other IDs (a random app ID, not the advertising ID), purpose Analytics.
+  - Approximate location (country or city from the internet address), purpose Analytics.
+
+  Data is encrypted in transit. Users can request deletion. Not shared for ads; shared with payment processor (WaafiPay) only to process payments.
+- [ ] **Advertising ID:** answer **No**, the app does not use it. The app removes the permission.
 - [ ] **Target audience:** 13–17 and 18+ (secondary school). Do not choose under 13.
 - [ ] **Content rating** questionnaire: education, no violence.
 - [ ] **Payments:** WaafiPay is used for a digital subscription. Google Play's payments policy normally requires Google Play Billing for digital content. **Check this with Google before launch** (see the report). This is the biggest launch risk.
@@ -33,5 +41,6 @@ Raise `version:` in `pubspec.yaml` (for example `1.0.1+2`) for every upload.
 
 ## Before production
 - [ ] Make the GitHub repo **private** (Settings → General → Danger Zone → Change visibility).
+- [ ] Test the Google Play update popup (`in-app-updates.md`).
 - [ ] Set `min_app_version` in the admin only when you need to force an update.
 - [ ] Download a database backup and keep it off the server.
