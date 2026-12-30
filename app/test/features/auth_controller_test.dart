@@ -181,4 +181,29 @@ void main() {
       expect(await store.readToken(), isNull);
     },
   );
+
+  test(
+    'a phone that lost its token signs out, not "could not load" forever',
+    () async {
+      // Android can empty the keystore, for example after a repair or a system update.
+      final (c, api, store) = await setup(
+        prefs: {'auth_user': '{"id":1,"name":"A","email":"a@x.com"}'},
+      );
+      api.on('GET', '/me', (_) => (401, {'message': 'Unauthenticated.'}));
+      final c2 = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(
+            c.read(sharedPreferencesProvider),
+          ),
+          secureStoreProvider.overrideWithValue(store),
+          httpAdapterProvider.overrideWithValue(api),
+        ],
+      );
+      addTearDown(c2.dispose);
+      expect(c2.read(authControllerProvider), isA<SignedIn>());
+      await expectLater(c2.read(dioProvider).get('/me'), throwsA(anything));
+      await Future<void>.delayed(Duration.zero);
+      expect(c2.read(authControllerProvider), isA<SignedOut>());
+    },
+  );
 }

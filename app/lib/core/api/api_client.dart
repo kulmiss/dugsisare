@@ -75,15 +75,20 @@ final dioProvider = Provider<Dio>((ref) {
         final status = e.response?.statusCode;
         final data = e.response?.data;
         final banned = status == 403 && data is Map && data['code'] == 'banned';
-        if ((status == 401 || banned) &&
-            e.requestOptions.headers.containsKey('Authorization')) {
-          // A slow answer to an older sign-in must not end the one made since.
-          String? current;
+        if (status == 401 || banned) {
+          final sent = e.requestOptions.headers['Authorization'];
+          // A slow answer to an older sign-in must not end the one made since. Without a
+          // token at all (Android emptied the keystore) only signing in again helps.
+          bool same;
           try {
-            current = await store.readToken();
-          } catch (_) {}
-          if (ref.mounted &&
-              e.requestOptions.headers['Authorization'] == 'Bearer $current') {
+            final current = await store.readToken();
+            same = sent == (current == null ? null : 'Bearer $current');
+          } catch (_) {
+            same = false; // the keystore cannot be read just now
+          }
+          if (same &&
+              ref.mounted &&
+              ref.read(authControllerProvider) is SignedIn) {
             ref.read(authControllerProvider.notifier).forceSignedOut();
           }
         }

@@ -194,6 +194,40 @@ void main() {
       );
     });
 
+    testWidgets('signing out stops the files still waiting', (t) async {
+      final gate = Completer<void>();
+      final fake = api()
+        ..on('POST', '/auth/logout', (_) => (200, <String, Object>{}))
+        ..on('GET', '/files/exam/1', (_) => (200, [1, 2, 3]))
+        ..on('GET', '/files/exam/2', (_) => (401, <String, Object>{}))
+        ..hold = (o) => o.path == '/files/exam/1' ? gate.future : null;
+      final (_, c) = await pumpApp(t, prefs: signedInPrefs, api: fake);
+      ContentItem file(int id) => ContentItem(
+        kind: ContentKind.exam,
+        id: id,
+        subjectId: 1,
+        subjectName: 'Mathematics',
+        title: 'Paper $id',
+        isPremium: false,
+        isNew: false,
+        size: 10,
+      );
+      final dm = c.read(downloadManagerProvider.notifier);
+      unawaited(dm.downloadAll([file(1), file(2)]));
+      await settle(t);
+      await t.runAsync(c.read(authControllerProvider.notifier).signOut);
+      gate.complete();
+      await settle(t);
+      expect(
+        c.read(downloadManagerProvider).values.map((s) => s.status),
+        everyElement(DownloadStatus.none),
+      );
+      expect(
+        fake.requests.map((r) => r.path),
+        isNot(contains('/files/exam/2')),
+      );
+    });
+
     testWidgets('delete account failing keeps the student signed in', (
       t,
     ) async {

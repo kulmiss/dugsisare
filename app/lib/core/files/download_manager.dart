@@ -8,6 +8,7 @@ import 'package:crypto/crypto.dart' as crypto;
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/auth/auth_controller.dart';
 import '../analytics/analytics.dart';
 import '../api/api_client.dart';
 import '../content/content_repository.dart';
@@ -64,6 +65,12 @@ class DownloadManager extends Notifier<Map<String, DownloadState>> {
       );
     }
     Future.microtask(_removeStrayFiles);
+    // Signed out: the server refuses every file still waiting, one by one.
+    ref.listen(authControllerProvider, (prev, next) {
+      if (next is SignedOut && prev is SignedIn) {
+        state.keys.toList().forEach(cancel);
+      }
+    });
     return {
       for (final e in _index.entries)
         e.key: DownloadState(
