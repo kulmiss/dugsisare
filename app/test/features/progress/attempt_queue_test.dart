@@ -132,6 +132,32 @@ void main() {
   );
 
   test(
+    'quizzes still waiting are not sent once another student uses the phone',
+    () async {
+      await prefs.setStringList('pending_attempts:1', [item('a'), item('b')]);
+      var signedIn = 1;
+      final r = ProgressRepository(
+        dio,
+        prefs,
+        1,
+        () => DateTime.utc(2026, 12, 20, 9),
+        signedInId: () => signedIn,
+      );
+      final sending = r.flush();
+      await idle();
+      expect(server.waiting, ['a']);
+
+      signedIn =
+          2; // signed out, and a friend signed in, while "a" was on its way
+      server.answer();
+      await idle();
+      expect(server.waiting, isEmpty);
+      await sending;
+      expect(queued(), ['b']); // waits for its own student
+    },
+  );
+
+  test(
     'two copies of the queue sending at once never drop an unsent quiz',
     () async {
       // The repository is rebuilt (for example after the sign-in state refreshes) while the
