@@ -10,9 +10,10 @@ class PhoneNumber
         $d = preg_replace('/\D+/', '', $input);
         if (str_starts_with($d, '00252')) {
             $d = substr($d, 5);
-        } elseif (str_starts_with($d, '252') && strlen($d) === 12) {
+        } elseif (str_starts_with($d, '252') && strlen($d) >= 12) {
             $d = substr($d, 3);
-        } elseif (str_starts_with($d, '0') && strlen($d) === 10) {
+        }
+        if (str_starts_with($d, '0') && strlen($d) === 10) {
             $d = substr($d, 1);
         }
 
