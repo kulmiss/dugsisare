@@ -132,6 +132,7 @@
   },
   "waiting": "Waiting…",
   "downloadFailed": "Download stopped. Tap to try again.",
+  "downloadNoSpace": "Your phone is full. Free some space, then tap to try again.",
   "premiumRequired": "This is a Premium file.",
   "quizPremiumRequired": "This quiz is for Premium members.",
   "signInToQuiz": "Sign in to take quizzes",
@@ -612,5 +613,6 @@
   "signInConflict": "This email is linked to a different Google account. Contact support.",
   "paymentInProgress": "A payment is already waiting for approval on your phone. Wait a few minutes, then check again.",
   "tooManyPayments": "Too many payment attempts. Please try again in 30 minutes.",
+  "priceChanged": "The price has changed. Nothing was paid. Check the new price, then pay again.",
   "premiumFull": "You already have Premium for many years. You do not need to pay again."
 }

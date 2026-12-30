@@ -276,4 +276,18 @@ class PaymentTest extends TestCase
         $this->assertSame(Payment::APPROVED, $payment->refresh()->status);
         $this->assertSame('2037-12-31 20:59:59', $this->user->refresh()->premium_until->toDateTimeString());
     }
+
+    public function test_a_price_changed_meanwhile_is_not_charged(): void
+    {
+        Http::fake(['sandbox.waafipay.com/*' => Http::response($this->approved())]);
+        app(Settings::class)->set(['price_yearly' => '10.00']);
+
+        $this->postJson('/api/v1/payments', ['plan' => 'yearly', 'phone' => '615123456', 'shown_price' => '8.00'])
+            ->assertStatus(409)->assertJsonPath('code', 'price_changed');
+        Http::assertNothingSent();
+        $this->assertSame(0, Payment::count());
+
+        $this->postJson('/api/v1/payments', ['plan' => 'yearly', 'phone' => '615123456', 'shown_price' => '10.0'])
+            ->assertOk()->assertJsonPath('payment.amount', '10.00');
+    }
 }

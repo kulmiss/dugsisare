@@ -499,6 +499,12 @@ abstract class AppLocalizations {
   /// **'Download stopped. Tap to try again.'**
   String get downloadFailed;
 
+  /// No description provided for @downloadNoSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone is full. Free some space, then tap to try again.'**
+  String get downloadNoSpace;
+
   /// No description provided for @premiumRequired.
   ///
   /// In en, this message translates to:
@@ -1716,6 +1722,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Too many payment attempts. Please try again in 30 minutes.'**
   String get tooManyPayments;
+
+  /// No description provided for @priceChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The price has changed. Nothing was paid. Check the new price, then pay again.'**
+  String get priceChanged;
 
   /// No description provided for @premiumFull.
   ///

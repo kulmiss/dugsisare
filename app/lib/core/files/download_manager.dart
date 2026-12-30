@@ -245,7 +245,7 @@ class DownloadManager extends Notifier<Map<String, DownloadState>> {
           key,
           DownloadState(
             DownloadStatus.failed,
-            error: err.code,
+            error: _noSpace(e) ? 'no_space' : err.code,
             total: item.size,
             item: item,
           ),
@@ -255,6 +255,10 @@ class DownloadManager extends Notifier<Map<String, DownloadState>> {
       _cancel.remove(key);
     }
   }
+
+  /// The phone's storage is full (ENOSPC).
+  static bool _noSpace(Object e) =>
+      e is FileSystemException && e.osError?.errorCode == 28;
 
   /// Asks the server for the file (the rest of it, when [have] bytes are kept)
   /// and appends what arrives to [part].
@@ -301,12 +305,14 @@ class DownloadManager extends Notifier<Map<String, DownloadState>> {
       await part.writeAsBytes(const [], flush: true);
       have = 0;
     }
-    final sink = part.openWrite(mode: FileMode.append);
+    // Each write is waited for: on a full phone the download stops at the first piece
+    // that does not fit, instead of fetching the rest for nothing.
+    final out = await part.open(mode: FileMode.append);
     var received = have;
     var lastTick = DateTime.now();
     try {
       await for (final chunk in res.data!.stream) {
-        sink.add(chunk);
+        await out.writeFrom(chunk);
         received += chunk.length;
         final now = DateTime.now();
         if (now.difference(lastTick).inMilliseconds > 150) {
@@ -323,7 +329,7 @@ class DownloadManager extends Notifier<Map<String, DownloadState>> {
         }
       }
     } finally {
-      await sink.close();
+      await out.close();
     }
   }
 

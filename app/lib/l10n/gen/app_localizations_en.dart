@@ -267,6 +267,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get downloadFailed => 'Download stopped. Tap to try again.';
 
   @override
+  String get downloadNoSpace =>
+      'Your phone is full. Free some space, then tap to try again.';
+
+  @override
   String get premiumRequired => 'This is a Premium file.';
 
   @override
@@ -1056,6 +1060,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tooManyPayments =>
       'Too many payment attempts. Please try again in 30 minutes.';
+
+  @override
+  String get priceChanged =>
+      'The price has changed. Nothing was paid. Check the new price, then pay again.';
 
   @override
   String get premiumFull =>

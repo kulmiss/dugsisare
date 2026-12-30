@@ -72,8 +72,17 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
       _error = null;
     });
     _count('premium_pay_start');
+    final config = ref.read(configProvider).value ?? AppConfig.fallback;
     try {
-      final r = await ref.read(paymentsRepositoryProvider).pay(_plan, phone);
+      final r = await ref
+          .read(paymentsRepositoryProvider)
+          .pay(
+            _plan,
+            phone,
+            _plan == PremiumPlan.yearly
+                ? config.priceYearly
+                : config.priceMonthly,
+          );
       if (!mounted) return;
       switch (r) {
         case PayApproved():
@@ -92,6 +101,10 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
           });
       }
     } on ApiException catch (e) {
+      if (e.code == 'price_changed') {
+        // Shown before the words that point to it.
+        await ref.read(configProvider.notifier).revalidate();
+      }
       if (!mounted) return;
       _count('premium_pay_failed');
       setState(() {
@@ -99,6 +112,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
         _error = switch (e.code) {
           'payment_in_progress' => l.paymentInProgress,
           'too_many_payments' => l.tooManyPayments,
+          'price_changed' => l.priceChanged,
           'premium_full' => l.premiumFull,
           _ => l.payFailedGeneric,
         };
