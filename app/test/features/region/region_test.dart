@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dugsisare/features/auth/auth_controller.dart';
@@ -98,6 +99,51 @@ void main() {
     expect(c.read(regionChoiceProvider), isNull);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('region'), isNull);
+  });
+
+  testWidgets('on a shared phone, a slow answer for one student does not stop '
+      "the next student's grade from being sent", (t) async {
+    final slow = Completer<void>();
+    var signInId = 1;
+    final fake = FakeApi()
+      ..on('PUT', '/me/grade', (_) => (200, <String, Object?>{}))
+      ..on('POST', '/auth/logout', (_) => (204, null))
+      ..on(
+        'POST',
+        '/auth/google',
+        (_) => (
+          200,
+          {
+            'token': 'x',
+            'user': {
+              'id': signInId,
+              'name': 'Amina',
+              'email': 'a$signInId@example.com',
+            },
+          },
+        ),
+      );
+    var puts = 0;
+    fake.hold = (o) =>
+        o.path == '/me/grade' && ++puts == 1 ? slow.future : null;
+    final (_, c) = await pumpApp(
+      t,
+      prefs: {'onboarding_done': true, 'grade_id': 1, 'grade_unsent': true},
+      api: fake,
+    );
+    final auth = c.read(authControllerProvider.notifier);
+    await t.runAsync(auth.signInWithGoogle);
+    await settle(t);
+    expect(puts, 1);
+    await t.runAsync(auth.signOut);
+    signInId = 2;
+    await t.runAsync(auth.signInWithGoogle);
+    await settle(t);
+    slow.complete();
+    await settle(t);
+    expect(puts, 2);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('grade_unsent'), isNull);
   });
 
   testWidgets('the region can be changed in Profile', (t) async {
