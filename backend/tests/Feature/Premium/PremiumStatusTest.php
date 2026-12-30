@@ -59,6 +59,7 @@ class PremiumStatusTest extends TestCase
 
     public function test_keys_command_prints_a_working_pair(): void
     {
+        config(['services.premium.signing_key' => null]); // a new server
         $this->artisan('dugsi:premium-keys')->expectsOutputToContain('PREMIUM_SIGNING_KEY=')->assertSuccessful();
     }
 }

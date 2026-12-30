@@ -18,6 +18,8 @@ flutter build appbundle --release \
   --dart-define=GOOGLE_SERVER_CLIENT_ID=XXXX.apps.googleusercontent.com \
   --dart-define=PREMIUM_PUBLIC_KEY=XXXX
 ```
+All three values are needed. If one is missing or wrong, the release build stops and says which one.
+`PREMIUM_PUBLIC_KEY` must be the public key your live server prints with `php artisan dugsi:premium-keys`.
 The file is `build/app/outputs/bundle/release/app-release.aab`.
 Raise `version:` in `pubspec.yaml` (for example `1.0.1+2`) for every upload.
 
