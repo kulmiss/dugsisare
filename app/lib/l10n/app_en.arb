@@ -132,6 +132,7 @@
   },
   "waiting": "Waiting…",
   "downloadFailed": "Download stopped. Tap to try again.",
+  "downloadNoSpace": "Your phone is full. Free some space, then tap to try again.",
   "premiumRequired": "This is a Premium file.",
   "quizPremiumRequired": "This quiz is for Premium members.",
   "signInToQuiz": "Sign in to take quizzes",

@@ -39,7 +39,10 @@ class ItemRow extends ConsumerWidget {
     } else if (status == DownloadStatus.failed &&
         s?.error != 'premium_required') {
       meta.add(
-        Text(l.downloadFailed, style: t.bodySmall!.copyWith(color: c.danger)),
+        Text(
+          s?.error == 'no_space' ? l.downloadNoSpace : l.downloadFailed,
+          style: t.bodySmall!.copyWith(color: c.danger),
+        ),
       );
     } else {
       meta.add(

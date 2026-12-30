@@ -267,6 +267,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get downloadFailed => 'Download stopped. Tap to try again.';
 
   @override
+  String get downloadNoSpace =>
+      'Your phone is full. Free some space, then tap to try again.';
+
+  @override
   String get premiumRequired => 'This is a Premium file.';
 
   @override

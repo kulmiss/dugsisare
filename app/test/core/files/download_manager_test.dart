@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:dio/dio.dart';
 import 'package:dugsisare/core/api/api_client.dart';
 import 'package:dugsisare/core/content/content_repository.dart';
 import 'package:dugsisare/core/content/models.dart';
@@ -55,7 +57,56 @@ Future<(ProviderContainer, FakeApi, Directory)> setup({
   return (c, api, dir);
 }
 
+/// Sends the file in small pieces and counts them, like a real connection.
+class _Pieces implements HttpClientAdapter {
+  int sent = 0;
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions o,
+    Stream<Uint8List>? body,
+    Future<void>? cancel,
+  ) async => ResponseBody(_pieces(), 200);
+
+  Stream<Uint8List> _pieces() async* {
+    for (var i = 0; i < pdf.length; i += 1000) {
+      sent++;
+      yield Uint8List.sublistView(pdf, i, min(i + 1000, pdf.length));
+      await Future<void>.delayed(Duration.zero);
+    }
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
 void main() {
+  test('a full phone stops the download at once and says why', () async {
+    final (_, _, dir) = await setup();
+    final server = _Pieces();
+    final c = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(
+          await SharedPreferences.getInstance(),
+        ),
+        secureStoreProvider.overrideWithValue(MemorySecureStore()),
+        dioProvider.overrideWithValue(Dio()..httpClientAdapter = server),
+        filesDirProvider.overrideWithValue(dir),
+      ],
+    );
+    addTearDown(c.dispose);
+    Directory('${dir.path}/files').createSync();
+    // Every write to /dev/full fails with "No space left on device".
+    Link('${dir.path}/files/exam_11.part').createSync('/dev/full');
+
+    await c.read(downloadManagerProvider.notifier).download(item());
+
+    final s = c.read(downloadManagerProvider)['exam:11']!;
+    expect(s.status, DownloadStatus.failed);
+    expect(s.error, 'no_space');
+    // The rest is not fetched for nothing: students pay for their data.
+    expect(server.sent, lessThan(pdf.length ~/ 3000));
+  }, skip: Platform.isLinux ? false : 'needs /dev/full');
+
   test(
     'a phone that cannot save files says so, it does not wait forever',
     () async {

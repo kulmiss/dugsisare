@@ -39,12 +39,15 @@ class FileVault {
   Future<void> encryptFile(File source, File target) async {
     final tmp = File('${target.path}.tmp');
     final raf = await source.open();
-    final out = tmp.openWrite();
+    RandomAccessFile? out;
     var ok = false;
     try {
+      out = await tmp.open(mode: FileMode.write);
       final total = await raf.length();
-      out.add(_magic);
-      out.add((ByteData(4)..setUint32(0, chunkSize)).buffer.asUint8List());
+      await out.writeFrom(_magic);
+      await out.writeFrom(
+        (ByteData(4)..setUint32(0, chunkSize)).buffer.asUint8List(),
+      );
       var index = 0;
       var done = 0;
       do {
@@ -56,16 +59,15 @@ class FileVault {
           secretKey: _key,
           aad: _aad(index, last),
         );
-        out
-          ..add(box.nonce)
-          ..add(box.cipherText)
-          ..add(box.mac.bytes);
+        await out.writeFrom(box.nonce);
+        await out.writeFrom(box.cipherText);
+        await out.writeFrom(box.mac.bytes);
         index++;
       } while (done < total);
       await out.flush();
       ok = true;
     } finally {
-      await out.close();
+      await out?.close();
       await raf.close();
       if (ok) {
         await tmp.rename(target.path);

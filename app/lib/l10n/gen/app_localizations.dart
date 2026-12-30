@@ -499,6 +499,12 @@ abstract class AppLocalizations {
   /// **'Download stopped. Tap to try again.'**
   String get downloadFailed;
 
+  /// No description provided for @downloadNoSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone is full. Free some space, then tap to try again.'**
+  String get downloadNoSpace;
+
   /// No description provided for @premiumRequired.
   ///
   /// In en, this message translates to:

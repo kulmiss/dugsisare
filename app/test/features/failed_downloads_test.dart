@@ -11,10 +11,14 @@ import '../helpers/sample_data.dart';
 void main() {
   final l = AppLocalizationsEn();
 
-  for (final (size, text) in [(phoneSize, 1.0), (const Size(320, 568), 1.4)]) {
+  for (final (size, text, error, words) in [
+    (phoneSize, 1.0, 'offline', l.downloadFailed),
+    (const Size(320, 568), 1.4, 'offline', l.downloadFailed),
+    (const Size(320, 568), 1.4, 'no_space', l.downloadNoSpace),
+  ]) {
     testWidgets(
       'a download that stopped stays in Downloads with a way to retry '
-      '(${size.width.toInt()} wide, text x$text)',
+      '(${size.width.toInt()} wide, text x$text, $error)',
       (t) async {
         const item = ContentItem(
           kind: ContentKind.exam,
@@ -38,9 +42,9 @@ void main() {
           overrides: [
             downloadManagerProvider.overrideWith(
               () => PresetDownloads({
-                item.key: const DownloadState(
+                item.key: DownloadState(
                   DownloadStatus.failed,
-                  error: 'offline',
+                  error: error,
                   item: item,
                 ),
               }),
@@ -48,7 +52,7 @@ void main() {
           ],
         );
         expect(find.text(item.title), findsOneWidget);
-        expect(find.text(l.downloadFailed), findsOneWidget);
+        expect(find.text(words), findsOneWidget);
         expect(find.text(l.nothingSaved), findsNothing);
       },
     );
