@@ -86,28 +86,32 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     onPageChanged: (i) => setState(() => _index = i),
                     children: [
                       for (final (i, p) in pages.indexed)
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              '0${i + 1}',
-                              style: Theme.of(context).textTheme.labelSmall,
-                            ),
-                            const SizedBox(height: 20),
-                            Icon(p.$1, size: 32, color: c.accent),
-                            const SizedBox(height: 20),
-                            Text(
-                              p.$2,
-                              style: Theme.of(context).textTheme.headlineMedium,
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              p.$3,
-                              style: Theme.of(context).textTheme.bodyLarge!
-                                  .copyWith(color: c.muted, height: 1.5),
-                            ),
-                          ],
+                        FillOrScroll(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                '0${i + 1}',
+                                style: Theme.of(context).textTheme.labelSmall,
+                              ),
+                              const SizedBox(height: 20),
+                              Icon(p.$1, size: 32, color: c.accent),
+                              const SizedBox(height: 20),
+                              Text(
+                                p.$2,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineMedium,
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                p.$3,
+                                style: Theme.of(context).textTheme.bodyLarge!
+                                    .copyWith(color: c.muted, height: 1.5),
+                              ),
+                            ],
+                          ),
                         ),
                       const _GradePage(),
                       // A swipe cannot pass the grade question either.

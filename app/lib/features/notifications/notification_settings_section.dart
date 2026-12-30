@@ -91,7 +91,8 @@ class NotificationSettingsSection extends ConsumerWidget {
                 context: context,
                 initialTime: TimeOfDay(hour: h, minute: m),
               );
-              if (picked == null) return;
+              // Signed out by the server while the clock was open: nothing to save.
+              if (picked == null || !context.mounted) return;
               final hh = picked.hour.toString().padLeft(2, '0');
               final mm = picked.minute.toString().padLeft(2, '0');
               await save(

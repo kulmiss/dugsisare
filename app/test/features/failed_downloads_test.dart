@@ -14,7 +14,7 @@ void main() {
   for (final (size, text, error, words) in [
     (phoneSize, 1.0, 'offline', l.downloadFailed),
     (const Size(320, 568), 1.4, 'offline', l.downloadFailed),
-    (const Size(320, 568), 1.4, 'no_space', l.downloadNoSpace),
+    (const Size(320, 568), 2.0, 'no_space', l.downloadNoSpace),
   ]) {
     testWidgets(
       'a download that stopped stays in Downloads with a way to retry '

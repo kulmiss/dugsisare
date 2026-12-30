@@ -578,28 +578,30 @@ class _Message extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.ds;
     final t = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Spacer(),
-          Icon(icon, size: 40, color: c.accent),
-          const SizedBox(height: 16),
-          Text(
-            title,
-            style: t.headlineSmall!.copyWith(fontWeight: FontWeight.w700),
-          ),
-          if (body != null) ...[
-            const SizedBox(height: 8),
+    return FillOrScroll(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Spacer(),
+            Icon(icon, size: 40, color: c.accent),
+            const SizedBox(height: 16),
             Text(
-              body!,
-              style: t.bodyLarge!.copyWith(color: c.muted, height: 1.4),
+              title,
+              style: t.headlineSmall!.copyWith(fontWeight: FontWeight.w700),
             ),
+            if (body != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                body!,
+                style: t.bodyLarge!.copyWith(color: c.muted, height: 1.4),
+              ),
+            ],
+            const Spacer(),
+            FilledButton(onPressed: onPressed, child: Text(button)),
           ],
-          const Spacer(),
-          FilledButton(onPressed: onPressed, child: Text(button)),
-        ],
+        ),
       ),
     );
   }
