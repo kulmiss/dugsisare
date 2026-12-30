@@ -163,35 +163,39 @@ class TextTabs extends StatelessWidget {
           child: Row(
             children: [
               for (final (i, label) in labels.indexed)
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onChanged(i),
-                  child: Container(
-                    padding: const EdgeInsets.only(
-                      top: 10,
-                      bottom: 10,
-                      right: 20,
-                    ),
-                    child: IntrinsicWidth(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            label,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: i == index
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
-                              color: i == index ? c.text : c.muted,
+                Semantics(
+                  button: true,
+                  selected: i == index,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onChanged(i),
+                    child: Container(
+                      padding: const EdgeInsets.only(
+                        top: 10,
+                        bottom: 10,
+                        right: 20,
+                      ),
+                      child: IntrinsicWidth(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              label,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: i == index
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                                color: i == index ? c.text : c.muted,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          Container(
-                            height: 1.5,
-                            color: i == index ? c.text : Colors.transparent,
-                          ),
-                        ],
+                            const SizedBox(height: 8),
+                            Container(
+                              height: 1.5,
+                              color: i == index ? c.text : Colors.transparent,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -219,9 +223,15 @@ class SquareIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.ds;
+    final words = MaterialLocalizations.of(context);
     return Semantics(
+      container: true,
       button: true,
-      label: tooltip,
+      label:
+          tooltip ??
+          (icon == Icons.close
+              ? words.closeButtonTooltip
+              : words.backButtonTooltip),
       child: GestureDetector(
         onTap: onTap,
         child: Container(

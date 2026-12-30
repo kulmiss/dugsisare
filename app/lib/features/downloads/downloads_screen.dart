@@ -153,7 +153,6 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                 ),
               ),
               const Divider(),
-              const SizedBox(height: 6),
               if (f.exams && f.textbooks)
                 Row(
                   children: [
@@ -164,23 +163,33 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                     ].indexed)
                       Padding(
                         padding: const EdgeInsets.only(right: 18),
-                        child: GestureDetector(
-                          onTap: () => setState(() => _filter = i),
-                          child: Text(
-                            label,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: i == _filter
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                              color: i == _filter ? c.text : c.muted,
+                        child: Semantics(
+                          button: true,
+                          selected: i == _filter,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => setState(() => _filter = i),
+                            // Room above and below, so a finger does not miss the word.
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              child: Text(
+                                label,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: i == _filter
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: i == _filter ? c.text : c.muted,
+                                ),
+                              ),
                             ),
                           ),
                         ),
                       ),
                   ],
-                ),
-              const SizedBox(height: 6),
+                )
+              else
+                const SizedBox(height: 12),
               for (final item in shown) ...[
                 ItemRow(
                   key: ValueKey('dl-${item.key}'),
