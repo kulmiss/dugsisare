@@ -30,6 +30,10 @@ class PaymentController extends Controller
             throw ValidationException::withMessages(['phone' => 'Enter a 9-digit wallet number, like 61 234 5678.']);
         }
 
+        if ($premium->isFull($request->user(), $data['plan'])) {
+            throw new ApiError('premium_full', 'You already have Premium for many years. You do not need to pay again.', 422);
+        }
+
         // Check and create under a short lock, so two taps at the same moment cannot both pass.
         $lock = Cache::lock('payment-start:'.$request->user()->id, 10);
         if (! $lock->get()) {

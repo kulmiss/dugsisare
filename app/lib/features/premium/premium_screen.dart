@@ -99,6 +99,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
         _error = switch (e.code) {
           'payment_in_progress' => l.paymentInProgress,
           'too_many_payments' => l.tooManyPayments,
+          'premium_full' => l.premiumFull,
           _ => l.payFailedGeneric,
         };
       });

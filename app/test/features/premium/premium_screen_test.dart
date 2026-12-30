@@ -196,6 +196,22 @@ void main() {
     expect(find.text(l.paymentInProgress), findsOneWidget);
   });
 
+  testWidgets('Premium that already runs to the last date is explained', (
+    t,
+  ) async {
+    final fake = api()
+      ..on(
+        'POST',
+        '/payments',
+        (_) => (422, {'code': 'premium_full', 'message': 'Enough'}),
+      );
+    await open(t, fake: fake);
+    await t.enterText(find.byKey(const Key('wallet-number')), '612345678');
+    await t.tap(find.text(l.payWith(r'$8')));
+    await settle(t);
+    expect(find.text(l.premiumFull), findsOneWidget);
+  });
+
   testWidgets('a slow payment waits, then "Check again" finds it approved', (
     t,
   ) async {

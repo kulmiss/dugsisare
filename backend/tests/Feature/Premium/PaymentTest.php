@@ -6,6 +6,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Services\Premium\PremiumService;
 use App\Support\Settings;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
@@ -249,5 +250,30 @@ class PaymentTest extends TestCase
         // The column holds 255; MySQL refuses more (SQLite, used here, does not).
         $this->assertLessThanOrEqual(255, mb_strlen(Payment::sole()->response_msg));
         $this->assertTrue($this->user->refresh()->hasPremium());
+    }
+
+    public function test_no_money_is_taken_when_premium_already_runs_to_the_last_date(): void
+    {
+        Http::fake(['sandbox.waafipay.com/*' => Http::response($this->approved())]);
+        app(PremiumService::class)->grant($this->user, CarbonImmutable::parse('2037-12-31'));
+        $this->user->refresh();
+
+        $this->postJson('/api/v1/payments', ['plan' => 'yearly', 'phone' => '615123456'])
+            ->assertStatus(422)->assertJsonPath('code', 'premium_full');
+
+        Http::assertNothingSent();
+        $this->assertSame(0, Payment::where('plan', 'yearly')->count());
+    }
+
+    public function test_a_payment_already_made_is_saved_even_when_premium_reaches_the_last_date(): void
+    {
+        $payment = Payment::create(['user_id' => $this->user->id, 'reference_id' => 'DS-LAST', 'plan' => 'yearly', 'amount' => '8.00', 'status' => Payment::PENDING]);
+        app(PremiumService::class)->grant($this->user, CarbonImmutable::parse('2037-12-31'));
+
+        app(PremiumService::class)->approve($payment);
+
+        // MySQL cannot save a date after January 2038.
+        $this->assertSame(Payment::APPROVED, $payment->refresh()->status);
+        $this->assertSame('2037-12-31 20:59:59', $this->user->refresh()->premium_until->toDateTimeString());
     }
 }

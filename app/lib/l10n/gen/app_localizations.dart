@@ -1716,6 +1716,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Too many payment attempts. Please try again in 30 minutes.'**
   String get tooManyPayments;
+
+  /// No description provided for @premiumFull.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have Premium for many years. You do not need to pay again.'**
+  String get premiumFull;
 }
 
 class _AppLocalizationsDelegate
