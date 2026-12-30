@@ -1,5 +1,6 @@
 import 'package:dugsisare/features/auth/auth_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../helpers/fake_api.dart';
 import '../helpers/pump_app.dart';
@@ -18,5 +19,23 @@ void main() {
       realInterceptors: true,
     );
     expect(c.read(authControllerProvider), isA<SignedOut>());
+  });
+
+  testWidgets('signed out while the reminder time is being picked: OK only '
+      'closes the clock', (t) async {
+    final (api, c) = await pumpApp(
+      t,
+      prefs: signedInPrefs,
+      location: '/profile',
+    );
+    await scrollToCenter(t, find.byKey(const Key('reminder-time')));
+    await t.tap(find.byKey(const Key('reminder-time')));
+    await settle(t);
+    await t.runAsync(c.read(authControllerProvider.notifier).forceSignedOut);
+    await settle(t);
+    await t.tap(find.text('OK'));
+    await settle(t);
+    expect(find.text('OK'), findsNothing);
+    expect(api.requests.where((r) => r.method == 'PUT'), isEmpty);
   });
 }

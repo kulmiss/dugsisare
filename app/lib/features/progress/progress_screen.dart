@@ -247,7 +247,10 @@ class StudyPlanCard extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         l.studyPlanTitle,
@@ -255,7 +258,6 @@ class StudyPlanCard extends ConsumerWidget {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(width: 8),
                       Tag(l.premium.toUpperCase()),
                     ],
                   ),

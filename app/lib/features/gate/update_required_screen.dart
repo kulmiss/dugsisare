@@ -35,30 +35,34 @@ class UpdateRequiredScreen extends ConsumerWidget {
     return Scaffold(
       body: SafeArea(
         child: PhoneWidth(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Spacer(),
-                const LogoMark(size: 48),
-                const SizedBox(height: 24),
-                Text(
-                  l.updateTitle,
-                  style: t.headlineSmall!.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  l.updateBody,
-                  style: t.bodyLarge!.copyWith(color: c.muted, height: 1.4),
-                ),
-                const Spacer(),
-                FilledButton(
-                  onPressed: () =>
-                      ref.read(updateControllerProvider.notifier).updateNow(),
-                  child: Text(l.updateButton),
-                ),
-              ],
+          child: FillOrScroll(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Spacer(),
+                  const LogoMark(size: 48),
+                  const SizedBox(height: 24),
+                  Text(
+                    l.updateTitle,
+                    style: t.headlineSmall!.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    l.updateBody,
+                    style: t.bodyLarge!.copyWith(color: c.muted, height: 1.4),
+                  ),
+                  const Spacer(),
+                  FilledButton(
+                    onPressed: () =>
+                        ref.read(updateControllerProvider.notifier).updateNow(),
+                    child: Text(l.updateButton),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

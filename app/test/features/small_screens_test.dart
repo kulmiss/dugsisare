@@ -16,6 +16,7 @@ const _phones = [
   (size: Size(320, 568), text: 1.0),
   (size: Size(360, 640), text: 1.5),
   (size: Size(640, 360), text: 1.0), // held sideways
+  (size: Size(320, 568), text: 2.0),
   if (bool.fromEnvironment('ALL_SIZES')) ...[
     (size: Size(360, 640), text: 1.0),
     (size: Size(360, 740), text: 2.0),
@@ -129,6 +130,11 @@ void main() {
     ]) {
       testWidgets('$path fits ($name)', (t) => open(t, path));
     }
+
+    testWidgets(
+      '/progress without Premium fits ($name)',
+      (t) => open(t, '/progress', premium: false),
+    );
 
     for (final path in ['/sign-in', '/profile', '/quiz/1']) {
       testWidgets(

@@ -206,7 +206,7 @@ Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
       ],
     ),
   );
-  if (ok != true) return;
+  if (ok != true || !context.mounted) return;
   try {
     await deleteAccount(ref);
   } on ApiException {

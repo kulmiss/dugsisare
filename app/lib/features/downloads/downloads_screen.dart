@@ -154,7 +154,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
               ),
               const Divider(),
               if (f.exams && f.textbooks)
-                Row(
+                Wrap(
                   children: [
                     for (final (i, label) in [
                       l.tabAll,
