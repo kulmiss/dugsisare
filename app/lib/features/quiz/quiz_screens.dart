@@ -247,13 +247,19 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
                   when error.code == 'premium_required' && !premiumOk =>
                 _locked(context, premium: true),
               AsyncData(:final value) => _setupView(context, value),
-              AsyncError() => LoadError(
-                message: l.couldNotLoad,
-                retryLabel: l.tryAgain,
-                onRetry: () => ref.invalidate(quizProvider(widget.quizId)),
+              AsyncError() => _withBack(
+                LoadError(
+                  message: l.couldNotLoad,
+                  retryLabel: l.tryAgain,
+                  onRetry: () => ref.invalidate(quizProvider(widget.quizId)),
+                ),
               ),
-              _ => const Center(
-                child: CircularProgressIndicator(strokeWidth: 2),
+              _ => _withBack(
+                const Expanded(
+                  child: Center(
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
               ),
             }, loading: async.isLoading),
           ),
@@ -261,6 +267,21 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
       ),
     );
   }
+
+  /// Loading can take long on slow internet, and some phones have no back button.
+  Widget _withBack(Widget child) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+        child: SquareIconButton(
+          icon: Icons.chevron_left,
+          onTap: () => context.canPop() ? context.pop() : context.go('/home'),
+        ),
+      ),
+      child,
+    ],
+  );
 
   /// Loading, start page, questions and result fade into each other.
   Widget _stage(Widget child, {required bool loading}) => FadeIn(
