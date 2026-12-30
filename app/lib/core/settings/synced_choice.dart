@@ -74,6 +74,11 @@ abstract class SyncedChoice<T extends Object> extends Notifier<T?> {
     }
   }
 
+  int? get _studentId => switch (ref.read(authControllerProvider)) {
+    SignedIn(:final user) => user.id,
+    _ => null,
+  };
+
   /// Offline: tried again at the next start or sign-in.
   Future<void> _send() async {
     if (_sending || !ref.mounted) return;
@@ -84,8 +89,9 @@ abstract class SyncedChoice<T extends Object> extends Notifier<T?> {
       while (ref.mounted &&
           state != null &&
           (prefs.getBool(unsentKey) ?? false) &&
-          ref.read(authControllerProvider) is SignedIn) {
+          _studentId != null) {
         final value = state!;
+        final student = _studentId;
         try {
           await ref.read(dioProvider).put<void>(path, data: {key: value});
         } on DioException catch (e) {
@@ -93,7 +99,8 @@ abstract class SyncedChoice<T extends Object> extends Notifier<T?> {
           if (e.response?.statusCode != 422) return;
         }
         if (!ref.mounted) return;
-        if (state == value) {
+        // Another student signed in meanwhile: their account does not have it yet.
+        if (state == value && _studentId == student) {
           await prefs.remove(unsentKey);
         }
       }

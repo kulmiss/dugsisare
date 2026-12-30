@@ -110,7 +110,12 @@ class _SubjectScreenState extends ConsumerState<SubjectScreen> {
           : Icon(subjectIcon(icon), size: 22, color: context.ds.text),
     ),
     const SizedBox(height: 10),
-    Text(name, style: Theme.of(context).textTheme.headlineMedium),
+    Text(
+      name,
+      style: Theme.of(context).textTheme.headlineMedium,
+      // Already big: larger still would split "Mathematics" on a small phone.
+      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.5),
+    ),
   ];
 
   Widget _body(

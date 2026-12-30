@@ -460,11 +460,13 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
                   ),
                 ),
               ),
-              SizedBox(
-                width: 40,
+              ConstrainedBox(
+                // As wide as the close button, and wider for "179:59" or large text.
+                constraints: const BoxConstraints(minWidth: 40),
                 child: Text(
                   left == null ? '' : formatClock(left),
                   textAlign: TextAlign.right,
+                  softWrap: false,
                   style: t.bodyMedium!.copyWith(fontWeight: FontWeight.w600),
                 ),
               ),
@@ -591,7 +593,10 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
                 style: t.titleLarge!.copyWith(fontWeight: FontWeight.w700),
               ),
             ),
-            Text(label, style: t.bodySmall),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(label, style: t.bodySmall),
+            ),
           ],
         ),
       ),
