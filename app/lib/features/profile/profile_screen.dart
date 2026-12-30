@@ -304,22 +304,28 @@ class ThemePicker extends ConsumerWidget {
         children: [
           for (final (m, label) in items)
             Expanded(
-              child: GestureDetector(
-                onTap: () => ref.read(themeModeProvider.notifier).set(m),
-                child: Container(
-                  height: 36,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: m == mode ? c.background : Colors.transparent,
-                    borderRadius: BorderRadius.circular(9),
-                    border: m == mode ? Border.all(color: c.hairline) : null,
-                  ),
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: m == mode ? FontWeight.w600 : FontWeight.w500,
-                      color: m == mode ? c.text : c.muted,
+              child: Semantics(
+                button: true,
+                selected: m == mode,
+                child: GestureDetector(
+                  onTap: () => ref.read(themeModeProvider.notifier).set(m),
+                  child: Container(
+                    height: 36,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: m == mode ? c.background : Colors.transparent,
+                      borderRadius: BorderRadius.circular(9),
+                      border: m == mode ? Border.all(color: c.hairline) : null,
+                    ),
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: m == mode
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                        color: m == mode ? c.text : c.muted,
+                      ),
                     ),
                   ),
                 ),

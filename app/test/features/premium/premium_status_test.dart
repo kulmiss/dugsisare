@@ -4,6 +4,7 @@ import 'package:dugsisare/core/api/api_client.dart';
 import 'package:dugsisare/core/storage/prefs.dart';
 import 'package:dugsisare/core/widgets/format.dart';
 import 'package:dugsisare/features/premium/premium_access.dart';
+import 'package:dugsisare/features/premium/premium_reminder.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -206,5 +207,18 @@ void main() {
     api.on('GET', '/premium', (_) => (200, signed));
     await c.read(premiumControllerProvider.notifier).refresh();
     expect(c.read(premiumActiveProvider), isFalse);
+  });
+
+  // In New York the night of 14 March 2027 is an hour shorter. CI runs in UTC, so check
+  // it with: TZ=America/New_York flutter test <this file>
+  test('days left are counted by date, also where the clocks change', () async {
+    final (c, api) = await make(now: DateTime(2027, 3, 13, 9));
+    final signed = await signer.sign(
+      until: DateTime(2027, 3, 15, 12).toUtc().toIso8601String(),
+      issuedAt: '2027-03-12T06:00:00Z',
+    );
+    api.on('GET', '/premium', (_) => (200, signed));
+    await c.read(premiumControllerProvider.notifier).refresh();
+    expect(c.read(premiumDaysLeftProvider), 2);
   });
 }

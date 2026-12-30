@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dugsisare/core/api/api_client.dart';
@@ -124,6 +125,41 @@ void main() {
     final sub = c.listen(catalogProvider, (_, _) {});
     addTearDown(sub.close);
     expect(await c.read(catalogProvider.future), isA<Catalog>());
+  });
+
+  test('a saved copy this version cannot read is loaded again, not kept by a '
+      '304', () async {
+    final (c, api, _) = await setup({
+      'cache:/catalog': jsonEncode({'subjects': <Object>[]}), // an older app
+      'etag:/catalog': '"v1"',
+    });
+    api.on(
+      'GET',
+      '/catalog',
+      (r) => r.headers['If-None-Match'] == '"v1"'
+          ? (304, null)
+          : (200, catalogJson),
+    );
+    final sub = c.listen(catalogProvider, (_, _) {});
+    addTearDown(sub.close);
+    expect(await c.read(catalogProvider.future), isA<Catalog>());
+  });
+
+  test('loading again during a slow check still gets the new list', () async {
+    final (c, api, _) = await setup({
+      'cache:/catalog': jsonEncode(physicsOnly),
+    });
+    api.on('GET', '/catalog', (_) => (200, catalogJson));
+    final slow = Completer<void>();
+    api.hold = (_) => slow.future;
+    final sub = c.listen(catalogProvider, (_, _) {});
+    addTearDown(sub.close);
+    await idle();
+    c.invalidate(catalogProvider);
+    await idle();
+    slow.complete();
+    await idle();
+    expect(c.read(catalogProvider).value!.subjects.length, greaterThan(1));
   });
 
   test(

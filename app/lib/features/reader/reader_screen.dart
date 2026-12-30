@@ -214,6 +214,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   child: Row(
                     children: [
                       IconButton(
+                        tooltip: MaterialLocalizations.of(context)
+                            .previousPageTooltip,
                         icon: const Icon(Icons.chevron_left),
                         onPressed: _page > 1
                             ? () => _controller.goToPage(pageNumber: _page - 1)
@@ -247,6 +249,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                         ),
                       ),
                       IconButton(
+                        tooltip: MaterialLocalizations.of(context)
+                            .nextPageTooltip,
                         icon: const Icon(Icons.chevron_right),
                         onPressed: _page < _pages
                             ? () => _controller.goToPage(pageNumber: _page + 1)

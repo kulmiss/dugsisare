@@ -23,6 +23,7 @@ class NotificationBell extends ConsumerWidget {
     return Semantics(
       button: true,
       label: isNew ? l.notificationsNew : l.notifications,
+      onTap: () => context.open('/notifications'),
       excludeSemantics: true,
       child: GestureDetector(
         key: const Key('notification-bell'),

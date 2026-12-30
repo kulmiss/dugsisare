@@ -54,9 +54,13 @@ class ContentRepository {
 
   /// Always asks the server, then keeps the answer as the new copy.
   /// Sends the ETag of the saved copy; "304 Not Modified" means the copy is still right,
-  /// so a check costs a few bytes instead of the whole list.
-  Future<({Map<String, dynamic> data, String raw})> fetch(String path) async {
-    final copy = saved(path);
+  /// so a check costs a few bytes instead of the whole list. With [ignoreCopy] the whole
+  /// list is sent: for a copy this version of the app cannot read.
+  Future<({Map<String, dynamic> data, String raw})> fetch(
+    String path, {
+    bool ignoreCopy = false,
+  }) async {
+    final copy = ignoreCopy ? null : saved(path);
     final etag = copy == null ? null : _prefs.getString('etag:$path');
     try {
       final res = await _dio.get<Map<String, dynamic>>(
@@ -143,6 +147,7 @@ abstract class CachedController<T> extends AsyncNotifier<T> {
   FutureOr<T> build() {
     final repo = ref.watch(contentRepositoryProvider);
     final gen = ++_generation;
+    _inFlight = null; // its answer belongs to the build before this one
     if (refreshOnResume) {
       final lifecycle = AppLifecycleListener(
         onResume: () => revalidate(minGap: resumeGap),
@@ -157,15 +162,16 @@ abstract class CachedController<T> extends AsyncNotifier<T> {
         Future.microtask(() => _check(gen, quiet: true));
         return value;
       } catch (_) {
-        // A damaged copy: fall through and ask the server.
+        // A damaged copy, or one from an older version of the app: ask the server.
       }
     }
     return _first(repo, gen);
   }
 
+  /// Only when no copy can be shown, so any copy there is, is not usable.
   Future<T> _first(ContentRepository repo, int gen) async {
     try {
-      final fresh = await repo.fetch(path);
+      final fresh = await repo.fetch(path, ignoreCopy: true);
       if (gen == _generation) {
         _raw = fresh.raw;
         _lastChecked = DateTime.now();

@@ -53,6 +53,8 @@ class SignInScreen extends ConsumerWidget {
                       if (Navigator.of(context).canPop())
                         IconButton(
                           onPressed: () => Navigator.of(context).pop(),
+                          tooltip: MaterialLocalizations.of(context)
+                              .closeButtonTooltip,
                           icon: const Icon(Icons.close),
                         ),
                     ],

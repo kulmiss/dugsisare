@@ -21,6 +21,7 @@ class StreakChip extends StatelessWidget {
     return Semantics(
       button: onTap != null,
       label: l.streakSemantics(weeks),
+      onTap: onTap,
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onTap,

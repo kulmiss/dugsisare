@@ -106,15 +106,21 @@ class HomeScreen extends ConsumerWidget {
                   if (auth is SignedIn) ...[
                     const NotificationBell(),
                     const SizedBox(width: 8),
-                    GestureDetector(
+                    Semantics(
+                      button: true,
+                      label: l.navProfile,
+                      excludeSemantics: true,
                       onTap: () => context.go('/profile'),
-                      child: CircleAvatar(
-                        radius: 18,
-                        backgroundColor: c.surface,
-                        child: Text(
-                          auth.user.initials,
-                          style: t.labelMedium!.copyWith(
-                            fontWeight: FontWeight.w600,
+                      child: GestureDetector(
+                        onTap: () => context.go('/profile'),
+                        child: CircleAvatar(
+                          radius: 18,
+                          backgroundColor: c.surface,
+                          child: Text(
+                            auth.user.initials,
+                            style: t.labelMedium!.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
