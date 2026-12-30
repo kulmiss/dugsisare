@@ -36,8 +36,7 @@ class PremiumService
 
                 return $p;
             }
-            $start = $user->premium_until && $user->premium_until->isFuture() ? CarbonImmutable::parse($user->premium_until) : $now;
-            $end = $p->plan === 'yearly' ? $start->addYearNoOverflow() : $start->addMonthNoOverflow();
+            [$start, $end] = self::nextPeriod($user, $p->plan);
 
             $p->fill([
                 'status' => Payment::APPROVED,
@@ -52,6 +51,29 @@ class PremiumService
 
             return $p;
         });
+    }
+
+    /** True when there is no room left for this plan, so no money may be taken. */
+    public function isFull(User $user, string $plan): bool
+    {
+        [$start, $end] = self::nextPeriod($user, $plan);
+
+        return $end < self::extend($start, $plan);
+    }
+
+    /** @return array{CarbonImmutable, CarbonImmutable} start and end of the time a payment adds */
+    private static function nextPeriod(User $user, string $plan): array
+    {
+        $start = $user->premium_until && $user->premium_until->isFuture() ? CarbonImmutable::parse($user->premium_until) : CarbonImmutable::now();
+        // A payment that is already made must be saved, so it stops at the last date instead of failing.
+        $last = CarbonImmutable::parse(self::LAST_DATE, config('dugsi.timezone'))->endOfDay()->utc();
+
+        return [$start, self::extend($start, $plan)->min($last)->max($start)];
+    }
+
+    private static function extend(CarbonImmutable $start, string $plan): CarbonImmutable
+    {
+        return $plan === 'yearly' ? $start->addYearNoOverflow() : $start->addMonthNoOverflow();
     }
 
     /**

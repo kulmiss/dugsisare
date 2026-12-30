@@ -1056,4 +1056,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tooManyPayments =>
       'Too many payment attempts. Please try again in 30 minutes.';
+
+  @override
+  String get premiumFull =>
+      'You already have Premium for many years. You do not need to pay again.';
 }

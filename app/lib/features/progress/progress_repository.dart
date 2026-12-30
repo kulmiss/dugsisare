@@ -25,11 +25,17 @@ class ProgressRepository {
     this._userId,
     this._now, {
     this.gradeId,
+    this.signedInId,
   });
   final Dio _dio;
   final SharedPreferences _prefs;
   final int? _userId;
   final DateTime Function() _now;
+
+  /// Who is signed in right now. Requests carry the sign-in of that moment, so work that
+  /// started for one student must stop once another one uses the phone.
+  final int? Function()? signedInId;
+  bool get _stillHere => signedInId == null || signedInId!() == _userId;
 
   /// Scores and the plan are of this grade only. Null until the grades are loaded.
   final int? gradeId;
@@ -57,6 +63,7 @@ class ProgressRepository {
   Future<ProgressSummary> load() async {
     if (_userId == null) throw ApiException('signed_out', 401);
     await flush();
+    if (!_stillHere) throw ApiException('signed_out', 401);
     try {
       final res = await _dio.get<Map<String, dynamic>>(
         '/progress',
@@ -129,7 +136,7 @@ class ProgressRepository {
     try {
       while (true) {
         final list = _prefs.getStringList(_queueKey) ?? const [];
-        if (list.isEmpty) return;
+        if (list.isEmpty || !_stillHere) return;
         final raw = list.first;
         final item = _decode(raw);
         var drop = item == null;
@@ -195,12 +202,18 @@ class ProgressRepository {
 
 final progressRepositoryProvider = Provider<ProgressRepository>((ref) {
   final auth = ref.watch(authControllerProvider);
+  // Not "ref": this repository can still be sending after a newer one took its place.
+  final container = ref.container;
   return ProgressRepository(
     ref.watch(dioProvider),
     ref.watch(sharedPreferencesProvider),
     auth is SignedIn ? auth.user.id : null,
     ref.watch(clockProvider),
     gradeId: ref.watch(currentGradeIdProvider),
+    signedInId: () => switch (container.read(authControllerProvider)) {
+      SignedIn(:final user) => user.id,
+      _ => null,
+    },
   );
 });
 
