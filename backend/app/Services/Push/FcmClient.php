@@ -23,6 +23,24 @@ class FcmClient
         return $this->account() !== null;
     }
 
+    /**
+     * True when Firebase lets us in right now. The scheduled senders ask this first: during an
+     * outage they wait for the next run, instead of marking every student as done with nothing sent.
+     */
+    public function ready(): bool
+    {
+        if (! $this->isConfigured()) {
+            return false;
+        }
+        try {
+            return $this->accessToken() !== '';
+        } catch (\Throwable $e) {
+            Log::warning('Firebase cannot be reached: '.$e->getMessage());
+
+            return false;
+        }
+    }
+
     public function projectId(): ?string
     {
         return $this->account()['project_id'] ?? null;

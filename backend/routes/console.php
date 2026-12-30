@@ -20,7 +20,8 @@ Schedule::call(fn () => SentNotification::where('created_at', '<', now()->subDay
     ->name('prune-sent-notifications')->dailyAt('03:15')->timezone('Africa/Mogadishu');
 Schedule::command('dugsi:push-new-content')->everyFifteenMinutes()->withoutOverlapping(30);
 Schedule::command('dugsi:study-reminders')->everyMinute()->withoutOverlapping(10);
-Schedule::command('dugsi:streak-warnings')->fridays()->at('18:00')->timezone('Africa/Mogadishu')->withoutOverlapping(60);
+// Friday evening. Each student is warned once: the later runs reach those missed while Firebase was down or a run was killed.
+Schedule::command('dugsi:streak-warnings')->cron('*/10 18-21 * * 5')->timezone('Africa/Mogadishu')->withoutOverlapping(60);
 Schedule::command('dugsi:send-group-messages')->everyMinute()->withoutOverlapping(10);
 
 // "Update now" in the admin. Last in this file, because it replaces the code. Also runs while the site is

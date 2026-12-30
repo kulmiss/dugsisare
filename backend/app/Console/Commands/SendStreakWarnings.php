@@ -20,7 +20,7 @@ class SendStreakWarnings extends Command
 
     public function handle(Push $push, ProgressService $progress, Features $features): int
     {
-        if (! $push->enabled() || ! $features->on('notify_streak') || ! $features->on('streaks')) {
+        if (! $features->on('notify_streak') || ! $features->on('streaks') || ! $push->ready()) {
             return self::SUCCESS;
         }
         $now = $progress->now();

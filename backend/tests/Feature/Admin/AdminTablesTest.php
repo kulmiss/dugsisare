@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Filament\Resources\Exams\Pages\ListExams;
 use App\Filament\Resources\Payments\Pages\ListPayments;
 use App\Filament\Resources\Quizzes\Pages\ListQuizzes;
+use App\Filament\Resources\Subjects\Pages\EditSubject;
 use App\Filament\Resources\Subjects\Pages\ListSubjects;
 use App\Filament\Resources\Textbooks\Pages\ListTextbooks;
 use App\Filament\Resources\Users\Pages\ListUsers;
@@ -38,6 +39,23 @@ class AdminTablesTest extends AdminTestCase
         $this->assertNotNull($download, 'nothing was downloaded');
 
         return base64_decode($download['content']);
+    }
+
+    public function test_deleting_a_subject_first_says_what_goes_with_it(): void
+    {
+        $full = Subject::factory()->create();
+        Exam::factory()->count(2)->create(['subject_id' => $full->id]);
+        Textbook::factory()->create(['subject_id' => $full->id]);
+        Quiz::factory()->count(3)->create(['subject_id' => $full->id]);
+        $empty = Subject::factory()->create();
+
+        $text = 'This also deletes 2 exams, 1 book and 3 quizzes of this subject, for good.';
+        Livewire::test(ListSubjects::class)->mountTableAction('delete', $full)->assertMountedActionModalSee($text);
+        Livewire::test(ListSubjects::class)->mountTableAction('delete', $empty)->assertMountedActionModalSee('This subject is empty.');
+        Livewire::test(EditSubject::class, ['record' => $full->id])->mountAction('delete')->assertMountedActionModalSee($text)
+            ->callMountedAction();
+        $this->assertSame([$empty->id], Subject::pluck('id')->all());
+        $this->assertSame(0, Exam::count() + Textbook::count() + Quiz::count());
     }
 
     public function test_dashboard_numbers(): void

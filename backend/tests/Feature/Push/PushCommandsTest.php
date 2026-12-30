@@ -5,6 +5,7 @@ namespace Tests\Feature\Push;
 use App\Models\Device;
 use App\Models\Exam;
 use App\Models\Grade;
+use App\Models\GroupMessage;
 use App\Models\Quiz;
 use App\Models\SentNotification;
 use App\Models\Subject;
@@ -366,5 +367,44 @@ class PushCommandsTest extends PushTestCase
         }]);
         $this->artisan('dugsi:study-reminders')->assertSuccessful();
         $this->assertCount(1, $this->sentMessages());
+    }
+
+    public function test_nobody_misses_a_message_because_firebase_sign_in_was_down(): void
+    {
+        $this->fakeFirebase(['oauth2.googleapis.com/*' => Http::sequence()
+            ->pushStatus(503)->pushStatus(503)->pushStatus(503)
+            ->push(['access_token' => 'ya29.test', 'expires_in' => 3600])]);
+        // Friday evening, one quiz last week and none this week.
+        $this->travelTo($this->at('2026-12-18 19:30'));
+        $u = $this->studentWithPhone(['reminder_time' => '19:00']);
+        $this->attempt($u, $this->at('2026-12-10 10:00'));
+        $message = GroupMessage::create(['title' => 'Hello', 'body' => 'To all', 'audience' => 'All', 'total' => 1]);
+
+        $commands = ['dugsi:study-reminders', 'dugsi:streak-warnings', 'dugsi:send-group-messages'];
+        foreach ($commands as $c) {
+            $this->artisan($c)->assertSuccessful();
+        }
+        $this->assertSame([], $this->sentMessages());
+
+        foreach ($commands as $c) {
+            $this->artisan($c)->assertSuccessful();
+        }
+        $this->assertCount(3, $this->sentMessages());
+        $this->assertSame(1, $message->fresh()->reached);
+    }
+
+    public function test_streak_warnings_run_again_on_friday_evening_only(): void
+    {
+        $event = collect(app(Schedule::class)->events())->sole(fn ($e) => str_contains($e->command ?? '', 'dugsi:streak-warnings'));
+        $due = function (string $local) use ($event) {
+            $this->travelTo($this->at($local));
+
+            return $event->isDue($this->app) && $event->filtersPass($this->app);
+        };
+        $this->assertTrue($due('2026-12-18 18:00'));
+        $this->assertTrue($due('2026-12-18 21:50'));
+        $this->assertFalse($due('2026-12-18 17:50'));
+        $this->assertFalse($due('2026-12-18 22:00'));
+        $this->assertFalse($due('2026-12-17 18:00'));
     }
 }
