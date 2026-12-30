@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Subjects\Pages;
 
 use App\Filament\Resources\Grades\GradeResource;
 use App\Filament\Resources\Subjects\SubjectResource;
+use App\Filament\Resources\Subjects\Tables\SubjectsTable;
 use App\Models\Subject;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -18,7 +19,7 @@ class EditSubject extends EditRecord
         return [
             Action::make('openGrade')->label('Open grade')->icon('heroicon-o-academic-cap')->color('gray')
                 ->url(fn (Subject $record) => GradeResource::getUrl('edit', ['record' => $record->grade_id])),
-            DeleteAction::make(),
+            SubjectsTable::deleteAction(DeleteAction::make()),
         ];
     }
 }

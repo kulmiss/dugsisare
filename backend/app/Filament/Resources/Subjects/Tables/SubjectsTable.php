@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Subjects\Tables;
 
 use App\Filament\Resources\Grades\RelationManagers\SubjectsRelationManager;
 use App\Models\Grade;
+use App\Models\Subject;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
@@ -11,6 +12,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
 
 class SubjectsTable
 {
@@ -42,6 +44,27 @@ class SubjectsTable
                         false: fn (Builder $query) => $query->whereNot(fn (Builder $w) => $w->withContent()),
                     ),
             ])
-            ->recordActions([EditAction::make(), DeleteAction::make()]);
+            ->recordActions([EditAction::make(), self::deleteAction(DeleteAction::make())]);
+    }
+
+    /** Deleting a subject takes its files and quizzes with it, so say how many before it happens. */
+    public static function deleteAction(DeleteAction $action): DeleteAction
+    {
+        return $action->modalDescription(function (Subject $record): string {
+            $parts = array_filter([
+                self::count($record->exams()->count(), 'exam', 'exams'),
+                self::count($record->textbooks()->count(), 'book', 'books'),
+                self::count($record->quizzes()->count(), 'quiz', 'quizzes'),
+            ]);
+
+            return $parts === []
+                ? 'This subject is empty.'
+                : 'This also deletes '.Arr::join($parts, ', ', ' and ').' of this subject, for good.';
+        });
+    }
+
+    private static function count(int $n, string $one, string $many): ?string
+    {
+        return $n === 0 ? null : $n.' '.($n === 1 ? $one : $many);
     }
 }
