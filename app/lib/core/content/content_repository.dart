@@ -30,10 +30,9 @@ class ContentRepository {
     } on DioException catch (e) {
       final copy = saved(path);
       // A 4xx about this user (sign-in, premium) must reach the UI; network and server errors use the copy.
-      final status = e.response?.statusCode;
-      final userError = status != null && status >= 400 && status < 500;
-      if (copy != null && !userError) return copy.data;
-      throw toApiException(e);
+      final error = toApiException(e);
+      if (copy != null && !error.refused) return copy.data;
+      throw error;
     }
   }
 
@@ -219,9 +218,8 @@ abstract class CachedController<T> extends AsyncNotifier<T> {
       state = AsyncData(value);
     } catch (e, st) {
       if (!ref.mounted || gen != _generation) return;
-      final status = e is ApiException ? e.status : null;
-      final refused = status != null && status >= 400 && status < 500;
-      if (refused && refusalReplacesCopy || !quiet && !state.hasValue) {
+      if (e is ApiException && e.refused && refusalReplacesCopy ||
+          !quiet && !state.hasValue) {
         state = AsyncError(e, st);
       }
     }

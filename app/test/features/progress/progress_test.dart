@@ -269,6 +269,33 @@ void main() {
     expect(repo.pending(), isEmpty);
   });
 
+  // Not our server's words about this quiz: a page of the web host or of a Wi-Fi sign-in,
+  // or an account that is blocked for now. Deleting the quiz would lose it for good.
+  for (final (name, answer) in <(String, (int, Object?))>[
+    ('a web page with 403', (403, '<html>Forbidden</html>')),
+    ('a web page with 404', (404, '<html>Not found</html>')),
+    ('a blocked account', (403, {'code': 'banned'})),
+  ]) {
+    testWidgets('$name does not delete a finished quiz', (t) async {
+      final fake = api()..on('POST', '/attempts', (_) => answer);
+      final (_, c) = await pumpApp(t, prefs: signedInPrefs, api: fake);
+      final repo = c.read(progressRepositoryProvider);
+      await c.read(sharedPreferencesProvider).setStringList(
+        'pending_attempts:1',
+        [
+          jsonEncode({
+            'client_id': 'a',
+            'quiz_id': 9,
+            'mode': 'exam',
+            'answers': [],
+          }),
+        ],
+      );
+      await t.runAsync(repo.flush);
+      expect(repo.pending(), hasLength(1));
+    });
+  }
+
   group('study plan', () {
     late PremiumSigner signer;
     setUpAll(() async => signer = await PremiumSigner.create());

@@ -9,9 +9,12 @@ import '../storage/secure_store.dart';
 
 /// Thrown for any API problem, with a short code the UI can map to text.
 class ApiException implements Exception {
-  ApiException(this.code, [this.status]);
+  ApiException(this.code, [this.status, this.refused = false]);
   final String code;
   final int? status;
+
+  /// True when our own server said no to this request. See [isRefusal].
+  final bool refused;
   bool get isOffline => code == 'offline';
   @override
   String toString() => 'ApiException($code, $status)';
@@ -95,6 +98,12 @@ final dioProvider = Provider<Dio>((ref) {
   return dio;
 });
 
+/// Our own server says no with a 4xx and always answers in JSON. A web page comes from
+/// the web host or a Wi-Fi sign-in page and says nothing about what was asked.
+/// "Too many requests" is not a no either: later it works.
+bool isRefusal(int status, Object? body) =>
+    status >= 400 && status < 500 && status != 429 && body is Map;
+
 ApiException toApiException(Object e) {
   if (e is ApiException) return e;
   if (e is DioException) {
@@ -104,7 +113,7 @@ ApiException toApiException(Object e) {
     final code = data is Map && data['code'] is String
         ? data['code'] as String
         : 'http_$status';
-    return ApiException(code, status);
+    return ApiException(code, status, isRefusal(status, data));
   }
   return ApiException('unknown');
 }

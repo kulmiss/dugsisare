@@ -73,6 +73,24 @@ void main() {
     expect(find.text(l.signInToQuiz), findsOneWidget);
   });
 
+  testWidgets('a saved quiz opens when the server is only too busy', (t) async {
+    final api = FakeApi()
+      ..on('GET', '/catalog', (_) => (200, catalogJson))
+      ..on(
+        'GET',
+        '/quizzes/1',
+        (_) => (429, {'message': 'Too Many Attempts.'}),
+      );
+    await pumpApp(
+      t,
+      prefs: {...signedInPrefs, 'cache:/quizzes/1': jsonEncode(quizJson)},
+      api: api,
+      location: '/quiz/1',
+    );
+    expect(find.text(l.couldNotLoad), findsNothing);
+    expect(find.text(l.startQuiz), findsOneWidget);
+  });
+
   testWidgets('a free quiz still opens normally', (t) async {
     final api = FakeApi()
       ..on('GET', '/catalog', (_) => (200, catalogJson))
