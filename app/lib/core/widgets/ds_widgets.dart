@@ -72,7 +72,14 @@ class SectionLabel extends StatelessWidget {
         Expanded(
           child: Text(text, style: Theme.of(context).textTheme.labelSmall),
         ),
-        ?trailing,
+        if (trailing case final w?)
+          Flexible(
+            child: Align(
+              alignment: Alignment.centerRight,
+              heightFactor: 1,
+              child: w,
+            ),
+          ),
       ],
     ),
   );
