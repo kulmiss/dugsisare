@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dugsisare/core/router/router.dart';
 import 'package:dugsisare/features/auth/auth_controller.dart';
 import 'package:dugsisare/features/notifications/push_service.dart';
 import 'package:dugsisare/features/premium/premium_access.dart';
@@ -89,6 +90,22 @@ void main() {
     );
     expect(find.text(l.couldNotLoad), findsNothing);
     expect(find.text(l.startQuiz), findsOneWidget);
+  });
+
+  testWidgets('a quiz that cannot load has a way back on the page', (t) async {
+    final api = FakeApi()..on('GET', '/catalog', (_) => (200, catalogJson));
+    final (_, c) = await pumpApp(
+      t,
+      prefs: signedInPrefs,
+      api: api,
+      location: '/home',
+    );
+    unawaited(c.read(routerProvider).push('/quiz/1'));
+    await settle(t);
+    expect(find.text(l.couldNotLoad), findsOneWidget);
+    await t.tap(find.byIcon(Icons.chevron_left));
+    await settle(t);
+    expect(find.text(l.couldNotLoad), findsNothing);
   });
 
   testWidgets('a free quiz still opens normally', (t) async {
