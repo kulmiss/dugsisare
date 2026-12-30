@@ -84,3 +84,7 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter build apk --debug
+      # A store build without the server address, Google id or Premium key must stop, not ship.
+      - run: |
+          flutter build apk --release > release.log 2>&1 || true
+          grep "Release build stopped" release.log || { tail -40 release.log; exit 1; }

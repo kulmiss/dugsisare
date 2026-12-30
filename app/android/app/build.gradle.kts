@@ -1,3 +1,4 @@
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -18,6 +19,37 @@ if (hasGoogleServices) {
 val keyProperties = Properties().apply {
     val f = rootProject.file("key.properties")
     if (f.exists()) f.inputStream().use { load(it) }
+}
+
+// Values passed with --dart-define. Flutter hands them over as base64, with commas between.
+val dartDefines = (findProperty("dart-defines") as String?).orEmpty()
+    .split(",").filter { it.isNotEmpty() }
+    .associate {
+        val define = String(Base64.getDecoder().decode(it))
+        define.substringBefore("=") to define.substringAfter("=")
+    }
+
+// A release build without these still builds and opens, but nobody can sign in, or students pay
+// and never see Premium. Stop here instead. Debug builds are not checked.
+fun wrongReleaseSettings(): List<String> = buildList {
+    if (!dartDefines["API_BASE_URL"].orEmpty().startsWith("https://")) {
+        add("API_BASE_URL must start with https://")
+    }
+    if (dartDefines["GOOGLE_SERVER_CLIENT_ID"].orEmpty().isBlank()) {
+        add("GOOGLE_SERVER_CLIENT_ID is missing")
+    }
+    val key = runCatching { Base64.getDecoder().decode(dartDefines["PREMIUM_PUBLIC_KEY"].orEmpty()) }
+    if (key.getOrNull()?.size != 32) {
+        add("PREMIUM_PUBLIC_KEY is missing or not whole")
+    }
+}
+
+gradle.taskGraph.whenReady {
+    val release = allTasks.any { it.project == project && it.name in setOf("assembleRelease", "bundleRelease") }
+    val wrong = if (release) wrongReleaseSettings() else emptyList()
+    if (wrong.isNotEmpty()) {
+        throw GradleException("Release build stopped: ${wrong.joinToString("; ")}. See docs/play-launch.md.")
+    }
 }
 
 android {

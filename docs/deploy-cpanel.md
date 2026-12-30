@@ -22,7 +22,7 @@ Never point it at `backend/` itself: that would expose `.env`.
 ```bash
 cp .env.example .env
 php artisan key:generate
-php artisan dugsi:premium-keys    # prints PREMIUM_SIGNING_KEY (secret) and the public key for the app
+php artisan dugsi:premium-keys    # new server: prints PREMIUM_SIGNING_KEY (secret) and the public key; later: only the public key again
 ```
 Edit `.env` in the cPanel File Manager and fill in:
 
