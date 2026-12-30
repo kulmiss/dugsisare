@@ -15,12 +15,13 @@ class SendGroupMessages extends Command
 
     public function handle(Push $push): int
     {
-        if (! $push->enabled()) {
+        $waiting = GroupMessage::whereNull('finished_at')->orderBy('id')->get();
+        if ($waiting->isEmpty() || ! $push->ready()) {
             return self::SUCCESS;
         }
         $stop = microtime(true) + (int) $this->option('seconds');
 
-        foreach (GroupMessage::whereNull('finished_at')->orderBy('id')->get() as $message) {
+        foreach ($waiting as $message) {
             foreach ($message->recipients()->where('id', '>', $message->last_user_id)->lazyById(200) as $student) {
                 if (microtime(true) >= $stop) {
                     return self::SUCCESS;

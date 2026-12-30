@@ -17,7 +17,7 @@ class SendStudyReminders extends Command
 
     public function handle(Push $push, ProgressService $progress, Features $features): int
     {
-        if (! $push->enabled() || ! $features->on('notify_daily_reminder')) {
+        if (! $features->on('notify_daily_reminder') || ! $push->ready()) {
             return self::SUCCESS;
         }
         // Never mention a quiz or a streak the admin has switched off.

@@ -33,6 +33,12 @@ class Push
         return $this->fcm->isConfigured();
     }
 
+    /** Also asks Firebase, so only for scheduled work. See {@see FcmClient::ready()}. */
+    public function ready(): bool
+    {
+        return $this->fcm->ready();
+    }
+
     /** $gradeId: the grade the topic belongs to. Null: every student. */
     public function toTopic(string $topic, string $title, string $body, array $data = [], ?int $gradeId = null): bool
     {
