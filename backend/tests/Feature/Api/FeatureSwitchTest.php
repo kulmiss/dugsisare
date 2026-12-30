@@ -116,6 +116,7 @@ class FeatureSwitchTest extends TestCase
 
     public function test_countdown_switched_off_hides_the_exam_date(): void
     {
+        $this->travelTo('2027-01-10');
         $g = Grade::factory()->create(['exam_date' => '2027-05-20']);
         Exam::factory()->for(Subject::factory()->for($g))->create();
         $this->getJson('/api/v1/config')->assertJsonPath('exam.date', '2027-05-20');

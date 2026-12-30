@@ -16,11 +16,12 @@ final premiumDaysLeftProvider = Provider<int?>((ref) {
   if (until == null) return null;
   final now = ref.watch(clockProvider)();
   final end = until.toLocal();
-  return DateTime(
+  // Dates in UTC: abroad, a local day can have 23 hours, which would count as no day.
+  return DateTime.utc(
     end.year,
     end.month,
     end.day,
-  ).difference(DateTime(now.year, now.month, now.day)).inDays;
+  ).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
 });
 
 /// Shown on Home from 3 days before Premium ends, up to the last day.
