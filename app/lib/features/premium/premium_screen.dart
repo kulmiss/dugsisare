@@ -352,6 +352,9 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
               enabled: !paying,
               keyboardType: TextInputType.phone,
               inputFormatters: [
+                TextInputFormatter.withFunction(
+                  (_, now) => now.copyWith(text: westernDigits(now.text)),
+                ),
                 FilteringTextInputFormatter.allow(RegExp(r'[\d ]')),
                 // Room for a pasted "00252 61 234 5678": cutting it made it a wrong number.
                 LengthLimitingTextInputFormatter(20),

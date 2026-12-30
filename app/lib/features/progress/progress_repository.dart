@@ -138,16 +138,14 @@ class ProgressRepository {
             await _dio.post<Map<String, dynamic>>('/attempts', data: item);
             drop = true;
           } on DioException catch (e) {
-            final s = e.response?.statusCode;
             // The server refused this one for good (quiz removed, bad data): drop it.
-            // Offline, server trouble, sign-in, rate limit or quizzes paused by the admin: keep it for later.
-            final paused = toApiException(e).code == 'feature_off';
-            if (s != null &&
-                s >= 400 &&
-                s < 500 &&
-                s != 401 &&
-                s != 429 &&
-                !paused) {
+            // Offline, server trouble, sign-in, a blocked account, rate limit or quizzes
+            // paused by the admin: keep it for later.
+            final x = toApiException(e);
+            if (x.refused &&
+                x.status != 401 &&
+                x.code != 'banned' &&
+                x.code != 'feature_off') {
               drop = true;
             } else {
               return;

@@ -8,6 +8,7 @@ import 'package:crypto/crypto.dart' as crypto;
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/auth/auth_controller.dart';
 import '../analytics/analytics.dart';
 import '../api/api_client.dart';
 import '../content/content_repository.dart';
@@ -64,6 +65,12 @@ class DownloadManager extends Notifier<Map<String, DownloadState>> {
       );
     }
     Future.microtask(_removeStrayFiles);
+    // Signed out: the server refuses every file still waiting, one by one.
+    ref.listen(authControllerProvider, (prev, next) {
+      if (next is SignedOut && prev is SignedIn) {
+        state.keys.toList().forEach(cancel);
+      }
+    });
     return {
       for (final e in _index.entries)
         e.key: DownloadState(
@@ -224,11 +231,7 @@ class DownloadManager extends Notifier<Map<String, DownloadState>> {
       final err = toApiException(e);
       // Refused, not a network drop: do not keep a partial file.
       // A pause by the admin is not a refusal of this file, so keep it then.
-      if (err.status != null &&
-          err.status! >= 400 &&
-          err.status! < 500 &&
-          err.code != 'feature_off' &&
-          await part.exists()) {
+      if (err.refused && err.code != 'feature_off' && await part.exists()) {
         await part.delete();
       }
       final cancelled = CancelToken.isCancel(
@@ -279,8 +282,9 @@ class DownloadManager extends Notifier<Map<String, DownloadState>> {
       // Read the small JSON error body, e.g. {"code": "premium_required"}.
       final body = await utf8.decodeStream(res.data!.stream);
       String code = 'http_$status';
+      Object? j;
       try {
-        final j = jsonDecode(body);
+        j = jsonDecode(body);
         if (j is Map && j['code'] is String) code = j['code'] as String;
       } catch (_) {}
       if (status == 416) {
@@ -290,7 +294,7 @@ class DownloadManager extends Notifier<Map<String, DownloadState>> {
         // This request skips the usual error path, so tell the switches directly.
         ref.read(featureOffEventsProvider).add(null);
       }
-      throw ApiException(code, status);
+      throw ApiException(code, status, isRefusal(status, j));
     }
     if (res.statusCode == 200 && have > 0) {
       // Server ignored the range: start again.

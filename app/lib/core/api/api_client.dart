@@ -9,9 +9,12 @@ import '../storage/secure_store.dart';
 
 /// Thrown for any API problem, with a short code the UI can map to text.
 class ApiException implements Exception {
-  ApiException(this.code, [this.status]);
+  ApiException(this.code, [this.status, this.refused = false]);
   final String code;
   final int? status;
+
+  /// True when our own server said no to this request. See [isRefusal].
+  final bool refused;
   bool get isOffline => code == 'offline';
   @override
   String toString() => 'ApiException($code, $status)';
@@ -72,15 +75,20 @@ final dioProvider = Provider<Dio>((ref) {
         final status = e.response?.statusCode;
         final data = e.response?.data;
         final banned = status == 403 && data is Map && data['code'] == 'banned';
-        if ((status == 401 || banned) &&
-            e.requestOptions.headers.containsKey('Authorization')) {
-          // A slow answer to an older sign-in must not end the one made since.
-          String? current;
+        if (status == 401 || banned) {
+          final sent = e.requestOptions.headers['Authorization'];
+          // A slow answer to an older sign-in must not end the one made since. Without a
+          // token at all (Android emptied the keystore) only signing in again helps.
+          bool same;
           try {
-            current = await store.readToken();
-          } catch (_) {}
-          if (ref.mounted &&
-              e.requestOptions.headers['Authorization'] == 'Bearer $current') {
+            final current = await store.readToken();
+            same = sent == (current == null ? null : 'Bearer $current');
+          } catch (_) {
+            same = false; // the keystore cannot be read just now
+          }
+          if (same &&
+              ref.mounted &&
+              ref.read(authControllerProvider) is SignedIn) {
             ref.read(authControllerProvider.notifier).forceSignedOut();
           }
         }
@@ -95,6 +103,12 @@ final dioProvider = Provider<Dio>((ref) {
   return dio;
 });
 
+/// Our own server says no with a 4xx and always answers in JSON. A web page comes from
+/// the web host or a Wi-Fi sign-in page and says nothing about what was asked.
+/// "Too many requests" is not a no either: later it works.
+bool isRefusal(int status, Object? body) =>
+    status >= 400 && status < 500 && status != 429 && body is Map;
+
 ApiException toApiException(Object e) {
   if (e is ApiException) return e;
   if (e is DioException) {
@@ -104,7 +118,7 @@ ApiException toApiException(Object e) {
     final code = data is Map && data['code'] is String
         ? data['code'] as String
         : 'http_$status';
-    return ApiException(code, status);
+    return ApiException(code, status, isRefusal(status, data));
   }
   return ApiException('unknown');
 }

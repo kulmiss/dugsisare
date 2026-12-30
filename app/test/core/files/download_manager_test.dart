@@ -123,6 +123,33 @@ void main() {
     expect(await dm.openBytes('exam:11'), pdf);
   });
 
+  test(
+    'a busy server or a web page keeps the part already downloaded',
+    () async {
+      final (c, api, dir) = await setup();
+      final part = File('${dir.path}/files/exam_11.part')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(pdf.sublist(0, 1000));
+      final dm = c.read(downloadManagerProvider.notifier);
+      for (final answer in <(int, Object?)>[
+        (429, {'message': 'Too Many Attempts.'}),
+        (403, '<html>Sign in to the Wi-Fi</html>'),
+      ]) {
+        api.on('GET', '/files/exam/11', (_) => answer);
+        await dm.download(item());
+        expect(part.existsSync(), isTrue, reason: '${answer.$1}');
+      }
+      // A real no from our server: the part is of no use.
+      api.on(
+        'GET',
+        '/files/exam/11',
+        (_) => (402, {'code': 'premium_required'}),
+      );
+      await dm.download(item());
+      expect(part.existsSync(), isFalse);
+    },
+  );
+
   test('a file that does not match its checksum is thrown away', () async {
     final (c, api, dir) = await setup();
     api.on('GET', '/files/exam/11', (_) => (200, pdf));

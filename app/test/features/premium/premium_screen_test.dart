@@ -23,6 +23,7 @@ void main() {
       '+252 61 234 5678',
       '252612345678',
       '00252 61 234 5678',
+      '+252 061 234 5678', // typed after the "+252" on screen, zero included
     ]) {
       expect(normalizeWalletNumber(input), '612345678', reason: input);
     }
@@ -114,6 +115,15 @@ void main() {
     await settle(t);
     expect(find.text(l.walletNumberInvalid), findsOneWidget);
     expect(a.requests.where((r) => r.path == '/payments'), isEmpty);
+  });
+
+  testWidgets('a number typed on an Arabic keyboard works', (t) async {
+    await open(t);
+    final field = find.byKey(const Key('wallet-number'));
+    await t.enterText(field, '٦١ ٢٣٤ ٥٦٧٨');
+    expect(t.widget<TextField>(field).controller!.text, '61 234 5678');
+    await t.enterText(field, '۶۱۲۳۴۵۶۷۸'); // the Persian and Urdu shapes
+    expect(find.text('612345678'), findsOneWidget);
   });
 
   testWidgets('paying monthly sends the plan and number, then Premium is on', (
