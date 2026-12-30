@@ -109,11 +109,16 @@ class PaymentsRepository {
 
   /// Starts a payment. The server asks WaafiPay and waits for the student
   /// to approve on the phone, so this can take up to about 2 minutes.
-  Future<PayResult> pay(PremiumPlan plan, String phone) async {
+  /// [shownPrice] is what the button said: the server refuses when it is not the price any more.
+  Future<PayResult> pay(
+    PremiumPlan plan,
+    String phone,
+    String shownPrice,
+  ) async {
     try {
       final res = await _dio.post<Map<String, dynamic>>(
         '/payments',
-        data: {'plan': plan.name, 'phone': phone},
+        data: {'plan': plan.name, 'phone': phone, 'shown_price': shownPrice},
         options: Options(
           receiveTimeout: const Duration(minutes: 3),
           validateStatus: (s) => s != null && (s < 300 || s == 402),

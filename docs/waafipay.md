@@ -18,7 +18,7 @@ For testing, use `WAAFI_URL=https://sandbox.waafipay.com/asm` with sandbox keys.
 3. If WaafiPay says approved, Premium starts at once.
 4. If there is no answer in time, the payment waits. The **webhook** (below) finishes it. If nothing comes in 24 hours, it is marked "not completed". You can also confirm a payment by hand in the admin (Payments → Confirm) after checking your WaafiPay statement.
 
-Prices come from the admin (App settings). The app never sends a price.
+Prices come from the admin (App settings). The server always charges its own price. The app only says which price it showed (`shown_price`): when that is not the price any more, nothing is charged and the app shows the new one.
 
 ## Webhook (recommended)
 The webhook lets WaafiPay tell the server about payments that finished late.

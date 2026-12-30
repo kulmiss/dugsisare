@@ -24,6 +24,7 @@ class PaymentController extends Controller
         $data = $request->validate([
             'plan' => ['required', 'in:monthly,yearly'],
             'phone' => ['required', 'string', 'max:20'],
+            'shown_price' => ['nullable', 'numeric'], // what the app's button said; older apps do not send it
         ]);
         $phone = PhoneNumber::normalize($data['phone']);
         if (! $phone) {
@@ -32,6 +33,11 @@ class PaymentController extends Controller
 
         if ($premium->isFull($request->user(), $data['plan'])) {
             throw new ApiError('premium_full', 'You already have Premium for many years. You do not need to pay again.', 422);
+        }
+
+        $amount = $data['plan'] === 'yearly' ? $settings->priceYearly() : $settings->priceMonthly();
+        if (isset($data['shown_price']) && (int) round($data['shown_price'] * 100) !== (int) round((float) $amount * 100)) {
+            throw new ApiError('price_changed', 'The price has changed. Nothing was paid. Check the new price, then pay again.', 409);
         }
 
         // Check and create under a short lock, so two taps at the same moment cannot both pass.
@@ -45,7 +51,7 @@ class PaymentController extends Controller
                 'user_id' => $request->user()->id,
                 'reference_id' => 'DS-'.Str::upper(Str::random(20)),
                 'plan' => $data['plan'],
-                'amount' => $data['plan'] === 'yearly' ? $settings->priceYearly() : $settings->priceMonthly(),
+                'amount' => $amount,
                 'currency' => 'USD',
                 'phone' => $phone,
                 'status' => Payment::PENDING,

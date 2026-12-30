@@ -150,7 +150,11 @@ void main() {
     await t.tap(find.text(l.payWith(r'$1')));
     await settle(t);
 
-    expect(sent, {'plan': 'monthly', 'phone': '612345678'});
+    expect(sent, {
+      'plan': 'monthly',
+      'phone': '612345678',
+      'shown_price': '1.00',
+    });
     expect(find.text(l.paySuccessTitle), findsOneWidget);
     expect(find.text(l.premiumEnds('14 Jan 2027')), findsOneWidget);
   });
@@ -210,6 +214,38 @@ void main() {
     await t.tap(find.text(l.payWith(r'$8')));
     await settle(t);
     expect(find.text(l.premiumFull), findsOneWidget);
+  });
+
+  testWidgets('a price changed meanwhile is shown before anything is paid', (
+    t,
+  ) async {
+    var yearly = '8.00';
+    final fake = api()
+      ..on(
+        'GET',
+        '/config',
+        (_) => (
+          200,
+          {
+            ...configJson,
+            'prices': {'monthly': '1.00', 'yearly': yearly},
+          },
+        ),
+      )
+      ..on(
+        'POST',
+        '/payments',
+        (_) => (409, {'code': 'price_changed', 'message': 'New price'}),
+      );
+    await open(t, fake: fake);
+    await t.enterText(find.byKey(const Key('wallet-number')), '612345678');
+    yearly = '10.00'; // the admin changes it while the page is open
+    await t.tap(find.text(l.payWith(r'$8')));
+    await settle(t);
+    final sent = fake.requests.lastWhere((r) => r.path == '/payments');
+    expect((sent.data as Map)['shown_price'], '8.00');
+    expect(find.text(l.priceChanged), findsOneWidget);
+    expect(find.text(l.payWith(r'$10')), findsOneWidget);
   });
 
   testWidgets('a slow payment waits, then "Check again" finds it approved', (
