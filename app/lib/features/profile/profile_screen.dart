@@ -61,6 +61,9 @@ class ProfileScreen extends ConsumerWidget {
                       children: [
                         Text(
                           auth.user.name,
+                          // Already big: larger still would split a long name.
+                          textScaler: MediaQuery.textScalerOf(context)
+                              .clamp(maxScaleFactor: 1.5),
                           style: t.titleLarge!.copyWith(
                             fontWeight: FontWeight.w600,
                           ),

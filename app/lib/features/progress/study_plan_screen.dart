@@ -208,34 +208,7 @@ class _StudyPlanScreenState extends ConsumerState<StudyPlanScreen> {
           ),
         if (plan.nextQuiz case final q?) ...[
           SectionLabel(l.nextQuizLabel),
-          Hairline(
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        q.title,
-                        style: t.bodyMedium!.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(q.subjectName, style: t.bodySmall),
-                    ],
-                  ),
-                ),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(88, 44),
-                  ),
-                  onPressed: () =>
-                      context.open('/quiz/${q.id}', extra: q.subjectName),
-                  child: Text(l.startQuiz),
-                ),
-              ],
-            ),
-          ),
+          Hairline(child: _NextQuiz(quiz: q)),
         ],
       ],
     );
@@ -298,5 +271,43 @@ class StudyPlanCardLocked extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Today's quiz and its button. With very large text the button goes below the words.
+class _NextQuiz extends StatelessWidget {
+  const _NextQuiz({required this.quiz});
+  final NextQuiz quiz;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          quiz.title,
+          style: t.bodyMedium!.copyWith(fontWeight: FontWeight.w600),
+        ),
+        Text(quiz.subjectName, style: t.bodySmall),
+      ],
+    );
+    final start = FilledButton(
+      style: FilledButton.styleFrom(minimumSize: const Size(88, 44)),
+      onPressed: () =>
+          context.open('/quiz/${quiz.id}', extra: quiz.subjectName),
+      child: Text(AppLocalizations.of(context).startQuiz),
+    );
+    return MediaQuery.textScalerOf(context).scale(10) > 14
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [words, const SizedBox(height: 12), start],
+          )
+        : Row(
+            children: [
+              Expanded(child: words),
+              start,
+            ],
+          );
   }
 }
