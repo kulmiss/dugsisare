@@ -472,7 +472,7 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
                 key: ValueKey(s.index),
                 children: [
                   // Long exam questions use smaller text, so the answers are near.
-                  Text(
+                  ContentText(
                     q.prompt,
                     style: q.prompt.length > 140
                         ? t.titleMedium!.copyWith(height: 1.4)
@@ -513,7 +513,7 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
                     ),
                     if (q.explanation != null) ...[
                       const SizedBox(height: 4),
-                      Text(
+                      ContentText(
                         q.explanation!,
                         style: t.bodySmall!.copyWith(height: 1.5),
                       ),
@@ -625,7 +625,12 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
                 const Divider(),
                 const SizedBox(height: 16),
                 Text(l.answers, style: t.labelSmall),
-                for (final item in r.items) ...[
+                for (final (item, right) in r.items.map(
+                  (i) => (
+                    i,
+                    keepTogether(i.question.options[i.question.correctIndex]),
+                  ),
+                )) ...[
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Row(
@@ -639,26 +644,23 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Text(item.question.prompt, style: t.bodyMedium),
+                              ContentText(
+                                item.question.prompt,
+                                style: t.bodyMedium,
+                              ),
                               const SizedBox(height: 2),
                               Text(
                                 item.isCorrect
-                                    ? item.question.options[item
-                                          .question
-                                          .correctIndex]
+                                    ? right
                                     : item.chosen == null
-                                    ? l.notAnswered(
-                                        item.question.options[item
-                                            .question
-                                            .correctIndex],
-                                      )
+                                    ? l.notAnswered(right)
                                     : l.youChose(
-                                        item.question.options[item.chosen!],
-                                        item.question.options[item
-                                            .question
-                                            .correctIndex],
+                                        keepTogether(
+                                          item.question.options[item.chosen!],
+                                        ),
+                                        right,
                                       ),
                                 style: t.bodySmall,
                               ),
@@ -761,7 +763,7 @@ class _OptionTile extends StatelessWidget {
               SizedBox(width: 22, child: lead),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
+                child: ContentText(
                   text,
                   style: const TextStyle(
                     fontSize: 15,

@@ -71,12 +71,14 @@ class GradeButton extends ConsumerWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                grade.name,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: c.accent,
+              Flexible(
+                child: Text(
+                  grade.name,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: c.accent,
+                  ),
                 ),
               ),
               Icon(Icons.expand_more, size: 18, color: c.accent),

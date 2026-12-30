@@ -2,6 +2,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import 'format.dart';
 
 /// Limits width on tablets so the phone layout scales cleanly.
 class PhoneWidth extends StatelessWidget {
@@ -71,7 +72,14 @@ class SectionLabel extends StatelessWidget {
         Expanded(
           child: Text(text, style: Theme.of(context).textTheme.labelSmall),
         ),
-        ?trailing,
+        if (trailing case final w?)
+          Flexible(
+            child: Align(
+              alignment: Alignment.centerRight,
+              heightFactor: 1,
+              child: w,
+            ),
+          ),
       ],
     ),
   );
@@ -111,6 +119,26 @@ class EmptyState extends StatelessWidget {
           if (action != null) ...[const SizedBox(height: 16), action!],
         ],
       ),
+    );
+  }
+}
+
+/// Text the admin wrote, which can be Arabic: a question, an answer, an explanation.
+class ContentText extends StatelessWidget {
+  const ContentText(this.text, {super.key, this.style});
+  final String text;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final direction = directionOf(text);
+    return Text(
+      text,
+      textDirection: direction,
+      // Arabic letters join: space between them pulls the words apart.
+      style: direction == null
+          ? style
+          : (style ?? const TextStyle()).copyWith(letterSpacing: 0),
     );
   }
 }

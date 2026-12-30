@@ -39,7 +39,7 @@ Route::prefix('v1')->group(function () {
 
         Route::get('premium', [PremiumController::class, 'show']);
         Route::get('payments', [PaymentController::class, 'index']);
-        Route::get('payments/{id}', [PaymentController::class, 'show'])->whereNumber('id');
+        Route::get('payments/{id}', [PaymentController::class, 'show'])->where('id', '[0-9]{1,18}');
         Route::post('payments', [PaymentController::class, 'store'])->middleware([BlockDuringMaintenance::class, RequireFeature::class.':premium_purchase', 'throttle:6,1,pay']);
 
         Route::get('progress', [ProgressController::class, 'show'])->middleware([RequireFeature::class.':progress|streaks', 'throttle:60,1,progress']);
@@ -52,8 +52,8 @@ Route::prefix('v1')->group(function () {
         Route::put('push-token', [NotificationController::class, 'pushToken'])->middleware('throttle:30,1,push-token');
 
         Route::middleware([BlockDuringMaintenance::class, 'throttle:120,1,content'])->group(function () {
-            Route::get('files/{type}/{id}', [FileController::class, 'show'])->whereNumber('id')->middleware(RequireFeature::class.':downloads');
-            Route::get('quizzes/{id}', [QuizController::class, 'show'])->whereNumber('id')->middleware(RequireFeature::class.':quizzes');
+            Route::get('files/{type}/{id}', [FileController::class, 'show'])->where('id', '[0-9]{1,18}')->middleware(RequireFeature::class.':downloads');
+            Route::get('quizzes/{id}', [QuizController::class, 'show'])->where('id', '[0-9]{1,18}')->middleware(RequireFeature::class.':quizzes');
         });
     });
 });

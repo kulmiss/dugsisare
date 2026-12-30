@@ -49,4 +49,13 @@ class QuizApiTest extends TestCase
     {
         $this->getJson('/api/v1/quizzes/'.$this->quiz()->id)->assertUnauthorized();
     }
+
+    public function test_a_number_too_big_for_the_database_is_not_found(): void
+    {
+        Sanctum::actingAs(User::factory()->student()->create());
+        $id = str_repeat('9', 24);
+        foreach (["quizzes/$id", "files/exam/$id", "payments/$id"] as $path) {
+            $this->getJson("/api/v1/$path")->assertNotFound();
+        }
+    }
 }

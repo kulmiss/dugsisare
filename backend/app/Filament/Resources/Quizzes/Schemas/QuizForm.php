@@ -38,11 +38,12 @@ class QuizForm
                     ->collapsible()
                     ->itemLabel(fn (array $state) => str($state['prompt'] ?? 'Question')->limit(60))
                     ->schema([
-                        Textarea::make('prompt')->required()->rows(2),
+                        // dir=auto: Arabic is typed from right to left, everything else as before.
+                        Textarea::make('prompt')->required()->rows(2)->extraInputAttributes(['dir' => 'auto']),
                         TextInput::make('topic')->maxLength(120)->placeholder('Uses the quiz title')
                             ->helperText('Short topic, like "Quadratic equations". Students see their weak topics by this name.'),
                         Repeater::make('options')
-                            ->simple(TextInput::make('text')->required()->maxLength(300))
+                            ->simple(TextInput::make('text')->required()->maxLength(300)->extraInputAttributes(['dir' => 'auto']))
                             ->minItems(2)->maxItems(6)->required()
                             ->defaultItems(4)
                             ->reorderAction(fn (Action $action) => self::keepCorrectAnswer($action))
@@ -55,7 +56,7 @@ class QuizForm
                                     $fail('Pick one of the options above.');
                                 }
                             }),
-                        Textarea::make('explanation')->rows(2)->helperText('Shown after answering in Practice mode.'),
+                        Textarea::make('explanation')->rows(2)->extraInputAttributes(['dir' => 'auto'])->helperText('Shown after answering in Practice mode.'),
                         TextInput::make('source')->maxLength(500)
                             ->helperText('Where the fact comes from. Required for Arabic, Islamic or Somali text: name the source you approved.'),
                     ]),

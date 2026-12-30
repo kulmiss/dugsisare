@@ -1,5 +1,6 @@
-import 'package:intl/intl.dart';
+import 'package:flutter/widgets.dart' show TextDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 
 /// "2.4 MB". Decimal megabytes, like phones show storage.
 String formatBytes(int bytes) {
@@ -32,3 +33,12 @@ String formatUsd(num amount) {
       ? '\$${cents ~/ 100}'
       : '\$${(cents / 100).toStringAsFixed(2)}';
 }
+
+/// Right to left for text that is mostly Arabic, like a question in the Arabic subject.
+/// Null (as the app, left to right) for everything else.
+TextDirection? directionOf(String text) =>
+    Bidi.detectRtlDirectionality(text) ? TextDirection.rtl : null;
+
+/// Arabic words inside an English sentence, kept together so they do not mix up its order.
+String keepTogether(String text) =>
+    Bidi.hasAnyRtl(text) ? '\u2068$text\u2069' : text;

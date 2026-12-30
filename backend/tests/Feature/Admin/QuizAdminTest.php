@@ -73,6 +73,13 @@ class QuizAdminTest extends AdminTestCase
         return [$quiz, $page, "questions.$item.options", array_keys($page->get("data.questions.$item.options"))];
     }
 
+    public function test_arabic_questions_are_typed_from_right_to_left(): void
+    {
+        [, $page] = $this->editQuestion();
+        // The question, its explanation and the three options. "auto" follows the letters typed.
+        $this->assertSame(5, substr_count($page->html(), 'dir="auto"'));
+    }
+
     public function test_moving_an_option_keeps_the_same_correct_answer(): void
     {
         [$quiz, $page, $path, $keys] = $this->editQuestion();
