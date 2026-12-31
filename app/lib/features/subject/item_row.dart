@@ -11,7 +11,30 @@ import '../../l10n/gen/app_localizations.dart';
 import '../premium/premium_access.dart';
 import 'open_item.dart';
 
-/// One exam paper or textbook with its download state on the right.
+/// The box on the left: "EXAM / 2024", "SOLVED / 2024" or a book.
+class ItemLead extends StatelessWidget {
+  const ItemLead({super.key, required this.item, this.accentBar = false});
+  final ContentItem item;
+
+  /// The coloured bar beside a book.
+  final bool accentBar;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final year = '${item.year ?? ''}';
+    return switch (item.kind) {
+      ContentKind.exam => LeadBox(top: l.examYearLabel, bottom: year),
+      ContentKind.solution => LeadBox(top: l.solvedYearLabel, bottom: year),
+      ContentKind.textbook => LeadBox(
+        icon: Icons.menu_book_outlined,
+        accentBar: accentBar,
+      ),
+    };
+  }
+}
+
+/// One exam paper, its solutions or a textbook, with its download state on the right.
 class ItemRow extends ConsumerWidget {
   const ItemRow({super.key, required this.item, this.trailing});
   final ContentItem item;
@@ -72,12 +95,7 @@ class ItemRow extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
           children: [
-            item.kind == ContentKind.exam
-                ? LeadBox(top: l.examYearLabel, bottom: '${item.year ?? ''}')
-                : const LeadBox(
-                    icon: Icons.menu_book_outlined,
-                    accentBar: true,
-                  ),
+            ItemLead(item: item, accentBar: true),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -107,6 +125,93 @@ class ItemRow extends ConsumerWidget {
                   locked: locked,
                 ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Solutions" under an exam paper. Same rules as every file: sign in, Premium,
+/// download, open. It shows its own download, apart from the paper's.
+class SolutionButton extends ConsumerWidget {
+  const SolutionButton({super.key, required this.item});
+  final ContentItem item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final c = context.ds;
+    final t = Theme.of(context).textTheme;
+    final s = ref.watch(downloadManagerProvider.select((d) => d[item.key]));
+    final locked = item.isPremium && !ref.watch(premiumActiveProvider);
+    final status = s?.status ?? DownloadStatus.none;
+    final failed =
+        status == DownloadStatus.failed && s?.error != 'premium_required';
+    final note = switch (status) {
+      DownloadStatus.downloading => l.downloadingPercent(
+        (s!.progress * 100).round(),
+      ),
+      DownloadStatus.queued => l.waiting,
+      DownloadStatus.failed when failed =>
+        s?.error == 'no_space' ? l.downloadNoSpace : l.downloadFailed,
+      _ => item.isPremium ? l.premium : l.free,
+    };
+    return Padding(
+      // In line with the title of the paper above it.
+      padding: const EdgeInsets.only(left: 58, bottom: 12),
+      child: Semantics(
+        container: true,
+        button: true,
+        label: '${item.title}, $note',
+        excludeSemantics: true,
+        onTap: () => openOrDownload(context, ref, item),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () => openOrDownload(context, ref, item),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: c.hairline),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.task_alt, size: 16, color: c.accent),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 2,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        l.solutions,
+                        style: t.bodyMedium!.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        note,
+                        style: t.bodySmall!.copyWith(
+                          color: failed ? c.danger : null,
+                        ),
+                      ),
+                      if (item.isNew && status == DownloadStatus.none)
+                        Tag(l.newTag),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _StatusIcon(
+                  item: item,
+                  status: status,
+                  progress: s?.progress ?? 0,
+                  locked: locked,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

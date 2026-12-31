@@ -1,6 +1,6 @@
 import '../../features/progress/progress_models.dart';
 
-enum ContentKind { exam, textbook }
+enum ContentKind { exam, textbook, solution }
 
 class SubjectSummary {
   const SubjectSummary({
@@ -135,7 +135,7 @@ class Catalog {
   );
 }
 
-/// An exam paper or a textbook: one PDF.
+/// An exam paper, its solutions or a textbook: one PDF.
 class ContentItem {
   const ContentItem({
     required this.kind,
@@ -149,6 +149,7 @@ class ContentItem {
     this.sha256,
     this.year,
     this.paper,
+    this.solution,
   });
 
   final ContentKind kind;
@@ -162,6 +163,13 @@ class ContentItem {
   final String? sha256;
   final int? year;
   final int? paper;
+
+  /// The same paper with the answers worked out. Null until the admin adds one.
+  /// It has the id of its exam, and its own free or Premium.
+  final ContentItem? solution;
+
+  /// True for an exam and its solutions: these have a year and a paper number.
+  bool get isPaper => kind != ContentKind.textbook;
 
   String get key => '${kind.name}:$id';
 
@@ -182,6 +190,15 @@ class ContentItem {
     sha256: j['sha256'] as String?,
     year: j['year'] as int?,
     paper: j['paper'] as int?,
+    solution: switch (j['solution']) {
+      final Map<String, dynamic> s => ContentItem.fromJson(
+        {...s, 'id': j['id'], 'year': j['year'], 'paper': j['paper']},
+        ContentKind.solution,
+        subjectId,
+        subjectName,
+      ),
+      _ => null,
+    },
   );
 
   Map<String, dynamic> toJson() => {
@@ -279,6 +296,7 @@ class AppFeatures {
 
   bool on(String key) => !_off.contains(key);
   bool get exams => on('exams');
+  bool get solutions => exams && on('solutions');
   bool get textbooks => on('textbooks');
   bool get quizzes => on('quizzes');
   bool get downloads => on('downloads');
@@ -298,6 +316,7 @@ class AppFeatures {
   bool showsKind(ContentKind k) => switch (k) {
     ContentKind.exam => exams,
     ContentKind.textbook => textbooks,
+    ContentKind.solution => solutions,
   };
 
   /// Any notification type the student can still turn on or off.

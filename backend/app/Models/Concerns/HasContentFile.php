@@ -5,43 +5,55 @@ namespace App\Models\Concerns;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * For models with a PDF on the private "content" disk.
- * Keeps size and checksum in step with the file, and removes the file on delete.
+ * For models with one or more PDFs on the private "content" disk.
+ * Keeps size and checksum in step with each file, and removes the files on delete.
  */
 trait HasContentFile
 {
     public static function bootHasContentFile(): void
     {
         static::saving(function ($model) {
-            if ($model->isDirty('file_path') && $model->file_path) {
-                $disk = Storage::disk('content');
-                if ($disk->exists($model->file_path)) {
-                    $model->file_size = $disk->size($model->file_path);
-                    $model->file_sha256 = hash_file('sha256', $disk->path($model->file_path));
+            $disk = Storage::disk('content');
+            foreach ($model->contentFiles() as $path => [$size, $sha256]) {
+                if (! $model->isDirty($path)) {
+                    continue;
                 }
-                $old = $model->getOriginal('file_path');
-                if ($old && $old !== $model->file_path) {
+                $new = $model->getAttribute($path);
+                if (! $new) {
+                    $model->setAttribute($size, 0);
+                    $model->setAttribute($sha256, null);
+                } elseif ($disk->exists($new)) {
+                    $model->setAttribute($size, $disk->size($new));
+                    $model->setAttribute($sha256, hash_file('sha256', $disk->path($new)));
+                }
+                if ($old = $model->getOriginal($path)) {
                     $model->is_demo = false; // the admin put a real file in a demo item: keep it
-                    $model->afterCommitDelete = $old;
+                    $model->afterCommitDelete[] = $old;
                 }
             }
         });
 
         static::saved(function ($model) {
-            if (! empty($model->afterCommitDelete)) {
+            if ($model->afterCommitDelete) {
                 Storage::disk('content')->delete($model->afterCommitDelete);
-                $model->afterCommitDelete = null;
+                $model->afterCommitDelete = [];
             }
         });
 
         static::deleted(function ($model) {
-            if ($model->file_path) {
-                Storage::disk('content')->delete($model->file_path);
-            }
+            $paths = array_filter(array_map(fn ($path) => $model->getAttribute($path), array_keys($model->contentFiles())));
+            Storage::disk('content')->delete(array_values($paths));
         });
     }
 
-    public ?string $afterCommitDelete = null;
+    /** @var list<string> */
+    public array $afterCommitDelete = [];
+
+    /** @return array<string,array{string,string}> path column => [size column, checksum column] */
+    protected function contentFiles(): array
+    {
+        return ['file_path' => ['file_size', 'file_sha256']];
+    }
 
     /** "New" tag shows for 7 days after upload. */
     public function isNew(): bool

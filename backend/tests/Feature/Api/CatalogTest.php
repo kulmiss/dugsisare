@@ -7,8 +7,10 @@ use App\Models\Grade;
 use App\Models\Quiz;
 use App\Models\Subject;
 use App\Models\Textbook;
+use App\Support\Features;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class CatalogTest extends TestCase
@@ -103,5 +105,28 @@ class CatalogTest extends TestCase
     {
         $etag = $this->getJson('/api/v1/config')->headers->get('ETag');
         $this->getJson('/api/v1/config', ['If-None-Match' => substr($etag, 0, -1).'-gzip"'])->assertStatus(304);
+    }
+
+    public function test_an_exam_carries_its_solutions_and_everything_older_apps_read_stays_the_same(): void
+    {
+        Storage::fake('content');
+        Storage::disk('content')->put('solutions/s.pdf', '%PDF-1.4 solved');
+        $s = Subject::factory()->create(['name' => 'Physics']);
+        Exam::factory()->for($s)->create(['year' => 2023, 'solution_path' => 'solutions/s.pdf']);
+        Exam::factory()->for($s)->create(['year' => 2022]);
+
+        $exams = $this->getJson("/api/v1/subjects/{$s->id}")->assertOk()->json('exams');
+        $this->assertSame(
+            ['title' => 'Physics 2023 Paper 1 solutions', 'is_premium' => true, 'is_new' => true, 'size' => 15, 'sha256' => hash('sha256', '%PDF-1.4 solved')],
+            $exams[0]['solution'],
+        );
+        $this->assertNull($exams[1]['solution']);
+        // The exam itself: same keys, same free/Premium, and no extra exam in the list.
+        $this->assertCount(2, $exams);
+        $this->assertFalse($exams[0]['is_premium']);
+        $this->assertSame(['id', 'title', 'year', 'paper', 'is_premium', 'is_new', 'size', 'sha256', 'updated_at', 'solution'], array_keys($exams[0]));
+
+        app(Features::class)->set(['solutions' => false]);
+        $this->assertNull($this->getJson("/api/v1/subjects/{$s->id}")->json('exams.0.solution'));
     }
 }

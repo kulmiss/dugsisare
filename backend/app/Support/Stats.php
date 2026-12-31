@@ -75,9 +75,11 @@ class Stats
     {
         $exams = Exam::with('subject.grade')->where('download_count', '>', 0)->orderByDesc('download_count')->limit($limit)->get()
             ->map(fn (Exam $e) => ['title' => $e->title().' · '.$e->subject->grade->name, 'type' => 'Exam', 'downloads' => $e->download_count]);
+        $solutions = Exam::with('subject.grade')->withSolution()->where('solution_download_count', '>', 0)->orderByDesc('solution_download_count')->limit($limit)->get()
+            ->map(fn (Exam $e) => ['title' => $e->solutionTitle().' · '.$e->subject->grade->name, 'type' => 'Solutions', 'downloads' => $e->solution_download_count]);
         $books = Textbook::with('subject.grade')->where('download_count', '>', 0)->orderByDesc('download_count')->limit($limit)->get()
             ->map(fn (Textbook $b) => ['title' => $b->title.' · '.$b->subject->grade->name, 'type' => 'Textbook', 'downloads' => $b->download_count]);
 
-        return $exams->concat($books)->sortByDesc('downloads')->take($limit)->values()->all();
+        return $exams->concat($solutions)->concat($books)->sortByDesc('downloads')->take($limit)->values()->all();
     }
 }

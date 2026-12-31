@@ -529,6 +529,18 @@ abstract class AppLocalizations {
   /// **'EXAM'**
   String get examYearLabel;
 
+  /// No description provided for @solvedYearLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'SOLVED'**
+  String get solvedYearLabel;
+
+  /// No description provided for @solutions.
+  ///
+  /// In en, this message translates to:
+  /// **'Solutions'**
+  String get solutions;
+
   /// No description provided for @continueLabel.
   ///
   /// In en, this message translates to:

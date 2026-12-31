@@ -173,7 +173,11 @@ class _SubjectScreenState extends ConsumerState<SubjectScreen> {
             ),
           if (kind != _Kind.quizzes) ...[
             const SizedBox(height: 8),
-            DownloadAllButton(items: items),
+            DownloadAllButton(
+              items: [
+                for (final i in items) ...[i, if (f.solutions) ?i.solution],
+              ],
+            ),
             if (items.isEmpty)
               EmptyState(
                 icon: Icons.inbox_outlined,
@@ -182,6 +186,8 @@ class _SubjectScreenState extends ConsumerState<SubjectScreen> {
               ),
             for (final (i, item) in items.indexed) ...[
               ItemRow(item: item),
+              if (item.solution case final s? when f.solutions)
+                SolutionButton(item: s),
               if (i < items.length - 1) const Divider(),
             ],
           ] else ...[

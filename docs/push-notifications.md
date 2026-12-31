@@ -30,7 +30,7 @@ The cron line from the deploy guide (`schedule:run` every minute) sends the sche
 
 | Type | When | Student can turn off |
 |---|---|---|
-| New exams and textbooks | Checked every 15 minutes, one message per batch | Yes |
+| New exams, solutions and textbooks | Checked every 15 minutes, one message per batch | Yes |
 | New quizzes | When a quiz is approved (same 15-minute batch) | Yes |
 | Daily study reminder | At the student's chosen time (default 7:00 PM Somalia time), skipped if they already did a quiz that day | Yes, and they pick the time |
 | Streak warning | Friday 6:00 PM, if they had a streak and no quiz yet this week | Yes |

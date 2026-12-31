@@ -22,6 +22,7 @@ import '../auth/auth_controller.dart';
 import '../progress/progress_repository.dart';
 import '../progress/progress_widgets.dart';
 import '../reader/last_read.dart';
+import '../subject/item_row.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -181,15 +182,7 @@ class HomeScreen extends ConsumerWidget {
                   onTap: () => context.open('/reader', extra: lastItem),
                   child: Row(
                     children: [
-                      LeadBox(
-                        top: lastItem.kind == ContentKind.exam
-                            ? l.examYearLabel
-                            : null,
-                        bottom: lastItem.year?.toString(),
-                        icon: lastItem.kind == ContentKind.textbook
-                            ? Icons.menu_book_outlined
-                            : null,
-                      ),
+                      ItemLead(item: lastItem),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(

@@ -13,6 +13,7 @@ class Features
     /** key => [label, help] in the order the admin sees them. */
     public const ALL = [
         'exams' => ['Exam papers', 'Past national exam papers in every subject.'],
+        'solutions' => ['Solved exams', 'The Solutions button under an exam paper. Hidden too when exam papers are off.'],
         'textbooks' => ['Textbooks', 'Student books and guides.'],
         'quizzes' => ['Quizzes', 'Practice and exam-mode quizzes.'],
         'downloads' => ['New downloads', 'Off: students cannot download new files. Files already on their phone still open.'],
@@ -21,7 +22,7 @@ class Features
         'study_plan' => ['Study plan', 'Premium daily goal and practise-first topics.'],
         'streaks' => ['Streaks and badges', 'Weekly streak, the badge on Home and the 4/8/12 week badges.'],
         'exam_countdown' => ['Exam countdown', 'Days to the national exam on Home and Progress.'],
-        'notify_new_content' => ['Notification: new exams and textbooks', ''],
+        'notify_new_content' => ['Notification: new exams, solutions and textbooks', ''],
         'notify_new_quizzes' => ['Notification: new quizzes', ''],
         'notify_daily_reminder' => ['Notification: daily study reminder', ''],
         'notify_streak' => ['Notification: streak warning', 'Friday evening, for students about to lose their streak.'],
