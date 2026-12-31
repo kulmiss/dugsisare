@@ -21,7 +21,7 @@ class PushNewContent extends Command
 {
     protected $signature = 'dugsi:push-new-content';
 
-    protected $description = 'Tell students about new exams, textbooks and quizzes.';
+    protected $description = 'Tell students about new exams, solutions, textbooks and quizzes.';
 
     public function handle(Settings $settings, Push $push, Features $features): int
     {
@@ -38,15 +38,18 @@ class PushNewContent extends Command
         $since = CarbonImmutable::parse($since);
         $on = $features->all();
         $exams = ! ($on['notify_new_content'] && $on['exams']) ? collect() : Exam::with('subject.grade')->where('is_demo', false)->where('created_at', '>', $since)->where('created_at', '<=', $now)->get();
+        // Solutions that came together with their paper are part of that news, not news of their own.
+        $solutions = ! ($on['notify_new_content'] && $on['exams'] && $on['solutions']) ? collect() : Exam::withSolution()->with('subject.grade')->where('is_demo', false)
+            ->where('solution_added_at', '>', $since)->where('solution_added_at', '<=', $now)->whereKeyNot($exams->modelKeys())->get();
         $books = ! ($on['notify_new_content'] && $on['textbooks']) ? collect() : Textbook::with('subject.grade')->where('is_demo', false)->where('created_at', '>', $since)->where('created_at', '<=', $now)->get();
         $quizzes = ! ($on['notify_new_quizzes'] && $on['quizzes']) ? collect() : Quiz::visible()->where('is_demo', false)->with('subject.grade')->where('approved_at', '>', $since)->where('approved_at', '<=', $now)->get();
 
         // Each grade hears only about its own papers. A hidden grade hears nothing.
-        $grades = $exams->concat($books)->concat($quizzes)->pluck('subject.grade')->filter(fn ($g) => $g?->is_active)->unique('id');
+        $grades = $exams->concat($solutions)->concat($books)->concat($quizzes)->pluck('subject.grade')->filter(fn ($g) => $g?->is_active)->unique('id');
         $sent = [];
         foreach ($grades as $grade) {
             $own = fn ($item) => $item->subject?->grade_id === $grade->id;
-            $sent = array_merge($sent, $this->announce($push, $grade, $exams->filter($own), $books->filter($own), $quizzes->filter($own)));
+            $sent = array_merge($sent, $this->announce($push, $grade, $exams->filter($own), $solutions->filter($own), $books->filter($own), $quizzes->filter($own)));
         }
 
         // Firebase could not be reached at all: try again next time, for up to a day.
@@ -57,26 +60,33 @@ class PushNewContent extends Command
         }
 
         $settings->set(['push_content_since' => $now->toIso8601String()]);
-        $files = $exams->count() + $books->count();
+        $files = $exams->count() + $solutions->count() + $books->count();
         $this->info("Files: {$files}. Quizzes: {$quizzes->count()}.");
 
         return self::SUCCESS;
     }
 
     /** @return list<bool> for each message, whether Firebase took it */
-    private function announce(Push $push, Grade $grade, Collection $exams, Collection $books, Collection $quizzes): array
+    private function announce(Push $push, Grade $grade, Collection $exams, Collection $solutions, Collection $books, Collection $quizzes): array
     {
         $sent = [];
         $topic = Push::newContentTopic($grade->id);
-        $files = $exams->count() + $books->count();
+        $files = $exams->count() + $solutions->count() + $books->count();
         if ($files === 1) {
-            $item = $exams->first() ?? $books->first();
-            $name = $item instanceof Exam ? $item->title() : $item->title;
-            $sent[] = $push->toTopic($topic, $item instanceof Exam ? 'New exam paper' : 'New textbook', $name,
-                ['subject_id' => $item->subject_id], $grade->id);
+            [$heading, $name] = match (true) {
+                $exams->isNotEmpty() => ['New exam paper', $exams->first()->title()],
+                $solutions->isNotEmpty() => ['New solved exam', $solutions->first()->title()],
+                default => ['New textbook', $books->first()->title],
+            };
+            $sent[] = $push->toTopic($topic, $heading, $name,
+                ['subject_id' => $exams->concat($solutions)->concat($books)->first()->subject_id], $grade->id);
         } elseif ($files > 1) {
-            $subjects = $exams->concat($books)->pluck('subject.name')->filter()->unique()->take(3)->implode(', ');
-            $sent[] = $push->toTopic($topic, "{$files} new papers and books", $subjects, gradeId: $grade->id);
+            $subjects = $exams->concat($solutions)->concat($books)->pluck('subject.name')->filter()->unique()->take(3)->implode(', ');
+            $sent[] = $push->toTopic($topic, match (true) {
+                $solutions->isEmpty() => "{$files} new papers and books",
+                $solutions->count() === $files => "{$files} new solved exams",
+                default => "{$files} new papers, solutions and books",
+            }, $subjects, gradeId: $grade->id);
         }
 
         $topic = Push::newQuizzesTopic($grade->id);

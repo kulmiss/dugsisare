@@ -20,6 +20,7 @@ use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Storage;
@@ -27,6 +28,7 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Upload many PDFs at once.
  * Exams: year and paper come from the file name, e.g. "Mathematics 2023 Paper 1.pdf".
+ * Solutions: named the same way, and added to the exam paper of that year and paper.
  * Textbooks: the title comes from the file name.
  */
 class BulkUpload extends Page
@@ -54,14 +56,16 @@ class BulkUpload extends Page
         return $schema->statePath('data')->components([
             Section::make()->columns(2)->schema([
                 Radio::make('kind')->label('What are you uploading?')->inline()->required()->live()
-                    ->options(['exam' => 'Exam papers', 'textbook' => 'Textbooks']),
+                    ->options(['exam' => 'Exam papers', 'solution' => 'Solutions', 'textbook' => 'Textbooks'])
+                    // Solutions are usually Premium, also when the paper is free. The admin can still switch it.
+                    ->afterStateUpdated(fn (Set $set, ?string $state) => $set('is_premium', $state === 'solution')),
                 SubjectFields::select(),
                 Toggle::make('is_premium')->label('Premium')->helperText('Applies to every file in this upload.'),
                 TextInput::make('source_url')->label('Source link (optional)')->url()->maxLength(1024)
                     ->visible(fn (Get $get) => $get('kind') === 'textbook'),
                 PdfUpload::make('uploads', 'files')
                     ->multiple()->maxParallelUploads(3)->required()->storeFileNamesIn('file_names')
-                    ->helperText('PDF only, up to 50 MB each. Exam file names must include the year and paper, like "Biology 2022 Paper 2.pdf".')
+                    ->helperText('PDF only, up to 50 MB each. Exam and solution file names must include the year and paper, like "Biology 2022 Paper 2.pdf". Upload an exam before its solutions.')
                     ->columnSpanFull(),
             ]),
         ]);
@@ -91,7 +95,7 @@ class BulkUpload extends Page
         foreach ((array) $state['files'] as $path) {
             $original = $names[$path] ?? basename($path);
 
-            if ($state['kind'] === 'exam') {
+            if (in_array($state['kind'], ['exam', 'solution'], true)) {
                 $parsed = FileNameParser::examYearAndPaper($original);
                 if (! $parsed) {
                     $disk->delete($path);
@@ -99,8 +103,22 @@ class BulkUpload extends Page
 
                     continue;
                 }
-                $exists = Exam::where(['subject_id' => $state['subject_id'], 'year' => $parsed['year'], 'paper' => $parsed['paper'], 'is_demo' => false])->exists();
-                if ($exists) {
+                $exam = Exam::where(['subject_id' => $state['subject_id'], 'year' => $parsed['year'], 'paper' => $parsed['paper'], 'is_demo' => false])->first();
+                if ($state['kind'] === 'solution') {
+                    if (! $exam || $exam->hasSolution()) {
+                        $disk->delete($path);
+                        $this->skipped[] = "$original: ".($exam ? 'this exam already has solutions' : 'no exam paper with this year and paper, upload the exam first');
+
+                        continue;
+                    }
+                    $final = 'solutions/'.basename($path);
+                    $disk->move($path, $final);
+                    $exam->update(['solution_path' => $final, 'solution_is_premium' => (bool) ($state['is_premium'] ?? false)]);
+                    $added++;
+
+                    continue;
+                }
+                if ($exam) {
                     $disk->delete($path);
                     $this->skipped[] = "$original: this year and paper already exist";
 

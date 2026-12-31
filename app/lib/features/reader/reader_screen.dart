@@ -70,7 +70,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     ref.watch(authControllerProvider);
     ref.watch(premiumActiveProvider);
     final item = widget.item;
-    final subtitle = item.kind == ContentKind.exam
+    final subtitle = item.isPaper
         ? '${item.subjectName} · Paper ${item.paper}'
         : item.subjectName;
 

@@ -70,6 +70,14 @@ class CatalogController extends Controller
             'size' => $e->file_size,
             'sha256' => $e->file_sha256,
             'updated_at' => $e->updated_at?->toIso8601String(),
+            // Its own key, not a new list: app versions from before solutions skip it.
+            'solution' => $on['solutions'] && $e->hasSolution() ? [
+                'title' => $e->solutionTitle(),
+                'is_premium' => $e->solution_is_premium,
+                'is_new' => $e->isSolutionNew(),
+                'size' => $e->solution_size,
+                'sha256' => $e->solution_sha256,
+            ] : null,
         ]);
         $books = ! $on['textbooks'] ? collect() : $subject->textbooks()->orderBy('sort_order')->orderBy('title')->get()->map(fn (Textbook $b) => [
             'id' => $b->id,

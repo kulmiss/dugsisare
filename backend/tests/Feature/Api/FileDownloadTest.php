@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Models\Exam;
 use App\Models\Textbook;
 use App\Models\User;
+use App\Support\Features;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -122,5 +123,52 @@ class FileDownloadTest extends TestCase
 
         $this->assertSame(1, $exam->refresh()->download_count);
         $this->getJson($url, ['If-None-Match' => $etag])->assertStatus(304);
+    }
+
+    private function solved(array $attrs = []): Exam
+    {
+        Storage::disk('content')->put('solutions/s.pdf', '%PDF-1.4 solved');
+
+        return $this->exam(array_merge(['solution_path' => 'solutions/s.pdf'], $attrs));
+    }
+
+    public function test_solutions_have_their_own_premium_switch_and_download_count(): void
+    {
+        $exam = $this->solved();
+        Sanctum::actingAs(User::factory()->student()->create());
+        $this->get('/api/v1/files/exam/'.$exam->id)->assertOk();
+        $this->getJson('/api/v1/files/solution/'.$exam->id)->assertStatus(402)->assertJsonPath('code', 'premium_required');
+
+        Sanctum::actingAs(User::factory()->student()->create(['premium_until' => now()->addMonth()]));
+        $res = $this->get('/api/v1/files/solution/'.$exam->id)->assertOk();
+        $this->assertSame('%PDF-1.4 solved', $res->streamedContent());
+        $this->assertSame(hash('sha256', '%PDF-1.4 solved'), $res->headers->get('X-Content-SHA256'));
+
+        $exam->refresh();
+        $this->assertSame([1, 1], [$exam->download_count, $exam->solution_download_count]);
+    }
+
+    public function test_free_solutions_of_a_premium_exam_open_without_premium(): void
+    {
+        $exam = $this->solved(['is_premium' => true, 'solution_is_premium' => false]);
+        Sanctum::actingAs(User::factory()->student()->create());
+        $this->get('/api/v1/files/solution/'.$exam->id)->assertOk();
+        $this->getJson('/api/v1/files/exam/'.$exam->id)->assertStatus(402);
+    }
+
+    public function test_an_exam_without_solutions_is_404(): void
+    {
+        Sanctum::actingAs(User::factory()->student()->create(['premium_until' => now()->addMonth()]));
+        $this->getJson('/api/v1/files/solution/'.$this->exam()->id)->assertNotFound();
+    }
+
+    public function test_solutions_stop_with_their_own_switch_and_with_the_exam_switch(): void
+    {
+        $exam = $this->solved(['solution_is_premium' => false]);
+        Sanctum::actingAs(User::factory()->student()->create());
+        foreach (['solutions', 'exams'] as $switch) {
+            app(Features::class)->set(['solutions' => true, 'exams' => true, $switch => false]);
+            $this->getJson('/api/v1/files/solution/'.$exam->id)->assertStatus(403)->assertJsonPath('code', 'feature_off');
+        }
     }
 }

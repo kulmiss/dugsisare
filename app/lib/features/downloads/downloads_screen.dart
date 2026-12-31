@@ -85,7 +85,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
         .where((d) => f.showsKind(d.item.kind) && !other(d.item.subjectId))
         .toList();
     final shown = switch (_filter) {
-      1 => all.where((i) => i.kind == ContentKind.exam).toList(),
+      1 => all.where((i) => i.isPaper).toList(),
       2 => all.where((i) => i.kind == ContentKind.textbook).toList(),
       _ => all,
     };

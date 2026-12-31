@@ -22,22 +22,27 @@ class FileController extends Controller
 
     public function show(Request $request, string $type, int $id): Response
     {
-        if (in_array($type, ['exam', 'textbook'], true) && ! app(Features::class)->on($type.'s')) {
+        // Solutions belong to an exam: switching exams off hides them too.
+        $switches = ['exam' => ['exams'], 'textbook' => ['textbooks'], 'solution' => ['exams', 'solutions']][$type] ?? abort(404);
+        if (in_array(false, array_map(app(Features::class)->on(...), $switches), true)) {
             throw new ApiError('feature_off', 'This is turned off for now.', 403);
         }
         $model = match ($type) {
             'exam' => Exam::findOrFail($id),
+            'solution' => Exam::withSolution()->findOrFail($id),
             'textbook' => Textbook::findOrFail($id),
-            default => abort(404),
         };
+        [$filePath, $sha256, $isPremium, $counter] = $type === 'solution'
+            ? [$model->solution_path, $model->solution_sha256, $model->solution_is_premium, 'solution_download_count']
+            : [$model->file_path, $model->file_sha256, $model->is_premium, 'download_count'];
 
-        if ($model->is_premium && ! $request->user()->hasPremium()) {
+        if ($isPremium && ! $request->user()->hasPremium()) {
             throw new ApiError('premium_required', 'This file is for Premium members.', 402);
         }
 
         $disk = Storage::disk('content');
-        abort_unless($disk->exists($model->file_path), 404);
-        $path = $disk->path($model->file_path);
+        abort_unless($disk->exists($filePath), 404);
+        $path = $disk->path($filePath);
         $size = filesize($path);
 
         [$start, $end] = [0, $size - 1];
@@ -57,7 +62,7 @@ class FileController extends Controller
         if ($start === 0) {
             // Keep updated_at: the lists carry it, so changing it here would make every phone
             // load the whole subject again after each download anyone makes.
-            $model::withoutTimestamps(fn () => $model->increment('download_count'));
+            $model::withoutTimestamps(fn () => $model->increment($counter));
         }
 
         $headers = [
@@ -65,7 +70,7 @@ class FileController extends Controller
             'Content-Length' => (string) ($end - $start + 1),
             'Accept-Ranges' => 'bytes',
             'Cache-Control' => 'private, no-store',
-            'X-Content-SHA256' => $model->file_sha256 ?? hash_file('sha256', $path),
+            'X-Content-SHA256' => $sha256 ?? hash_file('sha256', $path),
             'X-Total-Size' => (string) $size,
         ];
         if ($status === 206) {

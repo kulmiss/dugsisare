@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Filament\Pages\BulkUpload;
 use App\Filament\Resources\Exams\Pages\CreateExam;
+use App\Filament\Resources\Exams\Pages\EditExam;
 use App\Filament\Resources\Textbooks\Pages\CreateTextbook;
 use App\Filament\Support\PdfUpload;
 use App\Models\Exam;
@@ -240,5 +241,99 @@ class ContentUploadTest extends AdminTestCase
             ->call('addFiles')
             ->assertSet('skipped', ['Map 1 2022.pdf: year or paper number not found in the file name']);
         $this->assertSame(['2023-2'], Exam::all()->map(fn ($e) => $e->year.'-'.$e->paper)->all());
+    }
+
+    public function test_admin_adds_replaces_and_removes_the_solutions_of_an_exam(): void
+    {
+        $disk = Storage::disk('content');
+        $disk->put('exams/x.pdf', '%PDF-1.4');
+        $exam = Exam::factory()->for($this->math)->create(['file_path' => 'exams/x.pdf']);
+        $edit = fn () => Livewire::test(EditExam::class, ['record' => $exam->id]);
+
+        $edit()->fillForm(['solution_path' => $this->pdf('solved.pdf')])->call('save')->assertHasNoFormErrors();
+        $exam->refresh();
+        $first = $exam->solution_path;
+        $disk->assertExists($first);
+        $this->assertTrue($exam->solution_is_premium);
+        $this->assertFalse($exam->is_premium);
+        $this->assertGreaterThan(200 * 1024, $exam->solution_size);
+        $this->assertSame(64, strlen($exam->solution_sha256));
+        $added = $exam->solution_added_at;
+        $this->assertNotNull($added);
+
+        // A corrected file: the old one goes, the date stays.
+        $this->travel(2)->hours();
+        $edit()->set('data.solution_path', [])->set('data.solution_path', [$this->pdf('corrected.pdf', 300)])->call('save')->assertHasNoFormErrors();
+        $exam->refresh();
+        $disk->assertMissing($first);
+        $disk->assertExists($exam->solution_path);
+        $this->assertTrue($added->equalTo($exam->solution_added_at));
+
+        $second = $exam->solution_path;
+        // An empty field alone never removes them: the picker can lose a replaced file.
+        $edit()->fillForm(['solution_path' => null])->call('save')->assertHasFormErrors(['solution_path']);
+        $this->assertSame($second, $exam->refresh()->solution_path);
+        $edit()->callAction('removeSolutions')->assertHasNoFormErrors()->assertActionHidden('removeSolutions')
+            ->call('save')->assertHasNoFormErrors();
+        $exam->refresh();
+        $this->assertNull($exam->solution_path);
+        $this->assertNull($exam->solution_added_at);
+        $this->assertSame(0, $exam->solution_size);
+        $disk->assertMissing($second);
+        $disk->assertExists('exams/x.pdf');
+    }
+
+    public function test_deleting_an_exam_removes_its_solutions_too(): void
+    {
+        Storage::disk('content')->put('exams/x.pdf', '%PDF-1.4');
+        Storage::disk('content')->put('solutions/x.pdf', '%PDF-1.4');
+        Exam::factory()->for($this->math)->create(['file_path' => 'exams/x.pdf', 'solution_path' => 'solutions/x.pdf'])->delete();
+        Storage::disk('content')->assertMissing('exams/x.pdf');
+        Storage::disk('content')->assertMissing('solutions/x.pdf');
+    }
+
+    public function test_a_sample_paper_takes_no_solutions(): void
+    {
+        $exam = Exam::factory()->for($this->math)->create();
+        $exam->forceFill(['is_demo' => true])->save();
+        Livewire::test(EditExam::class, ['record' => $exam->id])->assertFormFieldHidden('solution_path');
+    }
+
+    public function test_bulk_upload_adds_solutions_to_their_exams_and_names_the_ones_without(): void
+    {
+        $p1 = Exam::factory()->for($this->math)->create(['year' => 2023, 'paper' => 1]);
+        $p2 = Exam::factory()->for($this->math)->create(['year' => 2023, 'paper' => 2, 'solution_path' => 'solutions/old.pdf']);
+        $sample = Exam::factory()->for($this->math)->create(['year' => 2021, 'paper' => 1]);
+        $sample->forceFill(['is_demo' => true])->save();
+        // Another subject with the same year and paper stays as it is.
+        $other = Exam::factory()->create(['year' => 2023, 'paper' => 1]);
+
+        Livewire::test(BulkUpload::class)
+            ->fillForm(['kind' => 'solution'])
+            ->assertFormSet(['is_premium' => true])
+            ->fillForm([
+                'subject_id' => $this->math->id,
+                'files' => [
+                    $this->pdf('Mathematics 2023 Paper 1 solutions.pdf'),
+                    $this->pdf('Mathematics 2023 Paper 2 solutions.pdf'),
+                    $this->pdf('Mathematics 2021 Paper 1 solutions.pdf'),
+                ],
+            ])
+            ->call('addFiles')
+            ->assertHasNoFormErrors()
+            ->assertSet('skipped', [
+                'Mathematics 2023 Paper 2 solutions.pdf: this exam already has solutions',
+                'Mathematics 2021 Paper 1 solutions.pdf: no exam paper with this year and paper, upload the exam first',
+            ]);
+
+        $p1->refresh();
+        $this->assertStringStartsWith('solutions/', $p1->solution_path);
+        Storage::disk('content')->assertExists($p1->solution_path);
+        $this->assertTrue($p1->solution_is_premium);
+        $this->assertFalse($p1->is_premium);
+        $this->assertSame('solutions/old.pdf', $p2->refresh()->solution_path);
+        $this->assertNull($sample->refresh()->solution_path);
+        $this->assertNull($other->refresh()->solution_path);
+        $this->assertSame(4, Exam::count());
     }
 }

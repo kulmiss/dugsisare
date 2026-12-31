@@ -283,6 +283,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get examYearLabel => 'EXAM';
 
   @override
+  String get solvedYearLabel => 'SOLVED';
+
+  @override
+  String get solutions => 'Solutions';
+
+  @override
   String get continueLabel => 'CONTINUE';
 
   @override

@@ -4,7 +4,10 @@ namespace App\Filament\Resources\Exams\Pages;
 
 use App\Filament\Resources\Exams\ExamResource;
 use App\Filament\Support\SubjectFields;
+use App\Models\Exam;
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 
 class EditExam extends EditRecord
@@ -15,6 +18,15 @@ class EditExam extends EditRecord
     {
         return [
             SubjectFields::openAction(),
+            Action::make('removeSolutions')->label('Remove solutions')->color('gray')
+                ->visible(fn (Exam $record) => $record->hasSolution())
+                ->requiresConfirmation()
+                ->modalDescription('The solutions PDF is deleted and the Solutions button leaves the app. The exam paper stays.')
+                ->action(function (Exam $record) {
+                    $record->update(['solution_path' => null]);
+                    $this->refreshFormData(['solution_path']);
+                    Notification::make()->title('Solutions removed')->success()->send();
+                }),
             DeleteAction::make(),
         ];
     }

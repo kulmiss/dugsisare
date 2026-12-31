@@ -193,6 +193,40 @@ class PushCommandsTest extends PushTestCase
         $this->assertCount(2, $this->sentMessages());
     }
 
+    public function test_solutions_added_to_an_old_exam_are_announced_and_corrected_ones_are_not(): void
+    {
+        $this->fakeFirebase();
+        $this->travelTo($this->at('2026-12-16 10:00'));
+        $bio = Subject::factory()->create(['name' => 'Biology']);
+        [$a, $b] = Exam::factory()->count(2)->sequence(['year' => 2022], ['year' => 2023])->create(['subject_id' => $bio->id]);
+        $titles = fn () => array_map(fn ($m) => $m['notification']['title'].': '.$m['notification']['body'], $this->sentMessages());
+        $run = function (string $time) {
+            $this->travelTo($this->at("2026-12-16 $time"));
+            $this->artisan('dugsi:push-new-content');
+            $this->travel(5)->minutes();
+        };
+        $run('10:10');
+
+        $a->update(['solution_path' => 'solutions/a.pdf']);
+        $run('10:25');
+        $this->assertSame(['New solved exam: Biology 2022 Paper 1'], $titles());
+
+        $a->update(['solution_path' => 'solutions/a-corrected.pdf']);
+        $run('10:40');
+        $this->assertCount(1, $titles());
+
+        // Together with its paper: one new paper, not two pieces of news.
+        Exam::factory()->create(['subject_id' => $bio->id, 'year' => 2024, 'solution_path' => 'solutions/c.pdf']);
+        $run('10:55');
+        $this->assertSame('New exam paper: Biology 2024 Paper 1', $titles()[1]);
+
+        $b->update(['solution_path' => 'solutions/b.pdf']);
+        Textbook::factory()->create(['subject_id' => $bio->id]);
+        $run('11:10');
+        $this->assertSame('2 new papers, solutions and books: Biology', $titles()[2]);
+        $this->assertCount(3, $titles());
+    }
+
     public function test_new_content_is_announced_later_when_firebase_was_down(): void
     {
         $up = false;

@@ -137,6 +137,8 @@
   "quizPremiumRequired": "This quiz is for Premium members.",
   "signInToQuiz": "Sign in to take quizzes",
   "examYearLabel": "EXAM",
+  "solvedYearLabel": "SOLVED",
+  "solutions": "Solutions",
   "continueLabel": "CONTINUE",
   "pageOf": "Page {page} of {total}",
   "@pageOf": {

@@ -36,6 +36,9 @@ class ExamsTable
                     ->description(fn (Exam $record) => $record->is_demo ? 'Sample' : null),
                 IconColumn::make('is_premium')->label('Premium')->boolean()
                     ->trueIcon('heroicon-o-lock-closed')->falseIcon('heroicon-o-lock-open'),
+                TextColumn::make('solution_path')->label('Solutions')->badge()->placeholder('None')
+                    ->formatStateUsing(fn (Exam $record) => $record->solution_is_premium ? 'Premium' : 'Free')
+                    ->color(fn (Exam $record) => $record->solution_is_premium ? 'warning' : 'success'),
                 TextColumn::make('file_size')->label('Size')->sortable()->formatStateUsing(fn ($state) => Number::fileSize((int) $state, 1)),
                 TextColumn::make('download_count')->label('Downloads')->sortable()->numeric(),
                 TextColumn::make('created_at')->label('Uploaded')->since()->sortable(),
@@ -45,6 +48,8 @@ class ExamsTable
                 SelectFilter::make('year')->options(fn () => Exam::query()->distinct()->orderByDesc('year')->pluck('year', 'year')->all()),
                 SelectFilter::make('paper')->options([1 => 'Paper 1', 2 => 'Paper 2']),
                 TernaryFilter::make('is_premium')->label('Premium'),
+                TernaryFilter::make('solution_path')->label('Solutions')->nullable()
+                    ->trueLabel('With solutions')->falseLabel('Without solutions'),
                 DateRangeFilter::make('created_at', 'Uploaded'),
             ])
             ->recordActions([EditAction::make(), DeleteAction::make()])
