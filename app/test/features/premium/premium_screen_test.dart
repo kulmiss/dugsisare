@@ -248,70 +248,6 @@ void main() {
     expect(find.text(l.payWith(r'$10')), findsOneWidget);
   });
 
-  testWidgets('a slow payment waits, then "Check again" finds it approved', (
-    t,
-  ) async {
-    final fake = api()
-      ..on(
-        'POST',
-        '/payments',
-        (_) => (
-          202,
-          {'code': 'payment_pending', 'payment': payment(status: 'pending')},
-        ),
-      );
-    await open(t, fake: fake);
-    await t.enterText(find.byKey(const Key('wallet-number')), '612345678');
-    await t.tap(find.text(l.payWith(r'$8')));
-    await settle(t);
-    expect(find.text(l.payPendingTitle), findsOneWidget);
-
-    final signed = await signer.sign();
-    fake
-      ..on('GET', '/payments/7', (_) => (200, {'payment': payment()}))
-      ..on('GET', '/premium', (_) => (200, signed));
-    await t.tap(find.text(l.checkAgain));
-    await settle(t);
-    expect(find.text(l.paySuccessTitle), findsOneWidget);
-  });
-
-  testWidgets(
-    'renewing early: when the answer is lost, "Check again" waits for the new end date',
-    (t) async {
-      // Premium until 14 Jan 2027 already; the student pays for a month more and the
-      // phone gives up waiting before the server answers.
-      final before = await signer.sign(until: '2027-01-14T09:00:00Z');
-      final fake = api()
-        ..on('GET', '/premium', (_) => (200, before))
-        ..on(
-          'POST',
-          '/payments',
-          (o) => throw DioException.receiveTimeout(
-            timeout: const Duration(minutes: 3),
-            requestOptions: o,
-          ),
-        );
-      await open(t, fake: fake);
-      await t.enterText(find.byKey(const Key('wallet-number')), '612345678');
-      await t.tap(find.text(l.payWith(r'$8')));
-      await settle(t);
-      expect(find.text(l.payPendingTitle), findsOneWidget);
-
-      // Not paid yet: the old Premium must not read as "payment done".
-      await t.tap(find.text(l.checkAgain));
-      await settle(t);
-      expect(find.text(l.paySuccessTitle), findsNothing);
-      expect(find.text(l.payPendingTitle), findsOneWidget);
-
-      // Paid: the end date moved.
-      final after = await signer.sign(until: '2027-02-14T09:00:00Z');
-      fake.on('GET', '/premium', (_) => (200, after));
-      await t.tap(find.text(l.checkAgain));
-      await settle(t);
-      expect(find.text(l.paySuccessTitle), findsOneWidget);
-    },
-  );
-
   group('the answer to a payment gets lost', () {
     // The connection broke after the payment was sent: it may still go through.
     DioException droppedAfterSending(RequestOptions o) {
@@ -332,42 +268,102 @@ void main() {
       await settle(t);
     }
 
-    Future<FakeApi> payAndDrop(WidgetTester t, {FakeApi? fake}) async {
-      final a = fake ?? api()
-        ..on('POST', '/payments', (o) => throw droppedAfterSending(o));
-      await pay(t, a);
-      expect(find.text(l.payPendingTitle), findsOneWidget);
-      return a;
+    /// The app looks the payment up by itself every 5 seconds.
+    Future<void> lookUp(WidgetTester t) async {
+      await t.pump(const Duration(seconds: 5));
+      await settle(t);
     }
 
-    testWidgets('dropped while waiting: never says it failed', (t) async {
-      await payAndDrop(t);
-      expect(find.text(l.payFailedGeneric), findsNothing);
-    });
+    void history(FakeApi fake, Map<String, Object?> p) => fake.on(
+      'GET',
+      '/payments',
+      (_) => (
+        200,
+        {
+          'payments': [p],
+        },
+      ),
+    );
 
-    testWidgets('the socket broke while waiting: never says it failed', (
-      t,
-    ) async {
-      final fake = api()
-        ..on(
-          'POST',
-          '/payments',
-          (o) => throw DioException(
-            requestOptions: o,
-            error: const SocketException('Software caused connection abort'),
+    for (final (name, answer)
+        in <(String, (int, Object?) Function(RequestOptions))>[
+          ('dropped while waiting', (o) => throw droppedAfterSending(o)),
+          (
+            'the socket broke',
+            (o) => throw DioException(
+              requestOptions: o,
+              error: const SocketException('Software caused connection abort'),
+            ),
           ),
-        );
-      await pay(t, fake);
-      expect(find.text(l.payPendingTitle), findsOneWidget);
-    });
+          (
+            'the phone gave up waiting',
+            (o) => throw DioException.receiveTimeout(
+              timeout: const Duration(minutes: 3),
+              requestOptions: o,
+            ),
+          ),
+          ('the web server gave up', (_) => (504, '<h1>Gateway Timeout</h1>')),
+          (
+            'an older server says pending',
+            (_) => (202, {'payment': payment(status: 'pending')}),
+          ),
+        ]) {
+      testWidgets('$name: the app finds by itself that it was paid', (t) async {
+        final fake = api()..on('POST', '/payments', answer);
+        final on = await signer.sign();
+        history(fake, payment(status: 'pending'));
+        await pay(t, fake);
+        await lookUp(t);
+        expect(find.text(l.payWaiting), findsOneWidget);
+        expect(find.text(l.paySuccessTitle), findsNothing);
 
-    testWidgets('the web server gave up waiting: never says it failed', (
+        fake.on('GET', '/premium', (_) => (200, on));
+        history(fake, payment());
+        await lookUp(t);
+        expect(find.text(l.paySuccessTitle), findsOneWidget);
+      });
+    }
+
+    testWidgets('it ended without being paid: the student can pay again', (
       t,
     ) async {
       final fake = api()
-        ..on('POST', '/payments', (_) => (504, '<h1>Gateway Timeout</h1>'));
+        ..on('POST', '/payments', (o) => throw droppedAfterSending(o));
+      history(fake, payment(status: 'expired'));
       await pay(t, fake);
-      expect(find.text(l.payPendingTitle), findsOneWidget);
+      await lookUp(t);
+      expect(find.text(l.payNotCompleted), findsOneWidget);
+      expect(find.text(l.payWith(r'$8')), findsOneWidget);
+    });
+
+    testWidgets('renewing early: the older payment does not count as paid', (
+      t,
+    ) async {
+      final before = await signer.sign(until: '2027-12-14T09:00:00Z');
+      final fake = api()
+        ..on('GET', '/premium', (_) => (200, before))
+        ..on('POST', '/payments', (o) => throw droppedAfterSending(o));
+      history(
+        fake,
+        payment(),
+      ); // ends 14 Dec 2027, like the Premium already there
+      await pay(t, fake);
+      await lookUp(t);
+      expect(find.text(l.paySuccessTitle), findsNothing);
+      expect(find.text(l.payNotCompleted), findsOneWidget);
+    });
+
+    testWidgets('still offline: it ends after two minutes, never waits on', (
+      t,
+    ) async {
+      final fake = api()
+        ..on('POST', '/payments', (o) => throw droppedAfterSending(o));
+      await pay(t, fake);
+      for (var i = 0; i < 24; i++) {
+        await lookUp(t);
+      }
+      expect(find.text(l.payNotCompleted), findsOneWidget);
+      expect(find.text(l.payWith(r'$8')), findsOneWidget);
     });
 
     testWidgets('no internet at all: nothing was sent, so it failed', (
@@ -384,84 +380,6 @@ void main() {
         });
       await pay(t, fake);
       expect(find.text(l.payFailedGeneric), findsOneWidget);
-    });
-
-    testWidgets('"Check again" says so when the payment did not go through', (
-      t,
-    ) async {
-      final fake = await payAndDrop(t);
-      final free = await signer.sign(active: false, until: null);
-      fake
-        ..on('GET', '/premium', (_) => (200, free))
-        ..on(
-          'GET',
-          '/payments',
-          (_) => (
-            200,
-            {
-              'payments': [payment(status: 'failed')],
-            },
-          ),
-        );
-      await t.tap(find.text(l.checkAgain));
-      await settle(t);
-      expect(find.text(l.payFailedGeneric), findsOneWidget);
-      expect(find.text(l.payWith(r'$8')), findsOneWidget);
-    });
-
-    testWidgets('"Check again" follows a payment that is still waiting', (
-      t,
-    ) async {
-      final fake = await payAndDrop(t);
-      final free = await signer.sign(active: false, until: null);
-      fake
-        ..on('GET', '/premium', (_) => (200, free))
-        ..on(
-          'GET',
-          '/payments',
-          (_) => (
-            200,
-            {
-              'payments': [payment(status: 'pending')],
-            },
-          ),
-        );
-      await t.tap(find.text(l.checkAgain));
-      await settle(t);
-      expect(find.text(l.payPendingTitle), findsOneWidget);
-
-      // Then the student says no on the phone.
-      fake.on(
-        'GET',
-        '/payments/7',
-        (_) => (
-          200,
-          {'payment': payment(status: 'failed', message: 'Cancelled.')},
-        ),
-      );
-      await t.tap(find.text(l.checkAgain));
-      await settle(t);
-      expect(find.text('Cancelled.'), findsOneWidget);
-    });
-
-    testWidgets('"Check again" finds it paid', (t) async {
-      final fake = await payAndDrop(t);
-      final on = await signer.sign();
-      fake
-        ..on('GET', '/premium', (_) => (200, on))
-        ..on(
-          'GET',
-          '/payments',
-          (_) => (
-            200,
-            {
-              'payments': [payment()],
-            },
-          ),
-        );
-      await t.tap(find.text(l.checkAgain));
-      await settle(t);
-      expect(find.text(l.paySuccessTitle), findsOneWidget);
     });
   });
 

@@ -17,7 +17,7 @@ import '../auth/auth_controller.dart';
 import 'payments.dart';
 import 'premium_access.dart';
 
-enum _Phase { form, paying, pending, success }
+enum _Phase { form, paying, success }
 
 /// Plans, wallet number and the WaafiPay button.
 class PremiumScreen extends ConsumerStatefulWidget {
@@ -32,11 +32,6 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
   var _plan = PremiumPlan.yearly;
   var _phase = _Phase.form;
   String? _error;
-  Payment? _pending;
-
-  /// Premium end date when the payment started. A student renewing early already has
-  /// Premium, so "paid" means the end date moved, not just "Premium is on".
-  DateTime? _untilBefore;
 
   @override
   void dispose() {
@@ -64,9 +59,6 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
       return;
     }
     FocusScope.of(context).unfocus();
-    _untilBefore = ref.read(premiumActiveProvider)
-        ? ref.read(premiumControllerProvider)?.until
-        : null;
     setState(() {
       _phase = _Phase.paying;
       _error = null;
@@ -88,10 +80,11 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
         case PayApproved():
           HapticFeedback.mediumImpact();
           _paid();
-        case PayPending(:final payment):
+        case PayNoAnswer():
+          _count('premium_pay_failed');
           setState(() {
-            _pending = payment;
-            _phase = _Phase.pending;
+            _phase = _Phase.form;
+            _error = l.payNotCompleted;
           });
         case PayFailed(:final message):
           _count('premium_pay_failed');
@@ -116,62 +109,6 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
           'premium_full' => l.premiumFull,
           _ => l.payFailedGeneric,
         };
-      });
-    }
-  }
-
-  Future<void> _checkAgain() async {
-    setState(() => _error = null);
-    try {
-      final p = _pending;
-      if (p != null) {
-        final fresh = await ref.read(paymentsRepositoryProvider).check(p.id);
-        if (!mounted) return;
-        if (fresh.isPaid) {
-          _paid();
-        } else if (!fresh.isPending) {
-          _count('premium_pay_failed');
-          setState(() {
-            _phase = _Phase.form;
-            _error =
-                fresh.message ?? AppLocalizations.of(context).payFailedGeneric;
-          });
-        }
-      } else {
-        await _findLostPayment();
-      }
-    } on ApiException {
-      // Still offline: stay on the waiting screen.
-    }
-  }
-
-  /// The app never heard which payment it was, so it looks at the newest one.
-  Future<void> _findLostPayment() async {
-    // Asked before Premium: a payment approved in between is then still found.
-    List<Payment>? payments;
-    try {
-      payments = await ref.read(paymentsRepositoryProvider).history();
-    } on ApiException {
-      // Unknown: only a Premium that moved can end the waiting.
-    }
-    if (!mounted) return;
-    await ref.read(premiumControllerProvider.notifier).refresh();
-    if (!mounted) return;
-    final before = _untilBefore;
-    final until = ref.read(premiumControllerProvider)?.until;
-    final newest = payments?.firstOrNull;
-    final now = ref.read(clockProvider)();
-    bool moved(DateTime? end) => end != null && end.isAfter(before ?? now);
-    if ((ref.read(premiumActiveProvider) && (before == null || moved(until))) ||
-        (newest != null && newest.isPaid && moved(newest.periodEnd))) {
-      _paid();
-    } else if (newest != null && newest.isPending) {
-      _pending = newest;
-    } else if (payments != null) {
-      _count('premium_pay_failed');
-      setState(() {
-        _phase = _Phase.form;
-        _error = AppLocalizations.of(context).payFailedGeneric;
       });
     }
   }
@@ -223,10 +160,6 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                   _Phase.success => _Done(
                     onDone: () =>
                         context.canPop() ? context.pop() : context.go('/home'),
-                  ),
-                  _Phase.pending => _Waiting(
-                    onCheck: _checkAgain,
-                    error: _error,
                   ),
                   _ => _form(context, l, config, signedIn),
                 },
@@ -538,24 +471,6 @@ class _Done extends ConsumerWidget {
       body: until == null ? null : l.premiumEnds(formatDate(until)),
       button: l.done,
       onPressed: onDone,
-    );
-  }
-}
-
-class _Waiting extends StatelessWidget {
-  const _Waiting({required this.onCheck, this.error});
-  final Future<void> Function() onCheck;
-  final String? error;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return _Message(
-      icon: Icons.hourglass_empty,
-      title: l.payPendingTitle,
-      body: error ?? l.payPendingBody,
-      button: l.checkAgain,
-      onPressed: onCheck,
     );
   }
 }

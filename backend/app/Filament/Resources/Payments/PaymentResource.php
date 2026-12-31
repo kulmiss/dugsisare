@@ -32,9 +32,15 @@ class PaymentResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $n = Payment::where('status', Payment::PENDING)->count();
+        $n = Payment::where('status', Payment::EXPIRED)->where('is_demo', false)
+            ->where('created_at', '>=', now()->subDays(7))->count();
 
         return $n ? (string) $n : null;
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'No answer from WaafiPay in the last 7 days. Check these in your WaafiPay account.';
     }
 
     public static function getPages(): array

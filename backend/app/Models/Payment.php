@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\Settings;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -13,12 +15,14 @@ class Payment extends Model
 {
     use HasFactory;
 
+    /** Only while the call to WaafiPay is running. It always ends as one of the others. */
     public const PENDING = 'pending';
 
     public const APPROVED = 'approved';
 
     public const FAILED = 'failed';
 
+    /** WaafiPay gave no answer, so the money may still have been taken. The admin checks and can confirm it by hand. */
     public const EXPIRED = 'expired';
 
     public const MANUAL = 'manual';
@@ -49,9 +53,22 @@ class Payment extends Model
         return substr($this->phone, 0, 4).'•••'.substr($this->phone, -4);
     }
 
+    /** Payments started before this time can no longer be running: WAAFI_TIMEOUT has passed. */
+    public static function runningSince(): CarbonImmutable
+    {
+        return CarbonImmutable::now()->subSeconds(max(180, (int) config('services.waafipay.timeout') + 60));
+    }
+
     /** WaafiPay often answers with a code such as RCS_USER_REJECTED. Students get words instead. */
     public function studentMessage(): ?string
     {
+        if ($this->status === self::EXPIRED) {
+            // Never says that no money was taken: without an answer nobody knows. The admin sees that, not the student.
+            $s = app(Settings::class);
+
+            return 'The payment was not completed.'
+                .($s->get('support_whatsapp') || $s->get('support_email') ? ' Need help? Contact us.' : '');
+        }
         if (! preg_match('/^[A-Z0-9_]+$/', (string) $this->response_msg) || $this->status !== self::FAILED) {
             return $this->response_msg;
         }

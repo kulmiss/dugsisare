@@ -16,12 +16,15 @@ For testing, use `WAAFI_URL=https://sandbox.waafipay.com/asm` with sandbox keys.
 1. The student picks a plan and types their wallet number (EVC Plus, ZAAD, SAHAL, WAAFI).
 2. The server asks WaafiPay. The student gets a prompt on the phone and approves it with their PIN.
 3. If WaafiPay says approved, Premium starts at once.
-4. If there is no answer in time, the payment waits. The **webhook** (below) finishes it. If nothing comes in 24 hours, it is marked "not completed". You can also confirm a payment by hand in the admin (Payments → Confirm) after checking your WaafiPay statement.
+4. If WaafiPay refuses, or gives no answer within 90 seconds, the payment ends and the app says it was not completed. Nothing stays waiting.
+5. A payment with no answer shows as **No answer** in the admin (Payments). The money may still have been taken, so look for it in your WaafiPay account. If it is there, press **Confirm by hand** and the student gets Premium.
+
+After a payment with no answer the student can pay again at once. If both were paid, refund one in your WaafiPay account. While a payment is still running, a second one is refused, so a double tap never charges twice.
 
 Prices come from the admin (App settings). The server always charges its own price. The app only says which price it showed (`shown_price`): when that is not the price any more, nothing is charged and the app shows the new one.
 
-## Webhook (recommended)
-The webhook lets WaafiPay tell the server about payments that finished late.
+## Webhook (optional)
+Payments work without it. If it is set up, WaafiPay can tell the server about payments that finished late, and Premium then turns on by itself.
 1. Ask WaafiPay support to register this URL for your merchant account:
    `https://api.yourdomain.com/api/v1/webhooks/waafipay`
    (Their docs register webhooks with a `storeId` and `hppKey`; ask them which values apply to your account.)
@@ -30,7 +33,7 @@ The webhook lets WaafiPay tell the server about payments that finished late.
 
 ## Open question for WaafiPay
 Their public docs show no "check payment status" call for this type of payment (API_PURCHASE).
-Ask support: *"Is there a status inquiry for API_PURCHASE by referenceId?"* If yes, it can be added to the hourly check.
+Ask support: *"Is there a status inquiry for API_PURCHASE by referenceId?"* If yes, it can be used to check payments with no answer.
 
 ## First real test
 Set the monthly price to $0.10 in the admin, pay with your own wallet, check that Premium turns on in the app and the receipt shows, then set the price back to $1.

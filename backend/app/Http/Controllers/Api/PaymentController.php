@@ -43,7 +43,7 @@ class PaymentController extends Controller
         // Check and create under a short lock, so two taps at the same moment cannot both pass.
         $lock = Cache::lock('payment-start:'.$request->user()->id, 10);
         if (! $lock->get()) {
-            throw new ApiError('payment_in_progress', 'A payment is already waiting for approval on your phone. Wait a few minutes, then check again.', 409);
+            throw new ApiError('payment_in_progress', self::TOO_SOON, 409);
         }
         try {
             $this->guardAgainstRepeats($request->user()->id);
@@ -73,21 +73,22 @@ class PaymentController extends Controller
         // The call can take up to 90 seconds. WaafiPay's webhook (or the admin) may have approved
         // the payment meanwhile: never mark it failed, never overwrite its message, and tell the app.
         $closed = Payment::whereKey($payment->id)->where('status', Payment::PENDING)->update(
-            $result->outcome === PurchaseResult::FAILED
-                ? ['status' => Payment::FAILED, 'transaction_id' => $result->transactionId, 'response_code' => $result->code, 'response_msg' => $result->message, 'updated_at' => now()]
-                : ['response_msg' => $result->message, 'updated_at' => now()]
+            [
+                'status' => $result->outcome === PurchaseResult::FAILED ? Payment::FAILED : Payment::EXPIRED,
+                'transaction_id' => $result->transactionId, 'response_code' => $result->code, 'response_msg' => $result->message, 'updated_at' => now(),
+            ]
         );
         $payment->refresh();
         if (! $closed && in_array($payment->status, [Payment::APPROVED, Payment::MANUAL], true)) {
             return $this->approvedResponse($request, $payment, $premium);
         }
 
-        if ($payment->status === Payment::FAILED) {
-            return response()->json(['code' => 'payment_failed', 'message' => $payment->studentMessage() ?: 'The payment did not go through.', 'payment' => $payment->toApi()], 402);
-        }
-
-        // No answer yet. The WaafiPay webhook (or the admin) will finish it.
-        return response()->json(['code' => 'payment_pending', 'payment' => $payment->toApi()], 202);
+        // Refused, or no answer. Both end here: the student never waits for a later result.
+        return response()->json([
+            'code' => $payment->status === Payment::FAILED ? 'payment_failed' : 'payment_no_answer',
+            'message' => $payment->studentMessage() ?: 'The payment did not go through.',
+            'payment' => $payment->toApi(),
+        ], 402);
     }
 
     private function approvedResponse(Request $request, Payment $payment, PremiumService $premium): JsonResponse
@@ -109,8 +110,8 @@ class PaymentController extends Controller
     private function guardAgainstRepeats(int $userId): void
     {
         $recent = Payment::where('user_id', $userId);
-        if ((clone $recent)->where('status', Payment::PENDING)->where('created_at', '>=', now()->subMinutes(3))->exists()) {
-            throw new ApiError('payment_in_progress', 'A payment is already waiting for approval on your phone. Wait a few minutes, then check again.', 409);
+        if ((clone $recent)->where('status', Payment::PENDING)->where('created_at', '>=', Payment::runningSince())->exists()) {
+            throw new ApiError('payment_in_progress', self::TOO_SOON, 409);
         }
         if ((clone $recent)->where('created_at', '>=', now()->subMinutes(30))->count() >= self::MAX_ATTEMPTS_PER_30_MIN) {
             throw new ApiError('too_many_payments', 'Too many payment attempts. Please try again in 30 minutes.', 429);
@@ -118,6 +119,8 @@ class PaymentController extends Controller
     }
 
     public const MAX_ATTEMPTS_PER_30_MIN = 5;
+
+    private const TOO_SOON = 'Please wait a few minutes before you pay again.';
 
     public function index(Request $request): JsonResponse
     {

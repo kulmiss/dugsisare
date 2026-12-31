@@ -17,6 +17,11 @@ use Filament\Tables\Table;
 
 class PaymentsTable
 {
+    private const STATUSES = [
+        Payment::APPROVED => 'Approved', Payment::FAILED => 'Failed', Payment::EXPIRED => 'No answer',
+        Payment::MANUAL => 'Given by admin', Payment::PENDING => 'In progress',
+    ];
+
     public static function configure(Table $table): Table
     {
         return $table
@@ -33,9 +38,14 @@ class PaymentsTable
                 TextColumn::make('amount')->money('USD')->sortable(),
                 TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
                     Payment::APPROVED, Payment::MANUAL => 'success',
-                    Payment::PENDING => 'warning',
+                    Payment::PENDING => 'gray',
+                    Payment::EXPIRED => 'warning',
                     default => 'danger',
-                }),
+                })
+                    ->formatStateUsing(fn (string $state) => self::STATUSES[$state] ?? $state)
+                    ->tooltip(fn (Payment $record) => $record->status === Payment::EXPIRED
+                        ? 'WaafiPay did not answer, so the money may have been taken. Look for it in your WaafiPay account. If it is there, use "Confirm by hand".'
+                        : null),
                 TextColumn::make('phone')->formatStateUsing(fn ($state, Payment $record) => $record->maskedPhone()),
                 TextColumn::make('transaction_id')->label('WaafiPay ID')->searchable()->copyable(),
                 TextColumn::make('reference_id')->label('Our ref')->searchable()->toggleable(isToggledHiddenByDefault: true),
@@ -44,10 +54,7 @@ class PaymentsTable
                 TextColumn::make('period_end')->label('Premium until')->dateTime('d M Y'),
             ])
             ->filters([
-                SelectFilter::make('status')->options([
-                    Payment::PENDING => 'Pending', Payment::APPROVED => 'Approved', Payment::FAILED => 'Failed',
-                    Payment::EXPIRED => 'Expired', Payment::MANUAL => 'Given by admin',
-                ])->multiple(),
+                SelectFilter::make('status')->options(self::STATUSES)->multiple(),
                 SelectFilter::make('plan')->options(['monthly' => 'Monthly', 'yearly' => 'Yearly', 'manual' => 'Given by admin']),
                 DateRangeFilter::make('created_at', 'Date'),
             ])
@@ -58,7 +65,7 @@ class PaymentsTable
                     'Plan' => fn (Payment $p) => $p->plan,
                     'Amount' => fn (Payment $p) => $p->amount,
                     'Currency' => fn (Payment $p) => $p->currency,
-                    'Status' => fn (Payment $p) => $p->status,
+                    'Status' => fn (Payment $p) => self::STATUSES[$p->status] ?? $p->status,
                     'Phone' => fn (Payment $p) => $p->maskedPhone(),
                     'WaafiPay ID' => fn (Payment $p) => $p->transaction_id,
                     'Our ref' => fn (Payment $p) => $p->reference_id,
