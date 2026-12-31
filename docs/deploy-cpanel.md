@@ -74,7 +74,7 @@ cPanel → *Cron Jobs* → *Every minute*:
 * * * * * cd /home/YOURUSER/dugsisare/backend && /usr/local/bin/php artisan schedule:run >> /dev/null 2>&1
 ```
 (Check the PHP path with `which php` in Terminal.) This runs:
-- hourly: re-check payments still waiting (after 24 h they are marked "not completed");
+- every minute: close payments that were cut off because the server stopped (they show as "No answer");
 - 02:00 Somalia time: database backup to `storage/app/private/backups` (7 days kept);
 - 08:00 Somalia time: sales email, only on days with sales.
 

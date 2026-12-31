@@ -48,15 +48,15 @@ class WaafiPayGateway
         try {
             $res = Http::timeout((int) ($cfg['timeout'] ?? 90))->acceptJson()->post($cfg['url'], $body);
         } catch (ConnectionException) {
-            return new PurchaseResult(PurchaseResult::UNKNOWN, message: 'No answer from WaafiPay yet.');
+            return new PurchaseResult(PurchaseResult::UNKNOWN, message: 'No answer from WaafiPay');
         } catch (Throwable $e) {
             Log::warning('waafipay.error', ['ref' => $payment->reference_id, 'error' => $e->getMessage()]);
 
-            return new PurchaseResult(PurchaseResult::UNKNOWN, message: 'No answer from WaafiPay yet.');
+            return new PurchaseResult(PurchaseResult::UNKNOWN, message: 'No answer from WaafiPay');
         }
 
         if ($res->serverError() || ! is_array($res->json())) {
-            return new PurchaseResult(PurchaseResult::UNKNOWN, code: (string) $res->status(), message: 'WaafiPay is busy.');
+            return new PurchaseResult(PurchaseResult::UNKNOWN, code: (string) $res->status(), message: 'No answer from WaafiPay (server error)');
         }
 
         $j = $res->json();

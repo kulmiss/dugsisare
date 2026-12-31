@@ -1003,23 +1003,11 @@ abstract class AppLocalizations {
   /// **'You have Premium'**
   String get paySuccessTitle;
 
-  /// No description provided for @payPendingTitle.
+  /// No description provided for @payNotCompleted.
   ///
   /// In en, this message translates to:
-  /// **'Waiting for WaafiPay'**
-  String get payPendingTitle;
-
-  /// No description provided for @payPendingBody.
-  ///
-  /// In en, this message translates to:
-  /// **'We have not heard back yet. If you approved it, Premium turns on soon. You were not charged twice.'**
-  String get payPendingBody;
-
-  /// No description provided for @checkAgain.
-  ///
-  /// In en, this message translates to:
-  /// **'Check again'**
-  String get checkAgain;
+  /// **'The payment was not completed.'**
+  String get payNotCompleted;
 
   /// No description provided for @restore.
   ///
@@ -1120,7 +1108,7 @@ abstract class AppLocalizations {
   /// No description provided for @statusPending.
   ///
   /// In en, this message translates to:
-  /// **'Waiting'**
+  /// **'In progress'**
   String get statusPending;
 
   /// No description provided for @statusExpired.
@@ -1714,7 +1702,7 @@ abstract class AppLocalizations {
   /// No description provided for @paymentInProgress.
   ///
   /// In en, this message translates to:
-  /// **'A payment is already waiting for approval on your phone. Wait a few minutes, then check again.'**
+  /// **'Please wait a few minutes before you pay again.'**
   String get paymentInProgress;
 
   /// No description provided for @tooManyPayments.

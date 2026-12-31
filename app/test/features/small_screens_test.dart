@@ -92,7 +92,13 @@ void main() {
         ..on(
           'POST',
           '/payments',
-          (_) => (202, {'payment': payment(status: 'pending')}),
+          (_) => (
+            402,
+            {
+              'message': l.payNotCompleted,
+              'payment': payment(status: 'expired'),
+            },
+          ),
         )
         ..on('GET', '/premium', (_) => (200, status))
         ..on('GET', '/quizzes/1', (_) => (200, _longQuiz));
@@ -162,7 +168,7 @@ void main() {
       expect(find.text(l.updateTitle), findsOneWidget);
     });
 
-    testWidgets('payment waiting fits ($name)', (t) async {
+    testWidgets('payment not completed fits ($name)', (t) async {
       await open(t, '/premium', premium: false);
       final wallet = find.byKey(const Key('wallet-number'));
       await t.ensureVisible(wallet);
@@ -172,10 +178,9 @@ void main() {
       await t.pump();
       await t.tap(pay);
       await settle(t);
-      expect(find.text(l.payPendingTitle), findsOneWidget);
-      await t.ensureVisible(find.text(l.checkAgain));
+      await t.ensureVisible(find.text(l.payNotCompleted));
       await t.pump();
-      expect(find.text(l.checkAgain).hitTestable(), findsOneWidget);
+      expect(find.text(l.payNotCompleted).hitTestable(), findsOneWidget);
     });
 
     testWidgets('a long question can be answered to the end ($name)', (

@@ -584,14 +584,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paySuccessTitle => 'You have Premium';
 
   @override
-  String get payPendingTitle => 'Waiting for WaafiPay';
-
-  @override
-  String get payPendingBody =>
-      'We have not heard back yet. If you approved it, Premium turns on soon. You were not charged twice.';
-
-  @override
-  String get checkAgain => 'Check again';
+  String get payNotCompleted => 'The payment was not completed.';
 
   @override
   String get restore => 'Restore';
@@ -654,7 +647,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusFailed => 'Failed';
 
   @override
-  String get statusPending => 'Waiting';
+  String get statusPending => 'In progress';
 
   @override
   String get statusExpired => 'Not completed';
@@ -1055,7 +1048,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paymentInProgress =>
-      'A payment is already waiting for approval on your phone. Wait a few minutes, then check again.';
+      'Please wait a few minutes before you pay again.';
 
   @override
   String get tooManyPayments =>

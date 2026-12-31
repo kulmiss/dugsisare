@@ -3,6 +3,7 @@
 namespace Tests\Feature\Premium;
 
 use App\Filament\Resources\Payments\Pages\ListPayments;
+use App\Filament\Resources\Payments\PaymentResource;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Mail\DailySales;
 use App\Models\Payment;
@@ -48,13 +49,25 @@ class PremiumAdminTest extends AdminTestCase
         $this->assertSame('2027-12-14 10:00:00', $p->user->premium_until->toDateTimeString());
     }
 
-    public function test_stale_pending_payments_are_closed_by_the_cron_job(): void
+    public function test_payments_cut_off_by_a_server_stop_are_closed_within_minutes(): void
     {
-        $old = Payment::factory()->create(['status' => Payment::PENDING, 'created_at' => now()->subDays(2), 'user_id' => User::factory()->student()]);
-        $new = Payment::factory()->create(['status' => Payment::PENDING, 'created_at' => now()->subMinutes(5), 'user_id' => User::factory()->student()]);
+        $old = Payment::factory()->create(['status' => Payment::PENDING, 'created_at' => now()->subMinutes(4), 'user_id' => User::factory()->student()]);
+        $running = Payment::factory()->create(['status' => Payment::PENDING, 'created_at' => now()->subMinutes(2), 'user_id' => User::factory()->student()]);
         $this->artisan('dugsi:payments-check')->assertSuccessful();
         $this->assertSame(Payment::EXPIRED, $old->refresh()->status);
-        $this->assertSame(Payment::PENDING, $new->refresh()->status);
+        $this->assertSame(Payment::PENDING, $running->refresh()->status);
+    }
+
+    public function test_admin_sees_payments_with_no_answer_and_can_confirm_them(): void
+    {
+        $p = Payment::factory()->create(['status' => Payment::EXPIRED, 'user_id' => User::factory()->student()]);
+        Payment::factory()->create(['status' => Payment::FAILED, 'user_id' => User::factory()->student()]);
+        $this->assertSame('1', PaymentResource::getNavigationBadge());
+        Livewire::test(ListPayments::class)->assertSee('No answer')
+            ->callTableAction('confirm', $p, ['transaction_id' => 'TX-56']);
+        $this->assertSame(Payment::APPROVED, $p->refresh()->status);
+        $this->assertTrue($p->user->hasPremium());
+        $this->assertNull(PaymentResource::getNavigationBadge());
     }
 
     public function test_daily_sales_email_only_when_there_were_sales(): void

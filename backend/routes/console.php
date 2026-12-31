@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schedule;
 
 // withoutOverlapping(minutes): shared hosting can kill a run half way. Its lock then ends after
 // these minutes; Laravel's default is 24 hours, a whole day without reminders.
-Schedule::command('dugsi:payments-check')->hourly()->withoutOverlapping(30);
+Schedule::command('dugsi:payments-check')->everyMinute()->withoutOverlapping(10);
 Schedule::command('dugsi:backup')->dailyAt('02:00')->timezone('Africa/Mogadishu')->withoutOverlapping(60);
 Schedule::command('dugsi:daily-sales')->dailyAt('08:00')->timezone('Africa/Mogadishu');
 // Webhook ids are only needed to spot repeats within minutes; keep 30 days.

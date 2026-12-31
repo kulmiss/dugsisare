@@ -116,13 +116,25 @@ class PaymentTest extends TestCase
         }
     }
 
-    public function test_no_answer_from_waafipay_leaves_payment_pending(): void
+    public function test_no_answer_from_waafipay_ends_the_payment(): void
     {
-        Http::fake(fn () => throw new ConnectionException('timeout'));
-
-        $this->postJson('/api/v1/payments', ['plan' => 'monthly', 'phone' => '615123456'])
-            ->assertStatus(202)->assertJsonPath('payment.status', 'pending');
+        foreach ([fn () => throw new ConnectionException('timeout'), fn () => Http::response('busy', 503)] as $noAnswer) {
+            Http::swap(new Factory);
+            Http::fake($noAnswer);
+            $this->postJson('/api/v1/payments', ['plan' => 'monthly', 'phone' => '615123456'])
+                ->assertStatus(402) // apps already installed show the message of a 402
+                ->assertJsonPath('code', 'payment_no_answer')
+                ->assertJsonPath('message', 'The payment was not completed.')
+                ->assertJsonPath('payment.message', 'The payment was not completed.')
+                ->assertJsonPath('payment.status', 'expired');
+        }
         $this->assertNull($this->user->refresh()->premium_until);
+        $this->assertSame(0, Payment::where('status', Payment::PENDING)->count());
+        // The admin sees the real reason.
+        $this->assertStringContainsString('No answer from WaafiPay', Payment::first()->response_msg);
+
+        app(Settings::class)->set(['support_whatsapp' => '252615000000']);
+        $this->assertSame('The payment was not completed. Need help? Contact us.', Payment::first()->studentMessage());
     }
 
     /** The app is often in the background while the student types the PIN, and phones lose connections. */
@@ -177,18 +189,23 @@ class PaymentTest extends TestCase
         $this->assertTrue($this->user->refresh()->hasPremium());
     }
 
-    public function test_a_second_payment_while_one_waits_is_refused(): void
+    public function test_a_second_payment_while_one_is_running_is_refused(): void
     {
+        $body = ['plan' => 'monthly', 'phone' => '615123456'];
+        $running = Payment::factory()->create(['user_id' => $this->user->id, 'status' => Payment::PENDING]);
         Http::fake(fn () => throw new ConnectionException('timeout'));
-        $this->postJson('/api/v1/payments', ['plan' => 'monthly', 'phone' => '615123456'])->assertStatus(202);
+        $this->postJson('/api/v1/payments', $body)->assertStatus(409)->assertJsonPath('code', 'payment_in_progress');
+        Http::assertNothingSent();
 
-        $this->postJson('/api/v1/payments', ['plan' => 'monthly', 'phone' => '615123456'])
-            ->assertStatus(409)->assertJsonPath('code', 'payment_in_progress');
-        $this->assertSame(1, Payment::count());
+        // Once it has ended, even with no answer, the student may pay again at once.
+        $running->update(['status' => Payment::EXPIRED]);
+        $this->postJson('/api/v1/payments', $body)->assertJsonPath('code', 'payment_no_answer');
+        $this->postJson('/api/v1/payments', $body)->assertJsonPath('code', 'payment_no_answer');
 
-        // After a few minutes the student may try again.
+        // A payment cut off by a server stop does not block the student for long.
+        $running->update(['status' => Payment::PENDING]);
         Carbon::setTestNow(now()->addMinutes(4));
-        $this->postJson('/api/v1/payments', ['plan' => 'monthly', 'phone' => '615123456'])->assertStatus(202);
+        $this->postJson('/api/v1/payments', $body)->assertJsonPath('code', 'payment_no_answer');
     }
 
     public function test_too_many_attempts_are_stopped(): void

@@ -99,6 +99,18 @@ class WebhookTest extends TestCase
         $this->assertSame(Payment::FAILED, $p->refresh()->status);
     }
 
+    public function test_a_payment_with_no_answer_can_still_be_finished_by_the_webhook(): void
+    {
+        $paid = $this->pending();
+        $declined = $this->pending();
+        Payment::query()->update(['status' => Payment::EXPIRED]);
+        $this->send($this->event($paid), eventId: 'evt_1')->assertOk();
+        $this->send($this->event($declined, 'DECLINED'), eventId: 'evt_2')->assertOk();
+        $this->assertSame(Payment::APPROVED, $paid->refresh()->status);
+        $this->assertTrue($paid->user->hasPremium());
+        $this->assertSame(Payment::FAILED, $declined->refresh()->status);
+    }
+
     public function test_test_ping_is_accepted(): void
     {
         $this->postJson('/api/v1/webhooks/waafipay', ['event' => 'webhook.test'])->assertOk();

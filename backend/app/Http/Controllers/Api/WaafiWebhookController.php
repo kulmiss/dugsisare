@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * WaafiPay tells us the result of a payment here (also for payments that timed out in the app).
+ * WaafiPay tells us the result of a payment here (also for payments that got no answer in time).
  * Signed with HMAC-SHA256 over "{timestamp}.{event_id}.{raw body}".
  */
 class WaafiWebhookController extends Controller
@@ -73,7 +73,7 @@ class WaafiWebhookController extends Controller
             $premium->approve($payment, mb_substr((string) ($pay['transaction_id'] ?? ''), 0, 64), 'webhook', 'Approved (webhook)');
         } elseif (in_array($status, ['DECLINED', 'FAILED', 'CANCELLED'], true)) {
             // Checked in the update itself: the payment may have been approved since it was read above.
-            Payment::whereKey($payment->id)->where('status', Payment::PENDING)->update(['status' => Payment::FAILED, 'response_msg' => ucfirst(strtolower($status)).' (webhook)']);
+            Payment::whereKey($payment->id)->whereIn('status', [Payment::PENDING, Payment::EXPIRED])->update(['status' => Payment::FAILED, 'response_msg' => ucfirst(strtolower($status)).' (webhook)']);
         }
 
         return response('ok', 200);

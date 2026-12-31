@@ -8,7 +8,7 @@ class PurchaseResult
 
     public const FAILED = 'failed';
 
-    public const UNKNOWN = 'unknown'; // no answer: wait for the webhook
+    public const UNKNOWN = 'unknown'; // no answer: the money may or may not have been taken
 
     public function __construct(
         public string $outcome,

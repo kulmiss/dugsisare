@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/widgets/format.dart';
 import 'premium_access.dart';
 
 enum PremiumPlan { monthly, yearly }
@@ -72,11 +73,9 @@ class PayApproved extends PayResult {
   final Payment payment;
 }
 
-class PayPending extends PayResult {
-  const PayPending(this.payment);
-
-  /// Null when the app lost the connection before the server answered.
-  final Payment? payment;
+/// No answer came back. It may still have been paid: the admin sees it and can confirm it.
+class PayNoAnswer extends PayResult {
+  const PayNoAnswer();
 }
 
 class PayFailed extends PayResult {
@@ -115,6 +114,11 @@ class PaymentsRepository {
     String phone,
     String shownPrice,
   ) async {
+    final before =
+        (ref.read(premiumActiveProvider)
+            ? ref.read(premiumControllerProvider)?.until
+            : null) ??
+        ref.read(clockProvider)();
     try {
       final res = await _dio.post<Map<String, dynamic>>(
         '/payments',
@@ -127,7 +131,9 @@ class PaymentsRepository {
       final body = res.data!;
       final payment = Payment.fromJson(body['payment'] as Map<String, dynamic>);
       if (res.statusCode == 402) return PayFailed(body['message'] as String?);
-      if (res.statusCode == 202) return PayPending(payment);
+      if (res.statusCode == 202) {
+        return await _findResult(before); // older servers
+      }
       final premium = body['premium'] as Map<String, dynamic>?;
       final controller = ref.read(premiumControllerProvider.notifier);
       if (premium == null || !await controller.accept(premium)) {
@@ -135,13 +141,13 @@ class PaymentsRepository {
       }
       return PayApproved(payment);
     } on DioException catch (e) {
-      if (_answerLost(e)) return const PayPending(null);
+      if (_answerLost(e)) return await _findResult(before);
       throw toApiException(e);
     }
   }
 
   /// True when the payment was sent but no real answer came back. It may still finish
-  /// on the server, so it must not be shown as failed: the student would pay twice.
+  /// on the server, so the app looks up the result instead of calling it failed.
   static bool _answerLost(DioException e) => switch (e.type) {
     DioExceptionType.receiveTimeout => true,
     // The connection broke while waiting. Without internet it is a SocketException.
@@ -157,18 +163,29 @@ class PaymentsRepository {
     _ => false,
   };
 
-  /// Asks the server about one payment again.
-  Future<Payment> check(int id) async {
-    try {
-      final res = await _dio.get<Map<String, dynamic>>('/payments/$id');
-      final p = Payment.fromJson(res.data!['payment'] as Map<String, dynamic>);
-      if (p.isPaid) {
-        await ref.read(premiumControllerProvider.notifier).refresh();
+  /// Finds out by itself how the payment ended, while the student still sees "Approve on
+  /// your phone". The server ends every payment within about 90 seconds.
+  /// [before] is the Premium end date (or the time) when the payment started: a student
+  /// renewing early has an older paid payment, so only a later end date means "paid now".
+  Future<PayResult> _findResult(DateTime before) async {
+    for (var i = 0; i < 24; i++) {
+      await Future<void>.delayed(const Duration(seconds: 5));
+      final Payment? newest;
+      try {
+        newest = (await history()).firstOrNull;
+      } on ApiException {
+        continue; // Still offline.
       }
-      return p;
-    } on DioException catch (e) {
-      throw toApiException(e);
+      if (newest != null && newest.isPending) continue;
+      if (newest != null &&
+          newest.isPaid &&
+          (newest.periodEnd?.isAfter(before) ?? false)) {
+        await ref.read(premiumControllerProvider.notifier).refresh();
+        return PayApproved(newest);
+      }
+      break;
     }
+    return const PayNoAnswer();
   }
 
   Future<List<Payment>> history() async {
