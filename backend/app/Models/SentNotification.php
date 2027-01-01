@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A notification that was sent: to one student, to a grade, or to every student. One to a whole grade is
+ * A notification that was sent: to one student, to a grade, or to every student. One about a badge (type "badge") is only in the app's list. One to a whole grade is
  * one row, not one for each student. See User::sentNotifications().
  */
 #[Fillable(['user_id', 'grade_id', 'type', 'title', 'body', 'data'])]

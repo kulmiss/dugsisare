@@ -803,21 +803,265 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get badgesLabel => 'STREAK BADGES';
+  String get badgesLabel => 'BADGES';
 
   @override
-  String badgeWeeks(int count) {
-    return '$count weeks';
+  String badgeName(String badge) {
+    String _temp0 = intl.Intl.selectLogic(badge, {
+      'streak_2': 'First Flame',
+      'streak_4': 'Steady Month',
+      'streak_8': 'Strong Habit',
+      'streak_12': 'Full Term',
+      'streak_16': 'On Fire',
+      'streak_20': 'No Breaks',
+      'streak_26': 'Half Year',
+      'streak_39': 'School Year',
+      'streak_52': 'Whole Year',
+      'days_3': 'Good Start',
+      'days_7': 'One Week In',
+      'days_14': 'Two Weeks In',
+      'days_30': 'Thirty Days',
+      'days_50': 'Fifty Days',
+      'days_75': 'Serious Student',
+      'days_100': 'Hundred Days',
+      'days_150': 'Never Tired',
+      'days_200': 'Study Legend',
+      'questions_50': 'First Fifty',
+      'questions_100': 'First Hundred',
+      'questions_250': 'Curious',
+      'questions_500': 'Busy Mind',
+      'questions_1000': 'Thousand Club',
+      'questions_2000': 'Hard Worker',
+      'questions_3000': 'Question Hunter',
+      'questions_5000': 'Unstoppable',
+      'questions_10000': 'Ten Thousand',
+      'correct_25': 'Getting It',
+      'correct_100': 'Right Track',
+      'correct_250': 'Sharp',
+      'correct_500': 'Bright Mind',
+      'correct_1000': 'Know It',
+      'correct_2500': 'Expert',
+      'correct_4000': 'Scholar',
+      'correct_6000': 'Master Mind',
+      'correct_8000': 'Genius',
+      'exams_1': 'First Exam',
+      'exams_3': 'Three Done',
+      'exams_5': 'High Five',
+      'exams_10': 'Top Ten',
+      'exams_20': 'Twenty Strong',
+      'exams_30': 'Exam Runner',
+      'exams_40': 'Exam Pro',
+      'exams_50': 'Fifty Exams',
+      'exams_75': 'Exam Champion',
+      'score_50': 'Halfway There',
+      'score_60': 'Moving Up',
+      'score_70': 'Good Work',
+      'score_80': 'Great Score',
+      'score_85': 'Excellent',
+      'score_90': 'Ninety Club',
+      'score_95': 'Almost Perfect',
+      'score_100': 'Perfect',
+      'perfect_3': 'Perfect Three',
+      'timed_1': 'Real Test',
+      'timed_5': 'Exam Ready',
+      'timed_10': 'Tested',
+      'timed_20': 'Nothing to Fear',
+      'pass_1': 'First Pass',
+      'pass_5': 'Five Passes',
+      'pass_10': 'Ten Passes',
+      'top_3': 'Top Marks',
+      'top_10': 'Top of the Class',
+      'subjects_2': 'Two Subjects',
+      'subjects_4': 'Four Subjects',
+      'subjects_8': 'All-Rounder',
+      'good_subjects_2': 'Good at Two',
+      'good_subjects_4': 'Good at Four',
+      'good_subjects_6': 'Good at Six',
+      'one_subject_100': 'Favourite Subject',
+      'one_subject_500': 'Subject Expert',
+      'one_subject_1000': 'Subject Master',
+      'topics_1': 'Topic Starter',
+      'topics_10': 'Topic Explorer',
+      'topics_50': 'Topic Hero',
+      'strong_topics_1': 'Strong Topic',
+      'strong_topics_5': 'Five Strong Topics',
+      'mistakes_1': 'Try Again',
+      'mistakes_10': 'Mistake Fixer',
+      'mistakes_25': 'Learning Fast',
+      'mistakes_50': 'No Fear of Mistakes',
+      'early': 'Early Bird',
+      'evening': 'Evening Study',
+      'friday': 'Friday Study',
+      'day_50': 'Big Day',
+      'day_100': 'Huge Day',
+      'full_week': 'Seven for Seven',
+      'better_10': 'Better Than Before',
+      'better_25': 'Big Jump',
+      'welcome_back': 'Welcome Back',
+      'premium_start': 'Premium Student',
+      'premium_3': 'Premium Season',
+      'premium_6': 'Premium Half Year',
+      'premium_12': 'Premium Year',
+      'premium_again': 'Still Here',
+      'premium_quizzes_10': 'Premium Start',
+      'premium_quizzes_50': 'Premium Power',
+      'premium_days_20': 'Premium Habit',
+      'premium_questions_500': 'Premium Brain',
+      'premium_exams_5': 'Premium Star',
+      'other': '',
+    });
+    return '$_temp0';
   }
 
   @override
-  String badgeEarned(int count) {
-    return '$count-week badge earned';
+  String badgeHow(String what, int count, String n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Finish $n exams. The same exam counts once a day.',
+      one: 'Finish 1 exam.',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Finish $n exams in Exam mode. The same exam counts once a day.',
+      one: 'Finish 1 exam in Exam mode.',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Get 50% or more in $n exams in Exam mode. The same exam counts once a day.',
+      one: 'Get 50% or more in an exam in Exam mode.',
+    );
+    String _temp3 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Finish $n topic practices.',
+      one: 'Finish 1 topic practice.',
+    );
+    String _temp4 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Get 80% or more in $n topics, after 20 questions of each in topic practice.',
+      one: 'Get 80% or more in 1 topic, after 20 questions of it in topic practice.',
+    );
+    String _temp5 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Finish $n My mistakes practices.',
+      one: 'Finish 1 My mistakes practice.',
+    );
+    String _temp6 = intl.Intl.selectLogic(what, {
+      'streak_weeks': 'Finish a quiz $n weeks in a row.',
+      'study_days': 'Finish a quiz on $n different days.',
+      'questions': 'Answer $n questions.',
+      'correct': 'Get $n answers right.',
+      'exams': '$_temp0',
+      'best_score': 'Get $n% or more in an exam with at least 20 questions.',
+      'perfect_exams':
+          'Get 100% in $n different exams with at least 20 questions.',
+      'exam_mode': '$_temp1',
+      'exam_mode_50': '$_temp2',
+      'exam_mode_80':
+          'Get 80% or more in $n exams in Exam mode. The same exam counts once a day.',
+      'subjects': 'Practise $n different subjects.',
+      'subjects_70': 'Get 70% or more in an exam of $n different subjects.',
+      'one_subject': 'Answer $n questions in one subject.',
+      'topic_sets': '$_temp3',
+      'strong_topics': '$_temp4',
+      'mistake_sets': '$_temp5',
+      'early': 'Finish a quiz between 4 and 7 in the morning.',
+      'evening': 'Finish a quiz between 7 and 10 in the evening.',
+      'friday': 'Finish a quiz on a Friday.',
+      'day_questions': 'Answer $n questions in one day.',
+      'week_days':
+          'Finish a quiz on all 7 days of one week, Saturday to Friday.',
+      'better_by': 'Beat your first score in an exam by $n points.',
+      'came_back': 'Finish a quiz after 14 days or more away.',
+      'premium': 'Become a Premium student.',
+      'premium_months': 'Have Premium for $n months in total.',
+      'premium_payments': 'Pay for Premium a second time.',
+      'premium_quizzes': 'Finish $n quizzes while you have Premium.',
+      'premium_days': 'Study on $n days while you have Premium.',
+      'premium_questions': 'Answer $n questions while you have Premium.',
+      'premium_exams_80':
+          'Get 80% or more in $n different exams while you have Premium.',
+      'other': '',
+    });
+    return '$_temp6';
   }
 
   @override
-  String badgeLocked(int count) {
-    return '$count-week badge, not earned yet';
+  String badgeGroup(String group) {
+    String _temp0 = intl.Intl.selectLogic(group, {
+      'streak': 'WEEKLY STREAK',
+      'days': 'STUDY DAYS',
+      'questions': 'QUESTIONS ANSWERED',
+      'correct': 'CORRECT ANSWERS',
+      'exams': 'EXAMS FINISHED',
+      'score': 'BEST SCORE',
+      'exam_mode': 'EXAM MODE',
+      'subjects': 'SUBJECTS',
+      'practice': 'TOPICS AND MISTAKES',
+      'special': 'SPECIAL',
+      'premium': 'PREMIUM',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get badgesTitle => 'Badges';
+
+  @override
+  String badgesCount(int earned, int total) {
+    return '$earned of $total badges';
+  }
+
+  @override
+  String get badgesSeeAll => 'See all';
+
+  @override
+  String get badgesNone => 'Finish a quiz to earn your first badge.';
+
+  @override
+  String badgeProgress(String done, String target) {
+    return '$done of $target';
+  }
+
+  @override
+  String badgeEarnedOn(String date) {
+    return 'Earned on $date';
+  }
+
+  @override
+  String get badgeIsEarned => 'earned';
+
+  @override
+  String get badgeIsNotEarned => 'not earned yet';
+
+  @override
+  String get badgeNeedsPremium => 'needs Premium';
+
+  @override
+  String get badgeNeedsPremiumBody => 'This badge is for Premium students.';
+
+  @override
+  String newBadges(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You earned $count new badges',
+      one: 'You earned a new badge',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String newBadgeNamed(String name) {
+    return 'New badge: $name';
   }
 
   @override

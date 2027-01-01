@@ -3,10 +3,86 @@ library;
 
 int _int(Object? v, [int fallback = 0]) => (v as num?)?.toInt() ?? fallback;
 
-class StreakBadge {
-  const StreakBadge(this.weeks, this.earned);
-  final int weeks;
-  final bool earned;
+/// One of the 100 badges, and how far the student is.
+class EarnableBadge {
+  const EarnableBadge({
+    required this.key,
+    required this.group,
+    required this.counts,
+    required this.target,
+    required this.progress,
+    this.earnedAt,
+  });
+  final String key;
+  final String group;
+
+  /// What is counted, like "questions".
+  final String counts;
+  final int target;
+  final int progress;
+
+  /// Null: not earned yet.
+  final DateTime? earnedAt;
+  bool get earned => earnedAt != null;
+
+  factory EarnableBadge.fromJson(Map<String, dynamic> j) => EarnableBadge(
+    key: (j['key'] as String?) ?? '',
+    group: (j['group'] as String?) ?? '',
+    counts: (j['counts'] as String?) ?? '',
+    target: _int(j['target'], 1),
+    progress: _int(j['progress']),
+    earnedAt: DateTime.tryParse((j['earned_at'] as String?) ?? ''),
+  );
+}
+
+/// GET /badges.
+class BadgeList {
+  const BadgeList({
+    required this.earned,
+    required this.total,
+    required this.badges,
+  });
+  final int earned;
+  final int total;
+  final List<EarnableBadge> badges;
+
+  /// The groups in the order of the server.
+  Map<String, List<EarnableBadge>> get groups {
+    final map = <String, List<EarnableBadge>>{};
+    for (final b in badges) {
+      (map[b.group] ??= []).add(b);
+    }
+    return map;
+  }
+
+  factory BadgeList.fromJson(Map<String, dynamic> j) => BadgeList(
+    earned: _int(j['earned']),
+    total: _int(j['total']),
+    badges: ((j['badges'] as List?) ?? const [])
+        .cast<Map<String, dynamic>>()
+        .map(EarnableBadge.fromJson)
+        .toList(),
+  );
+}
+
+/// "12 of 100 badges" and the newest ones, for Profile.
+class BadgeSummary {
+  const BadgeSummary({
+    required this.earned,
+    required this.total,
+    required this.latest,
+  });
+  final int earned;
+  final int total;
+
+  /// Keys, newest first.
+  final List<String> latest;
+
+  factory BadgeSummary.fromJson(Map<String, dynamic> j) => BadgeSummary(
+    earned: _int(j['earned']),
+    total: _int(j['total']),
+    latest: ((j['latest'] as List?) ?? const []).whereType<String>().toList(),
+  );
 }
 
 class Streak {
@@ -15,7 +91,6 @@ class Streak {
     required this.best,
     required this.activeThisWeek,
     required this.recentWeeks,
-    required this.badges,
   });
 
   final int current;
@@ -24,18 +99,12 @@ class Streak {
 
   /// Last 12 weeks, oldest first, this week last.
   final List<bool> recentWeeks;
-  final List<StreakBadge> badges;
 
   static const empty = Streak(
     current: 0,
     best: 0,
     activeThisWeek: false,
     recentWeeks: [],
-    badges: [
-      StreakBadge(4, false),
-      StreakBadge(8, false),
-      StreakBadge(12, false),
-    ],
   );
 
   factory Streak.fromJson(Map<String, dynamic> j) => Streak(
@@ -44,12 +113,6 @@ class Streak {
     activeThisWeek: (j['active_this_week'] as bool?) ?? false,
     recentWeeks: ((j['recent_weeks'] as List?) ?? const [])
         .map((e) => e == true)
-        .toList(),
-    badges: ((j['badges'] as List?) ?? const [])
-        .cast<Map<String, dynamic>>()
-        .map(
-          (b) => StreakBadge(_int(b['weeks']), (b['earned'] as bool?) ?? false),
-        )
         .toList(),
   );
 }
@@ -167,10 +230,14 @@ class ProgressSummary {
     required this.exam,
     this.gradeId,
     this.locked = false,
+    this.badges,
   });
 
   /// The scores are for Premium students. The streak still counts.
   final bool locked;
+
+  /// Null when switched off, or from a server without the 100 badges.
+  final BadgeSummary? badges;
 
   /// The grade that was asked for.
   final int? gradeId;
@@ -181,27 +248,30 @@ class ProgressSummary {
   final List<SubjectProgress> subjects;
   final ExamCountdown exam;
 
-  factory ProgressSummary.fromJson(Map<String, dynamic> j, {int? gradeId}) =>
-      ProgressSummary(
-        gradeId: gradeId,
-        locked: j['locked'] == true,
-        quizzesDone: _int(j['quizzes_done']),
-        averagePercent: (j['average_percent'] as num?)?.toInt(),
-        streak: j['streak'] is Map
-            ? Streak.fromJson((j['streak'] as Map).cast<String, dynamic>())
-            : Streak.empty,
-        history: ((j['history'] as List?) ?? const [])
-            .cast<Map<String, dynamic>>()
-            .map(ScorePoint.fromJson)
-            .toList(),
-        subjects: ((j['subjects'] as List?) ?? const [])
-            .cast<Map<String, dynamic>>()
-            .map(SubjectProgress.fromJson)
-            .toList(),
-        exam: ExamCountdown.fromJson(
-          (j['exam'] as Map?)?.cast<String, dynamic>(),
-        ),
-      );
+  factory ProgressSummary.fromJson(
+    Map<String, dynamic> j, {
+    int? gradeId,
+  }) => ProgressSummary(
+    gradeId: gradeId,
+    locked: j['locked'] == true,
+    badges: j['badges'] is Map
+        ? BadgeSummary.fromJson((j['badges'] as Map).cast<String, dynamic>())
+        : null,
+    quizzesDone: _int(j['quizzes_done']),
+    averagePercent: (j['average_percent'] as num?)?.toInt(),
+    streak: j['streak'] is Map
+        ? Streak.fromJson((j['streak'] as Map).cast<String, dynamic>())
+        : Streak.empty,
+    history: ((j['history'] as List?) ?? const [])
+        .cast<Map<String, dynamic>>()
+        .map(ScorePoint.fromJson)
+        .toList(),
+    subjects: ((j['subjects'] as List?) ?? const [])
+        .cast<Map<String, dynamic>>()
+        .map(SubjectProgress.fromJson)
+        .toList(),
+    exam: ExamCountdown.fromJson((j['exam'] as Map?)?.cast<String, dynamic>()),
+  );
 }
 
 class PlanDay {

@@ -12,6 +12,7 @@ import '../../core/content/content_repository.dart';
 import '../../core/storage/prefs.dart';
 import '../../core/widgets/format.dart';
 import '../auth/auth_controller.dart';
+import '../notifications/notification_history.dart';
 import '../premium/premium_access.dart';
 import '../quiz/mistakes.dart';
 import '../quiz/quiz_engine.dart';
@@ -80,6 +81,39 @@ class ProgressRepository {
     }
   }
 
+  // -------------------------------------------------------------- badges
+
+  /// Starts with "progress:", so signing out removes it with the scores.
+  String get _badgesKey => 'progress:badges:$_userId';
+
+  /// All badges. Offline: the saved copy, if there is one.
+  Future<BadgeList> badges() async {
+    if (_userId == null) throw ApiException('signed_out', 401);
+    await flush(); // a quiz that waits can earn one
+    if (!_stillHere) throw ApiException('signed_out', 401);
+    try {
+      final res = await _dio.get<Map<String, dynamic>>('/badges');
+      await _prefs.setString(_badgesKey, jsonEncode(res.data));
+      return BadgeList.fromJson(res.data!);
+    } on DioException catch (e) {
+      final saved = _decode(_prefs.getString(_badgesKey) ?? '');
+      if (saved != null && e.response?.statusCode != 401) {
+        return BadgeList.fromJson(saved);
+      }
+      throw toApiException(e);
+    }
+  }
+
+  /// Remembers how many badges the student has seen on the badges page.
+  /// True when there are more than last time.
+  bool seeBadges(int earned) {
+    final key = 'badges_seen:$_userId';
+    final before = _prefs.getInt(key) ?? 0;
+    if (earned <= before) return false;
+    unawaited(_prefs.setInt(key, earned));
+    return true;
+  }
+
   // ------------------------------------------------------------ attempts
 
   List<Map<String, dynamic>> pending() {
@@ -97,20 +131,22 @@ class ProgressRepository {
 
   /// Keeps a finished quiz on the phone and tries to send it. Questions of several exams
   /// (by topic, or My mistakes) have a subject and no quiz.
-  Future<void> recordAttempt({
+  /// Returns the keys of the badges it earned; none while it waits for internet.
+  Future<List<String>> recordAttempt({
     int? quizId,
     int? subjectId,
     required QuizMode mode,
     required QuizResult result,
   }) async {
     final user = _userId;
-    if (user == null || result.items.isEmpty) return;
+    if (user == null || result.items.isEmpty) return const [];
     final mixed = mode == QuizMode.topic || mode == QuizMode.mistakes;
     if (subjectId != null) {
       await MistakesController.update(_prefs, user, subjectId, result.items);
     }
+    final id = const Uuid().v4();
     final attempt = {
-      'client_id': const Uuid().v4(),
+      'client_id': id,
       if (mixed) 'subject_id': subjectId else 'quiz_id': quizId,
       'mode': mode.name,
       'duration_seconds': result.elapsed.inSeconds,
@@ -128,6 +164,7 @@ class ProgressRepository {
       next.length > 100 ? next.sublist(next.length - 100) : next,
     );
     await flush();
+    return _newBadges.remove(id) ?? const [];
   }
 
   // ------------------------------------------------------------- reports
@@ -168,6 +205,10 @@ class ProgressRepository {
     }
   }
 
+  /// Badges by the id of the quiz that earned them, until its result asks for them.
+  /// Shared like [_sending]: another copy of the repository may send the quiz.
+  static final _newBadges = <String, List<String>>{};
+
   /// Queues being sent right now. Shared by every copy of the repository: the provider
   /// can build a new one while the old one is still sending.
   static final _sending = <String, Future<void>>{};
@@ -189,7 +230,16 @@ class ProgressRepository {
         var drop = item == null;
         if (item != null) {
           try {
-            await _dio.post<Map<String, dynamic>>('/attempts', data: item);
+            final res = await _dio.post<Map<String, dynamic>>(
+              '/attempts',
+              data: item,
+            );
+            if (res.data?['new_badges'] case final List keys
+                when keys.isNotEmpty) {
+              _newBadges['${item['client_id']}'] = [
+                ...keys.whereType<String>(),
+              ];
+            }
             drop = true;
           } on DioException catch (e) {
             // The server refused this one for good (quiz removed, bad data): drop it.
@@ -294,7 +344,13 @@ final progressProvider = FutureProvider<ProgressSummary?>((ref) async {
     },
   );
   ref.onDispose(lifecycle.dispose);
-  return repo.load();
+  final before = repo.saved()?.badges?.earned ?? 0;
+  final summary = await repo.load();
+  // A new badge is in the notifications too: show the dot on the bell.
+  if (ref.mounted && (summary.badges?.earned ?? 0) > before) {
+    ref.invalidate(notificationHistoryProvider);
+  }
+  return summary;
 });
 
 /// The scores of the grade on screen. After a change of grade the old answer stays in
@@ -313,6 +369,11 @@ final streakProvider = Provider<Streak?>((ref) {
   return ref.watch(progressProvider).value?.streak ??
       ref.watch(progressRepositoryProvider).saved()?.streak;
 });
+
+/// The badges page. Loaded again each time it opens.
+final badgesProvider = FutureProvider.autoDispose<BadgeList>(
+  (ref) => ref.watch(progressRepositoryProvider).badges(),
+);
 
 /// True when the study plan is for this student: Premium, or the admin made it free.
 final studyPlanOpenProvider = Provider<bool>(

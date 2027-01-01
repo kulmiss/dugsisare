@@ -16,9 +16,8 @@ import '../auth/sign_in_screen.dart';
 import '../grade/grade_picker.dart';
 import '../notifications/notification_settings_section.dart';
 import '../premium/premium_access.dart';
-import '../progress/progress_models.dart';
+import '../progress/badge_widgets.dart';
 import '../progress/progress_repository.dart';
-import '../progress/progress_widgets.dart';
 import '../region/region_controller.dart';
 import '../region/region_sheet.dart';
 import 'account_actions.dart';
@@ -87,12 +86,12 @@ class ProfileScreen extends ConsumerWidget {
                 onTap: () => context.open('/payments'),
               ),
               const Divider(),
-              if (f.streaks) ...[
-                SectionLabel(l.badgesLabel),
-                BadgeRow(
-                  badges: (ref.watch(streakProvider) ?? Streak.empty).badges,
-                ),
-              ],
+              if (f.streaks)
+                if (ref.watch(gradeProgressProvider)?.badges
+                    case final badges?) ...[
+                  SectionLabel(l.badgesLabel),
+                  BadgesCard(badges: badges),
+                ],
               const NotificationSettingsSection(),
             ] else ...[
               PageTitle(l.profileTitle),

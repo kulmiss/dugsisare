@@ -43,6 +43,8 @@ students only.
 
 Weeks for streaks run Saturday to Friday, Somalia time.
 
+A new badge is not sent to the phone. It is only in the list behind the bell in the app.
+
 ## Where sent notifications are kept
 
 Every notification that goes out is saved for 90 days. The admin sees them on the student's page (tab

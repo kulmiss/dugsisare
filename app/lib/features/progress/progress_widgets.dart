@@ -122,65 +122,6 @@ class StreakCard extends StatelessWidget {
   }
 }
 
-/// Badges for 4, 8 and 12 week streaks. Earned ones are teal.
-class BadgeRow extends StatelessWidget {
-  const BadgeRow({super.key, required this.badges});
-  final List<StreakBadge> badges;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.ds;
-    final l = AppLocalizations.of(context);
-    return Row(
-      children: [
-        for (final (i, b) in badges.indexed) ...[
-          if (i > 0) const SizedBox(width: 10),
-          Expanded(
-            child: Semantics(
-              container: true,
-              label: b.earned ? l.badgeEarned(b.weeks) : l.badgeLocked(b.weeks),
-              excludeSemantics: true,
-              child: Container(
-                key: Key('badge-${b.weeks}'),
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                decoration: BoxDecoration(
-                  color: b.earned ? c.accentSoft : c.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: b.earned
-                        ? c.accent.withValues(alpha: 0.35)
-                        : c.hairline,
-                  ),
-                ),
-                child: Column(
-                  children: [
-                    Icon(
-                      b.earned
-                          ? Icons.workspace_premium
-                          : Icons.workspace_premium_outlined,
-                      size: 26,
-                      color: b.earned ? c.accent : c.muted,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      l.badgeWeeks(b.weeks),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: b.earned ? c.accent : c.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
 /// "142 days to the national exam". Free for everyone.
 class ExamCountdownCard extends ConsumerWidget {
   const ExamCountdownCard({

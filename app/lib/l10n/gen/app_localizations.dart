@@ -1360,26 +1360,98 @@ abstract class AppLocalizations {
   /// No description provided for @badgesLabel.
   ///
   /// In en, this message translates to:
-  /// **'STREAK BADGES'**
+  /// **'BADGES'**
   String get badgesLabel;
 
-  /// No description provided for @badgeWeeks.
+  /// No description provided for @badgeName.
   ///
   /// In en, this message translates to:
-  /// **'{count} weeks'**
-  String badgeWeeks(int count);
+  /// **'{badge, select, streak_2{First Flame} streak_4{Steady Month} streak_8{Strong Habit} streak_12{Full Term} streak_16{On Fire} streak_20{No Breaks} streak_26{Half Year} streak_39{School Year} streak_52{Whole Year} days_3{Good Start} days_7{One Week In} days_14{Two Weeks In} days_30{Thirty Days} days_50{Fifty Days} days_75{Serious Student} days_100{Hundred Days} days_150{Never Tired} days_200{Study Legend} questions_50{First Fifty} questions_100{First Hundred} questions_250{Curious} questions_500{Busy Mind} questions_1000{Thousand Club} questions_2000{Hard Worker} questions_3000{Question Hunter} questions_5000{Unstoppable} questions_10000{Ten Thousand} correct_25{Getting It} correct_100{Right Track} correct_250{Sharp} correct_500{Bright Mind} correct_1000{Know It} correct_2500{Expert} correct_4000{Scholar} correct_6000{Master Mind} correct_8000{Genius} exams_1{First Exam} exams_3{Three Done} exams_5{High Five} exams_10{Top Ten} exams_20{Twenty Strong} exams_30{Exam Runner} exams_40{Exam Pro} exams_50{Fifty Exams} exams_75{Exam Champion} score_50{Halfway There} score_60{Moving Up} score_70{Good Work} score_80{Great Score} score_85{Excellent} score_90{Ninety Club} score_95{Almost Perfect} score_100{Perfect} perfect_3{Perfect Three} timed_1{Real Test} timed_5{Exam Ready} timed_10{Tested} timed_20{Nothing to Fear} pass_1{First Pass} pass_5{Five Passes} pass_10{Ten Passes} top_3{Top Marks} top_10{Top of the Class} subjects_2{Two Subjects} subjects_4{Four Subjects} subjects_8{All-Rounder} good_subjects_2{Good at Two} good_subjects_4{Good at Four} good_subjects_6{Good at Six} one_subject_100{Favourite Subject} one_subject_500{Subject Expert} one_subject_1000{Subject Master} topics_1{Topic Starter} topics_10{Topic Explorer} topics_50{Topic Hero} strong_topics_1{Strong Topic} strong_topics_5{Five Strong Topics} mistakes_1{Try Again} mistakes_10{Mistake Fixer} mistakes_25{Learning Fast} mistakes_50{No Fear of Mistakes} early{Early Bird} evening{Evening Study} friday{Friday Study} day_50{Big Day} day_100{Huge Day} full_week{Seven for Seven} better_10{Better Than Before} better_25{Big Jump} welcome_back{Welcome Back} premium_start{Premium Student} premium_3{Premium Season} premium_6{Premium Half Year} premium_12{Premium Year} premium_again{Still Here} premium_quizzes_10{Premium Start} premium_quizzes_50{Premium Power} premium_days_20{Premium Habit} premium_questions_500{Premium Brain} premium_exams_5{Premium Star} other{}}'**
+  String badgeName(String badge);
 
-  /// No description provided for @badgeEarned.
+  /// No description provided for @badgeHow.
   ///
   /// In en, this message translates to:
-  /// **'{count}-week badge earned'**
-  String badgeEarned(int count);
+  /// **'{what, select, streak_weeks{Finish a quiz {n} weeks in a row.} study_days{Finish a quiz on {n} different days.} questions{Answer {n} questions.} correct{Get {n} answers right.} exams{{count, plural, =1{Finish 1 exam.} other{Finish {n} exams. The same exam counts once a day.}}} best_score{Get {n}% or more in an exam with at least 20 questions.} perfect_exams{Get 100% in {n} different exams with at least 20 questions.} exam_mode{{count, plural, =1{Finish 1 exam in Exam mode.} other{Finish {n} exams in Exam mode. The same exam counts once a day.}}} exam_mode_50{{count, plural, =1{Get 50% or more in an exam in Exam mode.} other{Get 50% or more in {n} exams in Exam mode. The same exam counts once a day.}}} exam_mode_80{Get 80% or more in {n} exams in Exam mode. The same exam counts once a day.} subjects{Practise {n} different subjects.} subjects_70{Get 70% or more in an exam of {n} different subjects.} one_subject{Answer {n} questions in one subject.} topic_sets{{count, plural, =1{Finish 1 topic practice.} other{Finish {n} topic practices.}}} strong_topics{{count, plural, =1{Get 80% or more in 1 topic, after 20 questions of it in topic practice.} other{Get 80% or more in {n} topics, after 20 questions of each in topic practice.}}} mistake_sets{{count, plural, =1{Finish 1 My mistakes practice.} other{Finish {n} My mistakes practices.}}} early{Finish a quiz between 4 and 7 in the morning.} evening{Finish a quiz between 7 and 10 in the evening.} friday{Finish a quiz on a Friday.} day_questions{Answer {n} questions in one day.} week_days{Finish a quiz on all 7 days of one week, Saturday to Friday.} better_by{Beat your first score in an exam by {n} points.} came_back{Finish a quiz after 14 days or more away.} premium{Become a Premium student.} premium_months{Have Premium for {n} months in total.} premium_payments{Pay for Premium a second time.} premium_quizzes{Finish {n} quizzes while you have Premium.} premium_days{Study on {n} days while you have Premium.} premium_questions{Answer {n} questions while you have Premium.} premium_exams_80{Get 80% or more in {n} different exams while you have Premium.} other{}}'**
+  String badgeHow(String what, int count, String n);
 
-  /// No description provided for @badgeLocked.
+  /// No description provided for @badgeGroup.
   ///
   /// In en, this message translates to:
-  /// **'{count}-week badge, not earned yet'**
-  String badgeLocked(int count);
+  /// **'{group, select, streak{WEEKLY STREAK} days{STUDY DAYS} questions{QUESTIONS ANSWERED} correct{CORRECT ANSWERS} exams{EXAMS FINISHED} score{BEST SCORE} exam_mode{EXAM MODE} subjects{SUBJECTS} practice{TOPICS AND MISTAKES} special{SPECIAL} premium{PREMIUM} other{}}'**
+  String badgeGroup(String group);
+
+  /// No description provided for @badgesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Badges'**
+  String get badgesTitle;
+
+  /// No description provided for @badgesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{earned} of {total} badges'**
+  String badgesCount(int earned, int total);
+
+  /// No description provided for @badgesSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get badgesSeeAll;
+
+  /// No description provided for @badgesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish a quiz to earn your first badge.'**
+  String get badgesNone;
+
+  /// No description provided for @badgeProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {target}'**
+  String badgeProgress(String done, String target);
+
+  /// No description provided for @badgeEarnedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Earned on {date}'**
+  String badgeEarnedOn(String date);
+
+  /// No description provided for @badgeIsEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'earned'**
+  String get badgeIsEarned;
+
+  /// No description provided for @badgeIsNotEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'not earned yet'**
+  String get badgeIsNotEarned;
+
+  /// No description provided for @badgeNeedsPremium.
+  ///
+  /// In en, this message translates to:
+  /// **'needs Premium'**
+  String get badgeNeedsPremium;
+
+  /// No description provided for @badgeNeedsPremiumBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This badge is for Premium students.'**
+  String get badgeNeedsPremiumBody;
+
+  /// No description provided for @newBadges.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You earned a new badge} other{You earned {count} new badges}}'**
+  String newBadges(int count);
+
+  /// No description provided for @newBadgeNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'New badge: {name}'**
+  String newBadgeNamed(String name);
 
   /// No description provided for @examCountdownDays.
   ///

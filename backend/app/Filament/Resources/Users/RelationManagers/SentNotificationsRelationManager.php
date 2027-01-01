@@ -28,6 +28,7 @@ class SentNotificationsRelationManager extends RelatedRecords
                     'new_quizzes' => 'New quizzes',
                     'daily_reminder' => 'Study reminder',
                     'streak' => 'Streak warning',
+                    'badge' => 'New badge (in the app only)',
                     default => $state,
                 }),
                 TextColumn::make('sent_to')->label('Sent to')->getStateUsing(fn (SentNotification $record) => match (true) {

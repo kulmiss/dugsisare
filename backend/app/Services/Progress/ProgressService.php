@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  */
 class ProgressService
 {
-    /** Streak lengths (weeks) that earn a badge. */
+    /** The three badges of app versions from before the 100 badges (see Badges). */
     public const BADGES = [4, 8, 12];
 
     /** A topic is weak below this percent... */
