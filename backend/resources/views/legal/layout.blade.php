@@ -26,7 +26,7 @@
 </head>
 <body>
 <main>
-    <div class="brand"><img src="{{ asset('images/mark-teal.svg') }}" alt=""> Dugsi Sare</div>
+    <div class="brand"><img src="{{ asset('images/app-icon.svg') }}" alt=""> Dugsi Sare</div>
     @if (config('dugsi.legal_draft'))
         <div class="draft">Draft. The owner has not approved this text yet.</div>
     @endif
