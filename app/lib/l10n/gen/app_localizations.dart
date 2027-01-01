@@ -565,18 +565,6 @@ abstract class AppLocalizations {
   /// **'of {total}'**
   String ofPages(int total);
 
-  /// No description provided for @offline.
-  ///
-  /// In en, this message translates to:
-  /// **'Offline'**
-  String get offline;
-
-  /// No description provided for @encrypted.
-  ///
-  /// In en, this message translates to:
-  /// **'Encrypted'**
-  String get encrypted;
-
   /// No description provided for @fileDamaged.
   ///
   /// In en, this message translates to:

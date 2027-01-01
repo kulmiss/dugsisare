@@ -150,7 +150,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
               child: Row(
                 children: [
                   SquareIconButton(
@@ -179,23 +179,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                       ],
                     ),
                   ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-              child: Row(
-                children: [
-                  Icon(Icons.check, size: 13, color: c.accent),
-                  const SizedBox(width: 4),
-                  Text(
-                    l.offline,
-                    style: t.bodySmall!.copyWith(color: c.accent),
-                  ),
-                  const SizedBox(width: 14),
-                  Icon(Icons.verified_user_outlined, size: 13, color: c.muted),
-                  const SizedBox(width: 4),
-                  Text(l.encrypted, style: t.bodySmall),
                 ],
               ),
             ),

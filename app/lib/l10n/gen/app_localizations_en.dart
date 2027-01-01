@@ -307,12 +307,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get offline => 'Offline';
-
-  @override
-  String get encrypted => 'Encrypted';
-
-  @override
   String get fileDamaged =>
       'This file could not be opened. Delete it and download it again.';
 

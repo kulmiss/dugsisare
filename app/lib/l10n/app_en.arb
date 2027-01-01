@@ -167,8 +167,6 @@
       }
     }
   },
-  "offline": "Offline",
-  "encrypted": "Encrypted",
   "fileDamaged": "This file could not be opened. Delete it and download it again.",
   "signInToOpen": "Sign in to open files",
   "signInToOpenBody": "Your downloads stay on this phone. Sign in again to open them.",
