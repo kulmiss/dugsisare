@@ -41,10 +41,11 @@ class _BadgesScreenState extends ConsumerState<BadgesScreen> {
       Future.microtask(() {
         // Not for students who switched animations off on their phone.
         if (!mounted || MediaQuery.disableAnimationsOf(context)) return;
+        final dark = Theme.of(context).brightness == Brightness.dark;
         setState(
-          () =>
-              _confetti = {for (final b in list.badges) badgeColors(b.key).$2}
-                  .toList(),
+          () => _confetti = {
+            for (final b in list.badges) badgeColor(b.key, dark: dark),
+          }.toList(),
         );
       });
     }, fireImmediately: true);
