@@ -80,7 +80,7 @@ class RelatedRecordsTest extends AdminTestCase
             $link = "/admin/$path/create?subject_id={$a->id}";
             $model === Quiz::class ? $list->assertDontSee($link) : $list->assertSee($link); // a quiz comes with its exam
         }
-        $this->get("/admin/subjects/{$a->id}/edit")->assertOk()->assertSee('Exam papers')->assertSee('Textbooks')->assertSee('Quizzes');
+        $this->get("/admin/subjects/{$a->id}/edit")->assertOk()->assertSee('Exam papers')->assertSee('Textbooks')->assertSee('Exam quizzes');
     }
 
     public function test_a_student_shows_payments_and_quizzes_done(): void
