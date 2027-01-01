@@ -7,6 +7,7 @@ import '../../core/widgets/ds_widgets.dart';
 import '../../core/widgets/format.dart';
 import '../../core/widgets/math_text.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../progress/badge_widgets.dart';
 import 'question_view.dart';
 import 'quiz_engine.dart';
 
@@ -22,6 +23,7 @@ class ResultView extends StatelessWidget {
     required this.onDone,
     this.onFix,
     this.fixLocked = false,
+    this.badges = const [],
   });
   final String label;
   final QuizResult result;
@@ -37,6 +39,9 @@ class ResultView extends StatelessWidget {
   /// Opens My mistakes. Null hides it: nothing wrong, or switched off.
   final VoidCallback? onFix;
   final bool fixLocked;
+
+  /// Keys of the badges this quiz earned.
+  final List<String> badges;
 
   String _message(AppLocalizations l, List<TopicResult> topics) {
     final praise = isNewBest
@@ -140,6 +145,10 @@ class ResultView extends StatelessWidget {
                   ),
                 ),
                 const Divider(),
+                if (badges.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  NewBadgesCard(keys: badges),
+                ],
                 if (topics.isNotEmpty) ...[
                   SectionLabel(l.byTopic),
                   for (final topic in topics) TopicBar(topic),

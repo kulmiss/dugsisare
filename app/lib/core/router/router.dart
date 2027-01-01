@@ -10,6 +10,7 @@ import '../../features/notifications/notifications_screen.dart';
 import '../../features/premium/payment_history_screen.dart';
 import '../../features/premium/payments.dart';
 import '../../features/premium/premium_screen.dart';
+import '../../features/progress/badges_screen.dart';
 import '../../features/progress/progress_screen.dart';
 import '../../features/progress/study_plan_screen.dart';
 import '../../features/quiz/practice_screen.dart';
@@ -99,6 +100,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           final Payment p => ReceiptScreen(payment: p),
           _ => const PaymentHistoryScreen(),
         },
+      ),
+      GoRoute(
+        path: '/badges',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) =>
+            FeatureGate(isOn: (f) => f.streaks, child: const BadgesScreen()),
       ),
       GoRoute(
         path: '/study-plan',

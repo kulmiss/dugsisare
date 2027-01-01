@@ -9,8 +9,10 @@ use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\QuizAttemptAnswer;
 use App\Models\QuizQuestion;
+use App\Services\Progress\Badges;
 use App\Services\Progress\ProgressService;
 use App\Support\Access;
+use App\Support\Features;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -24,7 +26,7 @@ class ProgressController extends Controller
     /** How old an attempt saved offline may be when it reaches the server. */
     public const MAX_OFFLINE_DAYS = 14;
 
-    public function __construct(private ProgressService $progress, private Access $access) {}
+    public function __construct(private ProgressService $progress, private Access $access, private Badges $badges, private Features $features) {}
 
     /**
      * Saves a finished quiz. The phone sends the chosen options; the server marks them.
@@ -77,8 +79,13 @@ class ProgressController extends Controller
             'is_correct' => $chosen->has($q->id) && $chosen[$q->id] !== null && (int) $chosen[$q->id] === $q->correct_index,
         ]);
 
+        $badgesOn = $this->features->on('streaks');
+        if ($badgesOn) {
+            $this->quietly(fn () => $this->badges->catchUp($user));
+        }
+
         try {
-            $attempt = DB::transaction(function () use ($user, $quiz, $data, $marked, $at) {
+            $attempt = DB::transaction(function () use ($user, $quiz, $data, $marked, $chosen, $at) {
                 $attempt = QuizAttempt::create([
                     'user_id' => $user->id,
                     'quiz_id' => $quiz?->id,
@@ -92,6 +99,7 @@ class ProgressController extends Controller
                     'mode' => $data['mode'],
                     'correct' => $marked->where('is_correct', true)->count(),
                     'total' => $marked->count(),
+                    'answered' => $marked->filter(fn ($m) => $chosen[$m['question_id']] !== null)->count(),
                     'duration_seconds' => min((int) ($data['duration_seconds'] ?? 0), 86400), // left open for days: one day at most
                     'completed_at' => $at,
                 ]);
@@ -110,7 +118,17 @@ class ProgressController extends Controller
             return $this->attemptResponse($existing, 200);
         }
 
+        if ($badgesOn) {
+            $this->quietly(fn () => $this->badges->award($user, $attempt));
+        }
+
         return $this->attemptResponse($attempt, 201);
+    }
+
+    /** The quiz is saved or the scores are loaded, whatever happens to the badges: the next time counts them again. */
+    private function quietly(callable $badges): mixed
+    {
+        return rescue($badges);
     }
 
     /** @return array{Quiz, Collection} */
@@ -159,6 +177,7 @@ class ProgressController extends Controller
                 'percent' => $a->percent(),
             ],
             'streak' => $this->progress->streak($a->user),
+            'new_badges' => $this->features->on('streaks') ? $this->quietly(fn () => $this->badges->earnedBy($a)) ?? [] : [],
         ], $status);
     }
 
@@ -171,7 +190,16 @@ class ProgressController extends Controller
             $summary = ['quizzes_done' => 0, 'average_percent' => null, 'history' => [], 'subjects' => [], 'locked' => true] + $summary;
         }
 
-        return response()->json($summary);
+        // Null when switched off: the app then shows none.
+        $badges = $this->features->on('streaks') ? $this->quietly(fn () => $this->badges->summary($user)) : null;
+
+        return response()->json($summary + ['badges' => $badges]);
+    }
+
+    /** All 100 badges, free for everyone, with how far the student is. */
+    public function badges(Request $request): JsonResponse
+    {
+        return response()->json($this->badges->list($request->user()));
     }
 
     /** Study plan is Premium, unless the admin made it free. The exam countdown alone is free (in /config and /progress). */

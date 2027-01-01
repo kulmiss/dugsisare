@@ -19,6 +19,7 @@ String? pushRoute(Map<String, dynamic> data) {
   int? id(String k) => int.tryParse('${data[k] ?? ''}');
   return switch (data['type']) {
     'daily_reminder' || 'streak' => '/progress',
+    'badge' => '/badges',
     // A new exam quiz opens the page of its exam.
     _ when id('exam_id') != null && id('subject_id') != null =>
       '/subject/${id('subject_id')}/exam/${id('exam_id')}',

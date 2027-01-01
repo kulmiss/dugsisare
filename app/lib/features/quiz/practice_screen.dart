@@ -15,6 +15,7 @@ import '../auth/sign_in_screen.dart';
 import '../gate/no_internet.dart';
 import '../premium/premium_access.dart';
 import '../premium/premium_gate.dart';
+import '../progress/badge_widgets.dart';
 import '../progress/progress_repository.dart';
 import 'mistakes.dart';
 import 'question_view.dart';
@@ -74,8 +75,9 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
     if (_saved || s == null || s.answered == 0) return;
     _saved = true;
     final repo = container.read(progressRepositoryProvider);
+    var badges = const <String>[];
     try {
-      await repo.recordAttempt(
+      badges = await repo.recordAttempt(
         subjectId: widget.subjectId,
         mode: s.mode,
         result: s.result(elapsed: _watch.elapsed, answeredOnly: true),
@@ -87,6 +89,8 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
       ..invalidate(mistakesProvider(widget.subjectId))
       ..invalidate(progressProvider)
       ..invalidate(studyPlanProvider);
+    // There is no result page here, and this page is closed already.
+    if (container.read(featuresProvider).streaks) showNewBadges(badges);
   }
 
   void _leave() => context.canPop() ? context.pop() : context.go('/home');

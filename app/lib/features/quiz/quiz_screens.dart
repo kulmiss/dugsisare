@@ -67,6 +67,9 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
   bool _newBest = false;
   int? _prevLast;
 
+  /// Keys of the badges this quiz earned.
+  List<String> _badges = const [];
+
   /// The score waits on the phone for internet.
   bool _waiting = false;
   final _watch = clock.stopwatch();
@@ -179,8 +182,12 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
     container.read(ratingPromptProvider).quizFinished();
     // Saved on the server for progress and streaks. Offline: kept and sent later.
     unawaited(
-      _saveAttempt(container, s, r).then((sent) {
-        if (!sent && mounted) setState(() => _waiting = true);
+      _saveAttempt(container, s, r).then((saved) {
+        if (!mounted) return;
+        setState(() {
+          _waiting = !saved.sent;
+          _badges = saved.badges;
+        });
       }),
     );
     _finishing = false;
@@ -192,15 +199,16 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
     });
   }
 
-  /// True when the server has it.
-  static Future<bool> _saveAttempt(
+  /// "sent" is true when the server has it.
+  static Future<({bool sent, List<String> badges})> _saveAttempt(
     ProviderContainer container,
     QuizSession s,
     QuizResult r,
   ) async {
     final repo = container.read(progressRepositoryProvider);
+    var badges = const <String>[];
     try {
-      await repo.recordAttempt(
+      badges = await repo.recordAttempt(
         quizId: s.quiz.id,
         subjectId: s.quiz.subjectId > 0 ? s.quiz.subjectId : null,
         mode: s.mode,
@@ -212,7 +220,7 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
     container.invalidate(mistakesProvider(s.quiz.subjectId));
     container.invalidate(progressProvider);
     container.invalidate(studyPlanProvider);
-    return repo.pending().isEmpty;
+    return (sent: repo.pending().isEmpty, badges: badges);
   }
 
   /// Only Exam mode loses something: Practice goes on from the same question later.
@@ -561,6 +569,7 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
       isNewBest: _newBest,
       previous: _prevLast,
       waiting: _waiting,
+      badges: f.streaks ? _badges : const [],
       onDone: () => _leave(context),
       onFix: f.mistakes && quiz.subjectId > 0
           ? () => context.open('/subject/${quiz.subjectId}?tab=mistakes')

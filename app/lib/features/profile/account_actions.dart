@@ -26,6 +26,7 @@ Future<void> deleteAccount(WidgetRef ref) async {
     if (k == 'last_read' ||
         k == 'notification_settings' ||
         k.startsWith('notifications_seen:') ||
+        k.startsWith('badges_seen:') ||
         k.startsWith('page:') ||
         k.startsWith('quiz_') ||
         k.startsWith('progress:') ||

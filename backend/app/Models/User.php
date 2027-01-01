@@ -53,6 +53,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'notify_streak' => 'boolean',
             'reminded_on' => 'date',
             'streak_warned_on' => 'date',
+            'badges_counted_at' => 'datetime',
             'app_authentication_secret' => 'encrypted',
             'app_authentication_recovery_codes' => 'encrypted:array',
         ];

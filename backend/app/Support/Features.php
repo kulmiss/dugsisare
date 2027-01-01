@@ -24,7 +24,7 @@ class Features
         'season_plan' => ['Exam season plan', '3 months of Premium, beside monthly and yearly. Its price is in App settings.'],
         'progress' => ['Progress tab', 'Scores over time and weak topics.'],
         'study_plan' => ['Study plan', 'Daily goal and what to practise first.'],
-        'streaks' => ['Streaks and badges', 'Weekly streak, the badge on Home and the 4/8/12 week badges.'],
+        'streaks' => ['Streaks and badges', 'Weekly streak, its number on Home and the 100 badges.'],
         'exam_countdown' => ['Exam countdown', 'Days to the national exam on Home and Progress.'],
         'notify_new_content' => ['Notification: new exams, solutions and textbooks', ''],
         'notify_new_quizzes' => ['Notification: new exam quizzes', ''],

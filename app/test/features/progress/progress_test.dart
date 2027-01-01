@@ -75,7 +75,6 @@ void main() {
     test('progress parses and finds weak topics', () {
       final p = ProgressSummary.fromJson(progressJson);
       expect(p.streak.current, 3);
-      expect(p.streak.badges.where((b) => b.earned).map((b) => b.weeks), [4]);
       expect(p.history.last.percent, 70);
       expect(p.subjects.first.weakTopics.single.topic, 'Quadratic equations');
       expect(p.exam.daysLeft, 157);
@@ -86,7 +85,7 @@ void main() {
       expect(p.quizzesDone, 0);
       expect(p.averagePercent, isNull);
       expect(p.streak.current, 0);
-      expect(p.streak.badges, hasLength(3));
+      expect(p.badges, isNull);
       expect(p.exam.showOn(DateTime(2026)), isFalse);
     });
 
@@ -528,16 +527,6 @@ void main() {
         'new_content_grade_1',
         'new_quizzes_grade_1',
       });
-    });
-
-    testWidgets('profile shows streak badges', (t) async {
-      await pumpApp(t, prefs: signedInPrefs, api: api(), location: '/profile');
-      final semantics = t.ensureSemantics();
-      await scrollToCenter(t, find.byKey(const Key('badge-4')));
-      expect(find.bySemanticsLabel(l.badgeEarned(4)), findsOneWidget);
-      expect(find.bySemanticsLabel(l.badgeLocked(8)), findsOneWidget);
-      expect(find.bySemanticsLabel(l.badgeLocked(12)), findsOneWidget);
-      semantics.dispose();
     });
 
     testWidgets('signing out clears saved choices', (t) async {
