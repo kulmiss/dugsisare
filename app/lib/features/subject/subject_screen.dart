@@ -2,9 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/api/api_client.dart';
 import '../../core/content/content_repository.dart';
 import '../../core/content/models.dart';
-import '../../core/router/router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
@@ -12,26 +12,58 @@ import '../../core/widgets/fade_in.dart';
 import '../../core/widgets/subject_icon.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../gate/feature_gate.dart';
+import '../gate/no_internet.dart';
 import '../premium/premium_access.dart';
+import '../quiz/mistakes.dart';
+import '../quiz/offline_subjects.dart';
 import 'item_row.dart';
-import 'open_item.dart';
+import 'subject_tabs.dart';
+
+/// The tabs of a subject. The name is also what "?tab=" in the address says.
+enum SubjectTab { exams, topics, mistakes, textbooks }
 
 class SubjectScreen extends ConsumerStatefulWidget {
-  const SubjectScreen({super.key, required this.subjectId});
+  const SubjectScreen({super.key, required this.subjectId, this.tab});
   final int subjectId;
+
+  /// The tab to start with. Null: the first one.
+  final SubjectTab? tab;
 
   @override
   ConsumerState<SubjectScreen> createState() => _SubjectScreenState();
 }
 
 class _SubjectScreenState extends ConsumerState<SubjectScreen> {
-  int _tab = 0;
+  late SubjectTab? _tab = widget.tab;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_tab == SubjectTab.mistakes) _refreshMistakes();
+  }
+
+  void _refreshMistakes() => Future.microtask(() {
+    if (!mounted) return;
+    final premium = ref.read(premiumActiveProvider);
+    if (!premium && ref.read(accessProvider).mistakesPremium) return;
+    ref.read(mistakesProvider(widget.subjectId).notifier).refresh();
+  });
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
     final async = ref.watch(subjectProvider(widget.subjectId));
+    // A saved subject stays complete: a new exam is fetched when the page is opened.
+    ref.listen(subjectProvider(widget.subjectId), (_, now) {
+      final premium = ref.read(premiumActiveProvider);
+      if (now case AsyncData(:final value)
+          when premium || !ref.read(accessProvider).offlinePremium) {
+        ref
+            .read(offlineSubjectsProvider.notifier)
+            .topUp(value, premium: premium);
+      }
+    });
     return Scaffold(
       body: SafeArea(
         child: PhoneWidth(
@@ -39,6 +71,11 @@ class _SubjectScreenState extends ConsumerState<SubjectScreen> {
             trigger: async.hasValue,
             child: switch (async) {
               AsyncData(:final value) => _body(context, value, l, t),
+              AsyncError(:final ApiException error) when error.isOffline =>
+                NoInternetView(
+                  onRetry: () =>
+                      ref.invalidate(subjectProvider(widget.subjectId)),
+                ),
               AsyncError() => Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -125,28 +162,19 @@ class _SubjectScreenState extends ConsumerState<SubjectScreen> {
     TextTheme t,
   ) {
     final f = ref.watch(featuresProvider);
-    // Only the kinds the admin has switched on get a tab.
-    final kinds = [
-      if (f.exams) _Kind.exams,
-      if (f.textbooks) _Kind.textbooks,
-      if (f.quizzes) _Kind.quizzes,
-    ];
-    if (kinds.isEmpty) return const FeatureOffView(showBack: true);
-    final kind = kinds[_tab.clamp(0, kinds.length - 1)];
+    final exams = s.examsFor(f);
+    final hasQuizzes = f.quizzes && s.quizzes.isNotEmpty;
+    // Only what the admin has switched on gets a tab. Topics and My mistakes come from
+    // the exam questions, so a subject without any has neither.
     final tabs = [
-      for (final k in kinds)
-        switch (k) {
-          _Kind.exams => l.tabExams,
-          _Kind.textbooks => l.tabTextbooks,
-          _Kind.quizzes => l.tabQuizzes,
-        },
+      if (f.exams || f.quizzes) SubjectTab.exams,
+      if (f.topics && hasQuizzes) SubjectTab.topics,
+      if (f.mistakes && hasQuizzes) SubjectTab.mistakes,
+      if (f.textbooks) SubjectTab.textbooks,
     ];
-    final items = switch (kind) {
-      _Kind.exams => s.exams,
-      _Kind.textbooks => s.textbooks,
-      _Kind.quizzes => <ContentItem>[],
-    };
-    return RefreshIndicator(
+    if (tabs.isEmpty) return const FeatureOffView(showBack: true);
+    final tab = tabs.contains(_tab) ? _tab! : tabs.first;
+    final list = RefreshIndicator(
       onRefresh: () =>
           ref.read(subjectProvider(widget.subjectId).notifier).reload(),
       child: ListView(
@@ -155,110 +183,90 @@ class _SubjectScreenState extends ConsumerState<SubjectScreen> {
           ..._header(context, name: s.name, icon: s.icon),
           const SizedBox(height: 6),
           Text(
-            subjectMetaText(
-              l,
-              f,
-              exams: s.exams.length,
-              books: s.textbooks.length,
-              quizzes: s.quizzes.length,
-            ),
+            [
+              if (f.exams || f.quizzes) l.countExams(exams.length),
+              if (hasQuizzes) l.countQuestions(s.questionCount),
+              if (f.textbooks) l.countBooks(s.textbooks.length),
+            ].join(' · '),
             style: t.bodySmall,
           ),
-          const SizedBox(height: 18),
+          if (f.offlineQuizzes && hasQuizzes) ...[
+            const SizedBox(height: 14),
+            OfflineCard(subject: s),
+          ],
+          const SizedBox(height: 14),
           if (tabs.length > 1)
             TextTabs(
-              labels: tabs,
-              index: kinds.indexOf(kind),
-              onChanged: (i) => setState(() => _tab = i),
-            ),
-          if (kind != _Kind.quizzes) ...[
-            const SizedBox(height: 8),
-            DownloadAllButton(
-              items: [
-                for (final i in items) ...[i, if (f.solutions) ?i.solution],
+              labels: [
+                for (final k in tabs)
+                  switch (k) {
+                    SubjectTab.exams => l.tabExams,
+                    SubjectTab.topics => l.tabTopics,
+                    SubjectTab.mistakes => l.tabMistakes,
+                    SubjectTab.textbooks => l.tabTextbooks,
+                  },
               ],
+              index: tabs.indexOf(tab),
+              onChanged: (i) {
+                setState(() => _tab = tabs[i]);
+                if (tabs[i] == SubjectTab.mistakes) _refreshMistakes();
+              },
             ),
-            if (items.isEmpty)
-              EmptyState(
-                icon: Icons.inbox_outlined,
-                title: l.itemsEmpty,
-                body: l.nothingYetBody,
-              ),
-            for (final (i, item) in items.indexed) ...[
-              ItemRow(item: item),
-              if (item.solution case final s? when f.solutions)
-                SolutionButton(item: s),
-              if (i < items.length - 1) const Divider(),
-            ],
-          ] else ...[
-            const SizedBox(height: 8),
-            if (s.quizzes.isEmpty)
-              EmptyState(
-                icon: Icons.inbox_outlined,
-                title: l.itemsEmpty,
-                body: l.nothingYetBody,
-              ),
-            for (final q in s.quizzes) ...[
-              _QuizRow(subject: s, quiz: q),
-              const Divider(),
-            ],
-          ],
+          const SizedBox(height: 8),
+          ...switch (tab) {
+            SubjectTab.exams => _exams(l, f, s, exams),
+            SubjectTab.topics => [TopicsTab(subject: s)],
+            SubjectTab.mistakes => [MistakesTab(subject: s)],
+            SubjectTab.textbooks => _textbooks(l, s),
+          },
           const SizedBox(height: 24),
         ],
       ),
     );
-  }
-}
-
-enum _Kind { exams, textbooks, quizzes }
-
-class _QuizRow extends ConsumerWidget {
-  const _QuizRow({required this.subject, required this.quiz});
-  final SubjectDetail subject;
-  final QuizSummary quiz;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = AppLocalizations.of(context);
-    final t = Theme.of(context).textTheme;
-    final c = context.ds;
-    final locked = quiz.isPremium && !ref.watch(premiumActiveProvider);
-    final meta = [
-      l.questionsCount(quiz.questionCount),
-      if (quiz.timeLimitMinutes != null) l.minutesCount(quiz.timeLimitMinutes!),
-    ].join(' · ');
-    return InkWell(
-      onTap: () {
-        if (!canStartQuiz(context, ref, isPremium: quiz.isPremium)) return;
-        context.open('/quiz/${quiz.id}', extra: subject.name);
-      },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        child: Row(
-          children: [
-            const LeadBox(icon: Icons.check_circle_outline),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    quiz.title,
-                    style: t.bodyMedium!.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(meta, style: t.bodySmall),
-                ],
-              ),
-            ),
-            Icon(
-              locked ? Icons.lock_outline : Icons.chevron_right,
-              size: 18,
-              color: c.muted,
-            ),
-          ],
-        ),
-      ),
+    return Column(
+      children: [
+        Expanded(child: list),
+        if (tab == SubjectTab.mistakes) PractiseMistakesButton(subject: s),
+      ],
     );
   }
+
+  List<Widget> _exams(
+    AppLocalizations l,
+    AppFeatures f,
+    SubjectDetail s,
+    List<ContentItem> exams,
+  ) => [
+    if (exams.isEmpty) _empty(l),
+    for (final (i, e) in exams.indexed) ...[
+      if (i > 0) const Divider(),
+      ExamRow(exam: e),
+    ],
+    PremiumOffer(exams: exams),
+    const SizedBox(height: 12),
+    DownloadAllButton(
+      pdfsOnly: true,
+      items: [
+        for (final e in exams) ...[
+          if (f.exams && e.hasPaper) e,
+          if (f.solutions) ?e.solution,
+        ],
+      ],
+    ),
+  ];
+
+  List<Widget> _textbooks(AppLocalizations l, SubjectDetail s) => [
+    DownloadAllButton(items: s.textbooks),
+    if (s.textbooks.isEmpty) _empty(l),
+    for (final (i, book) in s.textbooks.indexed) ...[
+      if (i > 0) const Divider(),
+      ItemRow(item: book),
+    ],
+  ];
+
+  Widget _empty(AppLocalizations l) => EmptyState(
+    icon: Icons.inbox_outlined,
+    title: l.itemsEmpty,
+    body: l.nothingYetBody,
+  );
 }

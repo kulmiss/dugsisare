@@ -67,15 +67,17 @@ void main() {
     await t.tap(find.text(l.finish));
     await settle(t);
 
+    await t.tap(find.text(l.seeAnswers));
+    await settle(t);
     // The review: the question against the right edge, and each answer kept in
     // its own place inside the English sentence.
     await t.scrollUntilVisible(
-      find.text(_prompt),
+      find.text('1. $_prompt'),
       200,
       scrollable: find.byType(Scrollable).last,
     );
-    expect(dir(_prompt), TextDirection.rtl);
-    expect(t.getTopRight(find.text(_prompt)).dx, greaterThan(340));
+    expect(dir('1. $_prompt'), TextDirection.rtl);
+    expect(t.getTopRight(find.text('1. $_prompt')).dx, greaterThan(340));
     expect(
       find.text(l.youChose('\u2068$_wrong\u2069', '\u2068$_right\u2069')),
       findsOneWidget,

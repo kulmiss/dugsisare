@@ -12,8 +12,10 @@ import '../../features/premium/payments.dart';
 import '../../features/premium/premium_screen.dart';
 import '../../features/progress/progress_screen.dart';
 import '../../features/progress/study_plan_screen.dart';
+import '../../features/quiz/practice_screen.dart';
 import '../../features/quiz/quiz_screens.dart';
 import '../../features/reader/reader_screen.dart';
+import '../../features/subject/exam_screen.dart';
 import '../../features/subject/subject_screen.dart';
 import '../analytics/analytics.dart';
 import '../../features/web/web_page_screen.dart';
@@ -109,8 +111,36 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/subject/:id',
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) =>
-            SubjectScreen(subjectId: int.parse(state.pathParameters['id']!)),
+        builder: (context, state) => SubjectScreen(
+          subjectId: int.parse(state.pathParameters['id']!),
+          tab: SubjectTab.values
+              .asNameMap()[state.uri.queryParameters['tab'] ?? ''],
+        ),
+      ),
+      GoRoute(
+        path: '/subject/:id/exam/:exam',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => ExamScreen(
+          subjectId: int.parse(state.pathParameters['id']!),
+          examId: int.parse(state.pathParameters['exam']!),
+        ),
+      ),
+      // One topic ("?topic="), one question of My mistakes ("?question=") or all of them.
+      GoRoute(
+        path: '/practice/:subject',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) {
+          final query = state.uri.queryParameters;
+          final topic = query['topic'];
+          return FeatureGate(
+            isOn: (f) => topic == null ? f.mistakes : f.topics,
+            child: PracticeScreen(
+              subjectId: int.parse(state.pathParameters['subject']!),
+              topic: topic,
+              questionId: int.tryParse(query['question'] ?? ''),
+            ),
+          );
+        },
       ),
       GoRoute(
         path: '/reader',
@@ -134,6 +164,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           child: QuizFlowScreen(
             quizId: int.parse(state.pathParameters['id']!),
             subjectName: (state.extra as String?) ?? '',
+            start: QuizStart.values
+                .asNameMap()[state.uri.queryParameters['mode'] ?? ''],
           ),
         ),
       ),

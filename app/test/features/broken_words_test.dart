@@ -111,7 +111,7 @@ void main() {
           await t.tap(find.text(button));
           await settle(t);
         }
-        expect(find.text(l.tryAgain), findsOneWidget);
+        expect(find.text(l.seeAnswers), findsOneWidget);
         expect(brokenWords(t), isEmpty);
       });
     }

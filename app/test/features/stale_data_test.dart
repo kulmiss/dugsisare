@@ -4,10 +4,11 @@ import 'package:dugsisare/core/router/router.dart';
 import 'package:dugsisare/features/auth/auth_controller.dart';
 import 'package:dugsisare/features/premium/premium_access.dart';
 import 'package:dugsisare/features/progress/progress_repository.dart';
-import 'package:dugsisare/features/quiz/quiz_screens.dart';
 import 'package:dugsisare/l10n/gen/app_localizations_en.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:dugsisare/features/quiz/quiz_store.dart';
 
 import '../helpers/fake_api.dart';
 import '../helpers/premium_signer.dart';

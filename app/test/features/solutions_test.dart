@@ -3,10 +3,11 @@ import 'dart:io';
 
 import 'package:dugsisare/core/content/models.dart';
 import 'package:dugsisare/core/files/download_manager.dart';
+import 'package:dugsisare/core/router/router.dart';
 import 'package:dugsisare/features/premium/premium_access.dart';
 import 'package:dugsisare/features/premium/premium_screen.dart';
 import 'package:dugsisare/features/reader/reader_screen.dart';
-import 'package:dugsisare/features/subject/item_row.dart';
+import 'package:dugsisare/features/subject/exam_screen.dart';
 import 'package:dugsisare/l10n/gen/app_localizations_en.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -84,20 +85,24 @@ void main() {
         AppFeatures.fromJson(f).showsKind(ContentKind.solution);
     expect(shows(const {}), isTrue);
     expect(shows(const {'solutions': false}), isFalse);
-    expect(shows(const {'exams': false}), isFalse);
+    // A solution helps with the quiz too, so it stays without the papers.
+    expect(shows(const {'exams': false}), isTrue);
   });
 
   testWidgets(
     'only a solved exam has the button; free exam, Premium solutions',
     (t) async {
-      final (a, _) = await pumpApp(
+      final (a, c) = await pumpApp(
         t,
         prefs: signedInPrefs,
         api: api(),
-        location: '/subject/1',
+        location: '/subject/1/exam/12',
         overrides: [premiumActiveProvider.overrideWithValue(false)],
       );
-      expect(find.byType(SolutionButton), findsOneWidget);
+      expect(find.byType(PaperRow), findsOneWidget);
+      c.read(routerProvider).go('/subject/1/exam/11');
+      await settle(t);
+      expect(find.byType(PaperRow), findsNWidgets(2));
       await t.tap(find.text(l.solutions));
       await settle(t);
       expect(find.byType(PremiumScreen), findsOneWidget);
@@ -112,7 +117,7 @@ void main() {
       t,
       prefs: signedInPrefs,
       api: api(premium: false),
-      location: '/subject/1',
+      location: '/subject/1/exam/11',
     );
     await t.tap(find.text(l.solutions));
     await settle(t, rounds: 40);
@@ -179,6 +184,8 @@ void main() {
         location: '/subject/1',
         overrides: [premiumActiveProvider.overrideWithValue(false)],
       );
+      await t.ensureVisible(find.textContaining('Download all'));
+      await t.pump();
       await t.tap(find.textContaining('Download all'));
       await settle(t, rounds: 60);
       expect(fileRequests(a), [
@@ -195,10 +202,10 @@ void main() {
       t,
       prefs: signedInPrefs,
       api: api(features: const {'solutions': false}),
-      location: '/subject/1',
+      location: '/subject/1/exam/11',
     );
-    expect(find.text('Mathematics 2024'), findsOneWidget);
-    expect(find.byType(SolutionButton), findsNothing);
+    expect(find.text(l.readExam), findsOneWidget);
+    expect(find.text(l.solutions), findsNothing);
   });
 
   testWidgets('fits a small phone with the largest text', (t) async {
@@ -206,12 +213,12 @@ void main() {
       t,
       prefs: signedInPrefs,
       api: api(),
-      location: '/subject/1',
+      location: '/subject/1/exam/11',
       screen: const Size(320, 568),
       textScale: 2,
     );
     await t.scrollUntilVisible(
-      find.byType(SolutionButton),
+      find.text(l.solutions),
       100,
       scrollable: find.byType(Scrollable).first,
     );

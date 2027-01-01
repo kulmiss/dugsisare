@@ -58,7 +58,7 @@ void main() {
     unawaited(c.read(routerProvider).push('/subject/1'));
     await settle(t);
     expect(t.getSemantics(find.text(l.tabExams)), chosen(true));
-    expect(t.getSemantics(find.text(l.tabQuizzes)), chosen(false));
+    expect(t.getSemantics(find.text(l.tabTopics)), chosen(false));
 
     c.read(routerProvider).go('/profile');
     await settle(t);

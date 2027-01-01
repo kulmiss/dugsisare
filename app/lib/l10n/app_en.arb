@@ -9,15 +9,15 @@
   "welcome1Body": "Exam papers for every subject in your grade, newest year first.",
   "welcome2Title": "Textbooks, offline",
   "welcome2Body": "Download once. Read anywhere, even without internet.",
-  "welcome3Title": "Quick quizzes",
-  "welcome3Body": "Practise with short quizzes. See your score and try again.",
+  "welcome3Title": "Real exam questions",
+  "welcome3Body": "Practise with the questions of past exams. See your score and what to practise next.",
   "signInHeadline": "Prepare for\nexams, calmly.",
   "signInBody": "Everything for your exams in one quiet place. No ads.",
   "signInPoint1": "Past exam papers",
   "signInPoint1Sub": "Every subject in your grade",
   "signInPoint2": "Textbooks",
   "signInPoint2Sub": "Student books and guides, Grades 8 to 12",
-  "signInPoint3": "Quizzes",
+  "signInPoint3": "Exam questions",
   "signInPoint3Sub": "Practice or exam mode",
   "continueWithGoogle": "Continue with Google",
   "signInLegal": "By continuing you agree to the Terms and Privacy Policy.",
@@ -285,11 +285,10 @@
   "itemsEmpty": "Nothing here yet",
   "quizLabelPlain": "QUIZ",
   "premiumKicker": "DUGSI SARE PREMIUM",
-  "premiumHeadline": "Everything for the national exam.",
-  "premiumBenefit1": "Every past exam paper",
-  "premiumBenefit2": "All textbooks",
-  "premiumBenefit3": "All quizzes, with timer and score",
-  "premiumBenefit4": "Download anything to read offline",
+  "premiumHeadline": "Every exam, every year.",
+  "premiumBenefit1": "Every question, in Practice and Exam mode",
+  "premiumBenefit2": "Solutions, Topics and My mistakes",
+  "premiumBenefit3": "Quizzes without internet",
   "planYearly": "Yearly",
   "planMonthly": "Monthly",
   "planGift": "Gift",
@@ -301,15 +300,7 @@
       }
     }
   },
-  "planYearlySub": "{perMonth} a month, paid once a year",
-  "@planYearlySub": {
-    "placeholders": {
-      "perMonth": {
-        "type": "String"
-      }
-    }
-  },
-  "planMonthlySub": "Paid once a month",
+  "planMonthlySub": "1 month, paid once",
   "walletNumber": "Wallet number",
   "walletNumberHint": "61 234 5678",
   "walletNumberInvalid": "Enter your 9-digit wallet number, like 61 234 5678.",
@@ -341,16 +332,6 @@
   "premiumAddTime": "Pay again to add more time.",
   "getPremium": "Get Premium",
   "getPremiumSub": "{monthly} a month or {yearly} a year",
-  "@getPremiumSub": {
-    "placeholders": {
-      "monthly": {
-        "type": "String"
-      },
-      "yearly": {
-        "type": "String"
-      }
-    }
-  },
   "premiumEndsInDays": "{days, plural, =1{Your Premium ends tomorrow} other{Your Premium ends in {days} days}}",
   "@premiumEndsInDays": {
     "placeholders": {
@@ -416,8 +397,8 @@
   "navProgress": "Progress",
   "progressTitle": "Progress",
   "progressSignIn": "Sign in to keep your quiz scores, weak topics and weekly streak.",
-  "progressEmptyTitle": "No quizzes yet",
-  "progressEmptyBody": "Finish a quiz to see your scores and weak topics here.",
+  "progressEmptyTitle": "No scores yet",
+  "progressEmptyBody": "Finish an exam quiz to see your scores and weak topics here.",
   "streakWeeks": "{count, plural, =1{1 week streak} other{{count} week streak}}",
   "@streakWeeks": {
     "placeholders": {
@@ -496,15 +477,8 @@
   },
   "scoresLabel": "SCORES",
   "averageScore": "Average",
-  "quizzesDone": "Quizzes",
-  "lastScores": "{count, plural, =1{Last quiz} other{Last {count} quizzes}}",
-  "@lastScores": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
+  "quizzesDone": "Exams done",
+  "lastScores": "{count, plural, =1{Last exam} other{Last {count} exams}}",
   "subjectsProgressLabel": "BY SUBJECT",
   "weakTopics": "Weak: {topics}",
   "@weakTopics": {
@@ -550,12 +524,12 @@
   },
   "thisWeekLabel": "THIS WEEK",
   "focusLabel": "PRACTISE FIRST",
-  "focusEmpty": "No weak topics yet. Keep doing quizzes and we will show what to practise.",
-  "nextQuizLabel": "TODAY'S QUIZ",
+  "focusEmpty": "No weak topics yet. Keep practising and we will show what to work on.",
+  "nextQuizLabel": "NEXT EXAM",
   "goalSaveFailed": "Could not save. Check your internet and try again.",
   "notificationsLabel": "NOTIFICATIONS",
   "notifyNewContent": "New exams and textbooks",
-  "notifyNewQuizzes": "New quizzes",
+  "notifyNewQuizzes": "New exam quizzes",
   "notifyDailyReminder": "Daily study reminder",
   "notifyStreak": "Streak warning",
   "notifyStreakSub": "Friday evening, if no quiz yet this week",
@@ -614,5 +588,363 @@
   "paymentInProgress": "Please wait a few minutes before you pay again.",
   "tooManyPayments": "Too many payment attempts. Please try again in 30 minutes.",
   "priceChanged": "The price has changed. Nothing was paid. Check the new price, then pay again.",
-  "premiumFull": "You already have Premium for many years. You do not need to pay again."
+  "premiumFull": "You already have Premium for many years. You do not need to pay again.",
+  "planYearlySub": "12 months, paid once",
+  "planSeason": "Exam season",
+  "planSeasonSub": "3 months, paid once",
+  "@getPremiumSub": {
+    "placeholders": {
+      "monthly": {
+        "type": "String"
+      },
+      "yearly": {
+        "type": "String"
+      }
+    }
+  },
+  "@lastScores": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tabTopics": "Topics",
+  "tabMistakes": "My mistakes",
+  "countQuestions": "{count, plural, =1{1 question} other{{count} questions}}",
+  "@countQuestions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tryFree": "Try {count} free",
+  "@tryFree": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bestPercent": "Best {percent}%",
+  "@bestPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "practiseEveryYear": "Practise every year",
+  "practiseEveryYearBody": "Premium opens all exams, topics and My mistakes.",
+  "downloadAllPdfs": "Download all PDFs · {size}",
+  "@downloadAllPdfs": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "seePremium": "See Premium",
+  "fromPrice": "From {price} a month",
+  "@fromPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "topicsGateTitle": "Practise one topic at a time",
+  "topicsGateBody": "Real exam questions from every year, grouped by topic, so you can work on your weak ones first.",
+  "mistakesGateTitle": "Fix your mistakes",
+  "mistakesGateBody": "Every question you get wrong is saved here, so you can try it again until you get it right.",
+  "progressGateTitle": "See your progress",
+  "progressGateBody": "Your scores over time and your weak topics.",
+  "practiseFirst": "PRACTISE FIRST",
+  "otherTopics": "OTHER TOPICS",
+  "topicsLabel": "TOPICS",
+  "mistakesHelp": "Answer a question right and it leaves this list.",
+  "mistakesEmpty": "No mistakes to fix",
+  "mistakesEmptyBody": "Questions you get wrong in an exam quiz are saved here.",
+  "signInToMistakes": "Sign in to save your mistakes and try them again.",
+  "practiseCount": "{count, plural, =1{Practise 1 question} other{Practise {count} questions}}",
+  "@practiseCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "andMore": "{count, plural, =1{And 1 more} other{And {count} more}}",
+  "@andMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "questionSource": "{year}, question {number}",
+  "@questionSource": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "questionNumber": "question {number}",
+  "@questionNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "offlineDownload": "Download for offline",
+  "offlineAll": "All quizzes in {subject}, {size}",
+  "@offlineAll": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineDownloading": "Downloading {subject}",
+  "@offlineDownloading": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineSaved": "Saved on this phone",
+  "offlineSavedBody": "Your quizzes work without internet",
+  "offlineFailed": "Download stopped. Tap to try again.",
+  "offlineSubjects": "SUBJECTS",
+  "offlineFiles": "PDF FILES",
+  "offlineNone": "No subject saved yet. Open a subject and tap Download for offline.",
+  "offlineDeleteTitle": "Delete {subject}?",
+  "@offlineDeleteTitle": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineDeleteBody": "Its quizzes will need internet again. Your scores stay.",
+  "deleteNamed": "Delete {name}",
+  "@deleteNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noInternetTitle": "You have no internet.",
+  "noInternetBody": "Subjects you saved still work. To save one, open it with internet and tap Download for offline.",
+  "goToDownloads": "Go to Downloads",
+  "nationalExam": "National exam {year}",
+  "@nationalExam": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "hoursCount": "{count, plural, =1{1 hour} other{{count} hours}}",
+  "@hoursCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursMinutes": "{hours} h {minutes} min",
+  "@hoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "sectionQuiz": "QUIZ",
+  "sectionQuizPremium": "QUIZ · PREMIUM",
+  "sectionPapers": "PAPERS",
+  "practiceCardBody": "See the answer and the steps after each question.",
+  "examCard": "Exam mode",
+  "examCardBody": "{count, plural, =1{1 question} other{All {count} questions}} in {time}, like the real exam. Your score comes at the end.",
+  "@examCardBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "examCardBodyNoTime": "All the questions, like the real exam. Your score comes at the end.",
+  "continueFrom": "Continue from question {number}",
+  "@continueFrom": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "tryFreeQuestions": "{count, plural, =1{Try 1 question free} other{Try {count} questions free}}",
+  "@tryFreeQuestions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "usedFree": "You used your free questions",
+  "bestScoreLong": "Best score {correct} / {total}",
+  "@bestScoreLong": {
+    "placeholders": {
+      "correct": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "readExam": "Read exam",
+  "readExamBody": "The original paper, PDF",
+  "solutionsBody": "Every question solved, PDF",
+  "examGone": "This exam is not in the app any more.",
+  "practiceAt": "Practice, question {number} of {total}",
+  "@practiceAt": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "freeQuestionOf": "Free question {number} of {total}",
+  "@freeQuestionOf": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "back": "Back",
+  "correctDot": "Correct.",
+  "notQuiteAnswer": "Not quite. The answer is {letter}.",
+  "@notQuiteAnswer": {
+    "placeholders": {
+      "letter": {
+        "type": "String"
+      }
+    }
+  },
+  "stepLabel": "Step {number}",
+  "@stepLabel": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "pictureOf": "Picture for the question",
+  "pictureFailed": "The picture did not load. Tap to try again.",
+  "savedAnswers": "Your answers are saved on this phone.",
+  "reportTitle": "Report a mistake",
+  "reportBody": "What is wrong with this question?",
+  "reportAnswer": "The answer is wrong",
+  "reportUnclear": "The question is not clear",
+  "reportPicture": "The picture or formula is wrong",
+  "reportOther": "Something else",
+  "reportThanks": "Thank you. A teacher will check this question.",
+  "reportLater": "Saved. We send it when you have internet.",
+  "score": "Score",
+  "resultGood": "Good work.",
+  "resultTopic": "{topic} needs the most practice.",
+  "@resultTopic": {
+    "placeholders": {
+      "topic": {
+        "type": "String"
+      }
+    }
+  },
+  "byTopic": "BY TOPIC",
+  "toFix": "{count, plural, =1{1 question to fix} other{{count} questions to fix}}",
+  "@toFix": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "toFixBody": "Saved in My mistakes",
+  "seeAnswers": "See answers",
+  "allAnswers": "All answers",
+  "rightWrong": "{right} right · {wrong} wrong",
+  "@rightWrong": {
+    "placeholders": {
+      "right": {
+        "type": "int"
+      },
+      "wrong": {
+        "type": "int"
+      }
+    }
+  },
+  "answerIs": "Answer: {answer}",
+  "@answerIs": {
+    "placeholders": {
+      "answer": {
+        "type": "String"
+      }
+    }
+  },
+  "sentLater": "Saved. Your score is sent when you have internet.",
+  "offerTitle": "{count, plural, =1{You finished your free question.} other{You finished your {count} free questions.}}",
+  "@offerTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "offerScore": "You got {right} of {total} right.",
+  "@offerScore": {
+    "placeholders": {
+      "right": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "offerBody": "{count, plural, =0{Premium opens every exam of every year.} =1{This exam has 1 more question. Premium opens it, and every other year.} other{This exam has {count} more questions. Premium opens all of them, and every other year.}}",
+  "@offerBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "offerSeason": "Exam season plan",
+  "offerYearly": "Yearly plan",
+  "notNow": "Not now"
 }

@@ -50,6 +50,7 @@ void main() {
             ),
           ],
         );
+        await t.scrollUntilVisible(find.text(item.title), 100);
         expect(find.text(item.title), findsOneWidget);
         expect(find.text(words), findsOneWidget);
         expect(find.text(l.nothingSaved), findsNothing);

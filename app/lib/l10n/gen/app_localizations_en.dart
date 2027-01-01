@@ -39,11 +39,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Download once. Read anywhere, even without internet.';
 
   @override
-  String get welcome3Title => 'Quick quizzes';
+  String get welcome3Title => 'Real exam questions';
 
   @override
   String get welcome3Body =>
-      'Practise with short quizzes. See your score and try again.';
+      'Practise with the questions of past exams. See your score and what to practise next.';
 
   @override
   String get signInHeadline => 'Prepare for\nexams, calmly.';
@@ -65,7 +65,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInPoint2Sub => 'Student books and guides, Grades 8 to 12';
 
   @override
-  String get signInPoint3 => 'Quizzes';
+  String get signInPoint3 => 'Exam questions';
 
   @override
   String get signInPoint3Sub => 'Practice or exam mode';
@@ -524,19 +524,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get premiumKicker => 'DUGSI SARE PREMIUM';
 
   @override
-  String get premiumHeadline => 'Everything for the national exam.';
+  String get premiumHeadline => 'Every exam, every year.';
 
   @override
-  String get premiumBenefit1 => 'Every past exam paper';
+  String get premiumBenefit1 => 'Every question, in Practice and Exam mode';
 
   @override
-  String get premiumBenefit2 => 'All textbooks';
+  String get premiumBenefit2 => 'Solutions, Topics and My mistakes';
 
   @override
-  String get premiumBenefit3 => 'All quizzes, with timer and score';
-
-  @override
-  String get premiumBenefit4 => 'Download anything to read offline';
+  String get premiumBenefit3 => 'Quizzes without internet';
 
   @override
   String get planYearly => 'Yearly';
@@ -553,12 +550,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String planYearlySub(String perMonth) {
-    return '$perMonth a month, paid once a year';
-  }
-
-  @override
-  String get planMonthlySub => 'Paid once a month';
+  String get planMonthlySub => '1 month, paid once';
 
   @override
   String get walletNumber => 'Wallet number';
@@ -760,11 +752,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sign in to keep your quiz scores, weak topics and weekly streak.';
 
   @override
-  String get progressEmptyTitle => 'No quizzes yet';
+  String get progressEmptyTitle => 'No scores yet';
 
   @override
   String get progressEmptyBody =>
-      'Finish a quiz to see your scores and weak topics here.';
+      'Finish an exam quiz to see your scores and weak topics here.';
 
   @override
   String streakWeeks(int count) {
@@ -849,15 +841,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get averageScore => 'Average';
 
   @override
-  String get quizzesDone => 'Quizzes';
+  String get quizzesDone => 'Exams done';
 
   @override
   String lastScores(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Last $count quizzes',
-      one: 'Last quiz',
+      other: 'Last $count exams',
+      one: 'Last exam',
     );
     return '$_temp0';
   }
@@ -915,10 +907,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get focusEmpty =>
-      'No weak topics yet. Keep doing quizzes and we will show what to practise.';
+      'No weak topics yet. Keep practising and we will show what to work on.';
 
   @override
-  String get nextQuizLabel => 'TODAY\'S QUIZ';
+  String get nextQuizLabel => 'NEXT EXAM';
 
   @override
   String get goalSaveFailed =>
@@ -931,7 +923,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifyNewContent => 'New exams and textbooks';
 
   @override
-  String get notifyNewQuizzes => 'New quizzes';
+  String get notifyNewQuizzes => 'New exam quizzes';
 
   @override
   String get notifyDailyReminder => 'Daily study reminder';
@@ -1067,4 +1059,423 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get premiumFull =>
       'You already have Premium for many years. You do not need to pay again.';
+
+  @override
+  String get planYearlySub => '12 months, paid once';
+
+  @override
+  String get planSeason => 'Exam season';
+
+  @override
+  String get planSeasonSub => '3 months, paid once';
+
+  @override
+  String get tabTopics => 'Topics';
+
+  @override
+  String get tabMistakes => 'My mistakes';
+
+  @override
+  String countQuestions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count questions',
+      one: '1 question',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tryFree(int count) {
+    return 'Try $count free';
+  }
+
+  @override
+  String bestPercent(int percent) {
+    return 'Best $percent%';
+  }
+
+  @override
+  String get practiseEveryYear => 'Practise every year';
+
+  @override
+  String get practiseEveryYearBody =>
+      'Premium opens all exams, topics and My mistakes.';
+
+  @override
+  String downloadAllPdfs(String size) {
+    return 'Download all PDFs · $size';
+  }
+
+  @override
+  String get seePremium => 'See Premium';
+
+  @override
+  String fromPrice(String price) {
+    return 'From $price a month';
+  }
+
+  @override
+  String get topicsGateTitle => 'Practise one topic at a time';
+
+  @override
+  String get topicsGateBody =>
+      'Real exam questions from every year, grouped by topic, so you can work on your weak ones first.';
+
+  @override
+  String get mistakesGateTitle => 'Fix your mistakes';
+
+  @override
+  String get mistakesGateBody =>
+      'Every question you get wrong is saved here, so you can try it again until you get it right.';
+
+  @override
+  String get progressGateTitle => 'See your progress';
+
+  @override
+  String get progressGateBody => 'Your scores over time and your weak topics.';
+
+  @override
+  String get practiseFirst => 'PRACTISE FIRST';
+
+  @override
+  String get otherTopics => 'OTHER TOPICS';
+
+  @override
+  String get topicsLabel => 'TOPICS';
+
+  @override
+  String get mistakesHelp => 'Answer a question right and it leaves this list.';
+
+  @override
+  String get mistakesEmpty => 'No mistakes to fix';
+
+  @override
+  String get mistakesEmptyBody =>
+      'Questions you get wrong in an exam quiz are saved here.';
+
+  @override
+  String get signInToMistakes =>
+      'Sign in to save your mistakes and try them again.';
+
+  @override
+  String practiseCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Practise $count questions',
+      one: 'Practise 1 question',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String andMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'And $count more',
+      one: 'And 1 more',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String questionSource(String year, int number) {
+    return '$year, question $number';
+  }
+
+  @override
+  String questionNumber(int number) {
+    return 'question $number';
+  }
+
+  @override
+  String get offlineDownload => 'Download for offline';
+
+  @override
+  String offlineAll(String subject, String size) {
+    return 'All quizzes in $subject, $size';
+  }
+
+  @override
+  String offlineDownloading(String subject) {
+    return 'Downloading $subject';
+  }
+
+  @override
+  String get offlineSaved => 'Saved on this phone';
+
+  @override
+  String get offlineSavedBody => 'Your quizzes work without internet';
+
+  @override
+  String get offlineFailed => 'Download stopped. Tap to try again.';
+
+  @override
+  String get offlineSubjects => 'SUBJECTS';
+
+  @override
+  String get offlineFiles => 'PDF FILES';
+
+  @override
+  String get offlineNone =>
+      'No subject saved yet. Open a subject and tap Download for offline.';
+
+  @override
+  String offlineDeleteTitle(String subject) {
+    return 'Delete $subject?';
+  }
+
+  @override
+  String get offlineDeleteBody =>
+      'Its quizzes will need internet again. Your scores stay.';
+
+  @override
+  String deleteNamed(String name) {
+    return 'Delete $name';
+  }
+
+  @override
+  String get noInternetTitle => 'You have no internet.';
+
+  @override
+  String get noInternetBody =>
+      'Subjects you saved still work. To save one, open it with internet and tap Download for offline.';
+
+  @override
+  String get goToDownloads => 'Go to Downloads';
+
+  @override
+  String nationalExam(String year) {
+    return 'National exam $year';
+  }
+
+  @override
+  String hoursCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hoursMinutes(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String get sectionQuiz => 'QUIZ';
+
+  @override
+  String get sectionQuizPremium => 'QUIZ · PREMIUM';
+
+  @override
+  String get sectionPapers => 'PAPERS';
+
+  @override
+  String get practiceCardBody =>
+      'See the answer and the steps after each question.';
+
+  @override
+  String get examCard => 'Exam mode';
+
+  @override
+  String examCardBody(int count, String time) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'All $count questions',
+      one: '1 question',
+    );
+    return '$_temp0 in $time, like the real exam. Your score comes at the end.';
+  }
+
+  @override
+  String get examCardBodyNoTime =>
+      'All the questions, like the real exam. Your score comes at the end.';
+
+  @override
+  String continueFrom(int number) {
+    return 'Continue from question $number';
+  }
+
+  @override
+  String tryFreeQuestions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Try $count questions free',
+      one: 'Try 1 question free',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get usedFree => 'You used your free questions';
+
+  @override
+  String bestScoreLong(int correct, int total) {
+    return 'Best score $correct / $total';
+  }
+
+  @override
+  String get readExam => 'Read exam';
+
+  @override
+  String get readExamBody => 'The original paper, PDF';
+
+  @override
+  String get solutionsBody => 'Every question solved, PDF';
+
+  @override
+  String get examGone => 'This exam is not in the app any more.';
+
+  @override
+  String practiceAt(int number, int total) {
+    return 'Practice, question $number of $total';
+  }
+
+  @override
+  String freeQuestionOf(int number, int total) {
+    return 'Free question $number of $total';
+  }
+
+  @override
+  String get back => 'Back';
+
+  @override
+  String get correctDot => 'Correct.';
+
+  @override
+  String notQuiteAnswer(String letter) {
+    return 'Not quite. The answer is $letter.';
+  }
+
+  @override
+  String stepLabel(int number) {
+    return 'Step $number';
+  }
+
+  @override
+  String get pictureOf => 'Picture for the question';
+
+  @override
+  String get pictureFailed => 'The picture did not load. Tap to try again.';
+
+  @override
+  String get savedAnswers => 'Your answers are saved on this phone.';
+
+  @override
+  String get reportTitle => 'Report a mistake';
+
+  @override
+  String get reportBody => 'What is wrong with this question?';
+
+  @override
+  String get reportAnswer => 'The answer is wrong';
+
+  @override
+  String get reportUnclear => 'The question is not clear';
+
+  @override
+  String get reportPicture => 'The picture or formula is wrong';
+
+  @override
+  String get reportOther => 'Something else';
+
+  @override
+  String get reportThanks => 'Thank you. A teacher will check this question.';
+
+  @override
+  String get reportLater => 'Saved. We send it when you have internet.';
+
+  @override
+  String get score => 'Score';
+
+  @override
+  String get resultGood => 'Good work.';
+
+  @override
+  String resultTopic(String topic) {
+    return '$topic needs the most practice.';
+  }
+
+  @override
+  String get byTopic => 'BY TOPIC';
+
+  @override
+  String toFix(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count questions to fix',
+      one: '1 question to fix',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get toFixBody => 'Saved in My mistakes';
+
+  @override
+  String get seeAnswers => 'See answers';
+
+  @override
+  String get allAnswers => 'All answers';
+
+  @override
+  String rightWrong(int right, int wrong) {
+    return '$right right · $wrong wrong';
+  }
+
+  @override
+  String answerIs(String answer) {
+    return 'Answer: $answer';
+  }
+
+  @override
+  String get sentLater => 'Saved. Your score is sent when you have internet.';
+
+  @override
+  String offerTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You finished your $count free questions.',
+      one: 'You finished your free question.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String offerScore(int right, int total) {
+    return 'You got $right of $total right.';
+  }
+
+  @override
+  String offerBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'This exam has $count more questions. Premium opens all of them, and every other year.',
+      one: 'This exam has 1 more question. Premium opens it, and every other year.',
+      zero: 'Premium opens every exam of every year.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get offerSeason => 'Exam season plan';
+
+  @override
+  String get offerYearly => 'Yearly plan';
+
+  @override
+  String get notNow => 'Not now';
 }

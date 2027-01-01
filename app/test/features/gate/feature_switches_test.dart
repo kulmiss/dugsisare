@@ -125,34 +125,41 @@ void main() {
     expect(find.text(l.notificationsLabel), findsNothing);
   });
 
-  testWidgets('quizzes off: no Quizzes tab, and a quiz link says paused', (
+  testWidgets(
+    'quizzes off: no Topics or My mistakes tab, and a quiz link says paused',
+    (t) async {
+      final (_, c) = await pumpApp(
+        t,
+        prefs: signedInPrefs,
+        api: api(const ['quizzes']),
+        location: '/subject/1',
+      );
+      expect(find.text(l.tabExams), findsOneWidget);
+      expect(find.text(l.tabTopics), findsNothing);
+      expect(find.text(l.tabMistakes), findsNothing);
+      c.read(routerProvider).go('/quiz/1');
+      await settle(t);
+      expect(find.byKey(const Key('feature-off')), findsOneWidget);
+      expect(find.text(l.featureOffTitle), findsOneWidget);
+    },
+  );
+
+  testWidgets('papers and textbooks off: only the exams with a quiz stay', (
     t,
   ) async {
-    final (_, c) = await pumpApp(
-      t,
-      prefs: signedInPrefs,
-      api: api(const ['quizzes']),
-      location: '/subject/1',
-    );
-    expect(find.text(l.tabExams), findsOneWidget);
-    expect(find.text(l.tabQuizzes), findsNothing);
-    c.read(routerProvider).go('/quiz/1');
-    await settle(t);
-    expect(find.byKey(const Key('feature-off')), findsOneWidget);
-    expect(find.text(l.featureOffTitle), findsOneWidget);
-  });
-
-  testWidgets('exams and textbooks off: only quizzes, no tab bar', (t) async {
     await pumpApp(
       t,
       prefs: signedInPrefs,
       api: api(const ['exams', 'textbooks']),
       location: '/subject/1',
     );
-    expect(find.text(l.tabExams), findsNothing);
     expect(find.text(l.tabTextbooks), findsNothing);
-    expect(find.text('Mathematics 2024'), findsNothing);
-    expect(find.text('Algebra quick check'), findsOneWidget);
+    expect(find.text('Mathematics 2024'), findsOneWidget);
+    expect(find.text('Mathematics 2023'), findsNothing);
+    await t.tap(find.text('Mathematics 2024'));
+    await settle(t);
+    expect(find.text(l.modePractice), findsOneWidget);
+    expect(find.text(l.readExam), findsNothing);
   });
 
   testWidgets('everything in a subject off: paused page with a way back', (
@@ -180,6 +187,8 @@ void main() {
     );
     expect(find.textContaining('Download all'), findsNothing);
     await t.tap(find.text('Mathematics 2021'));
+    await settle(t);
+    await t.tap(find.text(l.readExam));
     await t.pump();
     expect(find.text(l.downloadsPaused), findsOneWidget);
     expect(a.requests.any((r) => r.path.startsWith('/files/')), isFalse);
@@ -230,14 +239,14 @@ void main() {
       location: '/subject/1',
       realInterceptors: true,
     );
-    expect(find.text(l.tabQuizzes), findsOneWidget);
+    expect(find.text(l.tabTopics), findsOneWidget);
     off = ['quizzes'];
     c.read(routerProvider).push('/quiz/1');
     await settle(t);
     expect(find.byKey(const Key('feature-off')), findsOneWidget);
     c.read(routerProvider).pop();
     await settle(t);
-    expect(find.text(l.tabQuizzes), findsNothing);
+    expect(find.text(l.tabTopics), findsNothing);
   });
 
   testWidgets('quizzes paused on the server: finished quizzes wait, not lost', (

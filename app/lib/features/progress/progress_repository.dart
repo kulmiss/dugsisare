@@ -13,6 +13,7 @@ import '../../core/storage/prefs.dart';
 import '../../core/widgets/format.dart';
 import '../auth/auth_controller.dart';
 import '../premium/premium_access.dart';
+import '../quiz/mistakes.dart';
 import '../quiz/quiz_engine.dart';
 import 'progress_models.dart';
 
@@ -63,6 +64,7 @@ class ProgressRepository {
   Future<ProgressSummary> load() async {
     if (_userId == null) throw ApiException('signed_out', 401);
     await flush();
+    await _flushReports();
     if (!_stillHere) throw ApiException('signed_out', 401);
     try {
       final res = await _dio.get<Map<String, dynamic>>(
@@ -93,16 +95,23 @@ class ProgressRepository {
     }
   }
 
-  /// Keeps a finished quiz on the phone and tries to send it.
+  /// Keeps a finished quiz on the phone and tries to send it. Questions of several exams
+  /// (by topic, or My mistakes) have a subject and no quiz.
   Future<void> recordAttempt({
-    required int quizId,
+    int? quizId,
+    int? subjectId,
     required QuizMode mode,
     required QuizResult result,
   }) async {
-    if (_userId == null) return;
+    final user = _userId;
+    if (user == null || result.items.isEmpty) return;
+    final mixed = mode == QuizMode.topic || mode == QuizMode.mistakes;
+    if (subjectId != null) {
+      await MistakesController.update(_prefs, user, subjectId, result.items);
+    }
     final attempt = {
       'client_id': const Uuid().v4(),
-      'quiz_id': quizId,
+      if (mixed) 'subject_id': subjectId else 'quiz_id': quizId,
       'mode': mode.name,
       'duration_seconds': result.elapsed.inSeconds,
       'completed_at': _now().toUtc().toIso8601String(),
@@ -119,6 +128,44 @@ class ProgressRepository {
       next.length > 100 ? next.sublist(next.length - 100) : next,
     );
     await flush();
+  }
+
+  // ------------------------------------------------------------- reports
+
+  String get _reportsKey => 'pending_reports:$_userId';
+
+  /// "Report a mistake" under a question. Returns true when it was sent, false when it
+  /// waits on the phone for internet.
+  Future<bool> report(int questionId, String reason) async {
+    if (_userId == null) return false;
+    final list = _prefs.getStringList(_reportsKey) ?? const [];
+    final entry = jsonEncode({'question_id': questionId, 'reason': reason});
+    if (!list.contains(entry)) {
+      await _prefs.setStringList(_reportsKey, [...list, entry]);
+    }
+    await _flushReports();
+    return !(_prefs.getStringList(_reportsKey) ?? const []).contains(entry);
+  }
+
+  Future<void> _flushReports() async {
+    for (final raw in [...?_prefs.getStringList(_reportsKey)]) {
+      if (!_stillHere) return;
+      final item = _decode(raw);
+      if (item != null) {
+        try {
+          await _dio.post<void>(
+            '/questions/${item['question_id']}/reports',
+            data: {'reason': item['reason']},
+          );
+        } on DioException catch (e) {
+          // A question that is gone needs no report. Anything else: later.
+          final x = toApiException(e);
+          if (!x.refused || x.status == 401 || x.code == 'banned') return;
+        }
+      }
+      final now = [...?_prefs.getStringList(_reportsKey)]..remove(raw);
+      await _prefs.setStringList(_reportsKey, now);
+    }
   }
 
   /// Queues being sent right now. Shared by every copy of the repository: the provider
@@ -267,14 +314,21 @@ final streakProvider = Provider<Streak?>((ref) {
       ref.watch(progressRepositoryProvider).saved()?.streak;
 });
 
-/// The Premium study plan. Changing the goal shows the server's new plan at once.
+/// True when the study plan is for this student: Premium, or the admin made it free.
+final studyPlanOpenProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(premiumActiveProvider) ||
+      !ref.watch(accessProvider).studyPlanPremium,
+);
+
+/// The study plan. Changing the goal shows the server's new plan at once.
 class StudyPlanController extends AsyncNotifier<StudyPlan> {
   @override
   Future<StudyPlan> build() async {
     final repo = ref.watch(progressRepositoryProvider);
     // Watched, so buying Premium loads the plan. Without this, the refusal from
     // before the payment stayed on screen as "Could not load".
-    if (!ref.watch(premiumActiveProvider)) {
+    if (!ref.watch(studyPlanOpenProvider)) {
       throw ApiException('premium_required', 402);
     }
     // "Today" and "this week" go out of date while the app sits in the background.

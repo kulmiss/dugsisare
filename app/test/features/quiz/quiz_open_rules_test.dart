@@ -2,15 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dugsisare/core/router/router.dart';
-import 'package:dugsisare/features/auth/auth_controller.dart';
 import 'package:dugsisare/features/notifications/push_service.dart';
-import 'package:dugsisare/features/premium/premium_access.dart';
 import 'package:dugsisare/l10n/gen/app_localizations_en.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_api.dart';
-import '../../helpers/premium_signer.dart';
 import '../../helpers/pump_app.dart';
 import '../../helpers/sample_data.dart';
 
@@ -102,10 +99,10 @@ void main() {
     );
     unawaited(c.read(routerProvider).push('/quiz/1'));
     await settle(t);
-    expect(find.text(l.couldNotLoad), findsOneWidget);
+    expect(find.text(l.noInternetTitle), findsOneWidget);
     await t.tap(find.byIcon(Icons.chevron_left));
     await settle(t);
-    expect(find.text(l.couldNotLoad), findsNothing);
+    expect(find.text(l.noInternetTitle), findsNothing);
   });
 
   testWidgets('a free quiz still opens normally', (t) async {
@@ -131,6 +128,9 @@ void main() {
         push: push,
         location: '/quiz/1',
       );
+      // Practice is kept on the phone. Only Exam mode can be lost.
+      await t.tap(find.text(l.modeExam));
+      await t.pump();
       await t.tap(find.text(l.startQuiz));
       await settle(t);
       push.remind();
@@ -154,69 +154,6 @@ void main() {
       await t.tap(find.text(l.stay));
       await settle(t);
       expect(find.text('2 + 2?'), findsOneWidget);
-    });
-  });
-
-  group('"Try again" on the result page', () {
-    Future<void> finish(WidgetTester t) async {
-      await t.tap(find.text(l.startQuiz));
-      await settle(t);
-      await t.tap(find.text('4'));
-      await settle(t);
-      await t.tap(find.text(l.nextQuestion));
-      await settle(t);
-      await t.tap(find.text('9'));
-      await settle(t);
-      await t.tap(find.text(l.finish));
-      await settle(t);
-      expect(find.text(l.tryAgain), findsOneWidget);
-    }
-
-    testWidgets('Premium ended meanwhile: asks for Premium', (t) async {
-      final signer = await t.runAsync(PremiumSigner.create);
-      final on = await t.runAsync(() => signer!.sign());
-      final off = await t.runAsync(
-        () => signer!.sign(active: false, until: null),
-      );
-      final api = FakeApi()
-        ..on('GET', '/catalog', (_) => (200, catalogJson))
-        ..on('GET', '/premium', (_) => (200, on))
-        ..on('GET', '/quizzes/2', (_) => (200, premiumQuizJson));
-      final (_, c) = await pumpApp(
-        t,
-        prefs: signedInPrefs,
-        api: api,
-        location: '/quiz/2',
-        overrides: [
-          premiumPublicKeyProvider.overrideWithValue(signer!.publicKeyB64),
-        ],
-      );
-      await finish(t);
-      api.on('GET', '/premium', (_) => (200, off));
-      await t.runAsync(c.read(premiumControllerProvider.notifier).refresh);
-      await settle(t);
-      await t.tap(find.text(l.tryAgain));
-      await settle(t);
-      expect(find.text(l.quizPremiumRequired), findsOneWidget);
-      expect(find.text('2 + 2?'), findsNothing);
-    });
-
-    testWidgets('signed out meanwhile: asks to sign in', (t) async {
-      final api = FakeApi()
-        ..on('GET', '/catalog', (_) => (200, catalogJson))
-        ..on('GET', '/quizzes/1', (_) => (200, quizJson));
-      final (_, c) = await pumpApp(
-        t,
-        prefs: signedInPrefs,
-        api: api,
-        location: '/quiz/1',
-      );
-      await finish(t);
-      await c.read(authControllerProvider.notifier).forceSignedOut();
-      await settle(t);
-      await t.tap(find.text(l.tryAgain));
-      await settle(t);
-      expect(find.text(l.signInToQuiz), findsOneWidget);
     });
   });
 }

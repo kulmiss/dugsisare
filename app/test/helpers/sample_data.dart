@@ -64,6 +64,7 @@ Map<String, Object?> exam(
   bool premium = false,
   bool isNew = false,
   int size = 2400000,
+  Map<String, Object?>? quiz,
 }) => {
   'id': id,
   'title': 'Mathematics $year',
@@ -72,6 +73,20 @@ Map<String, Object?> exam(
   'is_new': isNew,
   'size': size,
   'sha256': null,
+  'quiz': quiz,
+};
+
+/// The quiz of an exam, as GET /subjects/1 lists it.
+Map<String, Object?> examQuiz(
+  int id, {
+  bool premium = false,
+  int questions = 5,
+}) => {
+  'id': id,
+  'is_premium': premium,
+  'question_count': questions,
+  'time_limit_minutes': 120,
+  'size': 1500000,
 };
 
 final subjectJson = {
@@ -79,10 +94,10 @@ final subjectJson = {
   'name': 'Mathematics',
   'icon': 'math',
   'exams': [
-    exam(11, 2024, isNew: true),
+    exam(11, 2024, isNew: true, quiz: examQuiz(31)),
     exam(12, 2023, isNew: true),
     exam(13, 2022),
-    exam(14, 2021, premium: true),
+    exam(14, 2021, premium: true, quiz: examQuiz(34, premium: true)),
     exam(15, 2020, premium: true),
   ],
   'textbooks': [
@@ -95,14 +110,11 @@ final subjectJson = {
       'sha256': null,
     },
   ],
-  'quizzes': [
-    {
-      'id': 31,
-      'title': 'Algebra quick check',
-      'is_premium': false,
-      'question_count': 5,
-      'time_limit_minutes': 5,
-    },
+  'quizzes': <Object?>[],
+  'quiz_only_exams': <Object?>[],
+  'topics': [
+    {'name': 'Algebra', 'question_count': 6},
+    {'name': 'Quadratic equations', 'question_count': 4},
   ],
 };
 
@@ -110,7 +122,24 @@ const configJson = {
   'maintenance': false,
   'announcement': null,
   'min_app_version': '1.0.0',
-  'prices': {'monthly': '1.00', 'yearly': '8.00', 'currency': 'USD'},
+  'prices': {
+    'monthly': '1.00',
+    'season': '2.50',
+    'yearly': '8.00',
+    'currency': 'USD',
+  },
+  'access': {
+    'exams': 'choose',
+    'quizzes': 'choose',
+    'solutions': 'choose',
+    'textbooks': 'choose',
+    'topics': 'premium',
+    'mistakes': 'premium',
+    'offline_quizzes': 'premium',
+    'progress': 'free',
+    'study_plan': 'premium',
+  },
+  'free_questions': 10,
   'support': {'whatsapp': null, 'email': null},
 };
 
@@ -290,9 +319,11 @@ Map<String, Object?> planJson({int goal = 30, bool custom = false}) => {
       'weak': true,
     },
   ],
-  'next_quiz': {
-    'id': 1,
-    'title': 'Algebra basics',
+  'next_quiz': null,
+  'next_exam': {
+    'exam_id': 11,
+    'quiz_id': 31,
+    'title': 'Mathematics 2024',
     'subject_id': 1,
     'subject_name': 'Mathematics',
   },

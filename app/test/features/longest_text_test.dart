@@ -110,12 +110,15 @@ void main() {
 
           await scroll();
           if (path == '/subject/1') {
-            for (final tab in [l.tabTextbooks, l.tabQuizzes]) {
+            for (final tab in [l.tabTopics, l.tabMistakes, l.tabTextbooks]) {
               await t.scrollUntilVisible(
                 find.text(tab),
                 -300,
                 scrollable: find.byType(Scrollable).first,
               );
+              // The tabs scroll sideways on a small phone.
+              await t.ensureVisible(find.text(tab));
+              await t.pump();
               await t.tap(find.text(tab), warnIfMissed: false);
               await settle(t);
               await scroll();
@@ -140,7 +143,7 @@ void main() {
               await t.tap(find.text(go));
               await settle(t);
             }
-            expect(find.text(l.tryAgain), findsOneWidget);
+            expect(find.text(l.seeAnswers), findsOneWidget);
             await scroll();
           }
         },

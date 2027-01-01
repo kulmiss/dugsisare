@@ -34,7 +34,7 @@ void main() {
             (_) => (200, {...subjectJson, 'exams': exams}),
           ),
         themeMode: mode,
-        location: '/subject/1',
+        location: '/subject/1/exam/13',
         overrides: [
           downloadManagerProvider.overrideWith(() => PresetDownloads(states)),
         ],

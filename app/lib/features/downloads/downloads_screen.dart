@@ -6,10 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/content/content_repository.dart';
 import '../../core/content/models.dart';
 import '../../core/files/download_manager.dart';
+import '../../core/router/router.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
 import '../../core/widgets/format.dart';
+import '../../core/widgets/subject_icon.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../quiz/offline_subjects.dart';
 import '../reader/last_read.dart';
 import '../shell/app_shell.dart';
 import '../subject/item_row.dart';
@@ -51,6 +55,30 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     }
   }
 
+  Future<void> _deleteSubject(OfflineSubject s) async {
+    final l = AppLocalizations.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(l.offlineDeleteTitle(s.name)),
+        content: Text(l.offlineDeleteBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(l.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(l.delete, style: TextStyle(color: context.ds.danger)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    HapticFeedback.mediumImpact();
+    await ref.read(offlineSubjectsProvider.notifier).delete(s.id);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -90,13 +118,32 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
       _ => all,
     };
 
+    final subjects = f.offlineQuizzes
+        ? ref
+              .watch(offlineSubjectsProvider)
+              .values
+              .where((s) => s.isSaved && !other(s.id))
+              .toList()
+        : const <OfflineSubject>[];
+
     return SafeArea(
       child: PhoneWidth(
         child: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           children: [
             PageTitle(l.downloadsTitle),
-            if (all.isEmpty)
+            if (subjects.isNotEmpty || f.offlineQuizzes && all.isNotEmpty) ...[
+              SectionLabel(l.offlineSubjects),
+              if (subjects.isEmpty) Text(l.offlineNone, style: t.bodySmall),
+              for (final s in subjects) ...[
+                _SubjectRow(subject: s, onDelete: () => _deleteSubject(s)),
+                const Divider(),
+              ],
+              if (all.isNotEmpty) SectionLabel(l.offlineFiles),
+            ],
+            if (all.isEmpty && subjects.isNotEmpty)
+              const SizedBox.shrink()
+            else if (all.isEmpty)
               EmptyState(
                 icon: Icons.cloud_download_outlined,
                 title: l.nothingSaved,
@@ -218,6 +265,57 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                   style: t.bodySmall!.copyWith(color: c.muted),
                 ),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A subject with its quizzes on the phone.
+class _SubjectRow extends StatelessWidget {
+  const _SubjectRow({required this.subject, required this.onDelete});
+  final OfflineSubject subject;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    final c = context.ds;
+    return InkWell(
+      onTap: () => context.open('/subject/${subject.id}'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            LeadBox(icon: subjectIcon(subject.icon)),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    subject.name,
+                    style: t.bodyMedium!.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    [
+                      l.countExams(subject.quizIds.length),
+                      l.countQuestions(subject.questions),
+                      formatBytes(subject.bytes),
+                    ].join(' · '),
+                    style: t.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: l.deleteNamed(subject.name),
+              icon: Icon(Icons.delete_outline, size: 19, color: c.muted),
+              onPressed: onDelete,
+            ),
           ],
         ),
       ),
