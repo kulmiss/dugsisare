@@ -207,7 +207,7 @@ void main() {
     c.read(routerProvider).push('/premium');
     await settle(t);
     expect(find.byKey(const Key('purchases-paused')), findsOneWidget);
-    expect(find.byKey(const Key('wallet-number')), findsNothing);
+    expect(find.text(l.payWith(r'$8')), findsNothing);
   });
 
   testWidgets('countdown off: no exam card on Home', (t) async {

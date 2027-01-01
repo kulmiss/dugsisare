@@ -2,7 +2,6 @@ import 'package:dugsisare/core/analytics/analytics.dart';
 import 'package:dugsisare/core/router/router.dart';
 import 'package:dugsisare/l10n/gen/app_localizations_en.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_analytics.dart';
 import '../../helpers/fake_api.dart';
@@ -107,9 +106,7 @@ void main() {
       location: '/premium',
       overrides: [analyticsProvider.overrideWithValue(a)],
     );
-    await t.enterText(find.byKey(const Key('wallet-number')), '61 234 5678');
-    await t.tap(find.text(l.payWith(r'$8')));
-    await settle(t);
+    await payFrom(t, '61 234 5678');
     expect(a.eventNames, ['premium_pay_start', 'premium_pay_failed']);
     for (final (_, details) in a.events) {
       expect(details, {'plan': 'yearly'});

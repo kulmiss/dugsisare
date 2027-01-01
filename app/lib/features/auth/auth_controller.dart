@@ -114,6 +114,7 @@ class AuthController extends Notifier<AuthState> {
   Future<void> _clearPersonalData() async {
     final prefs = ref.read(sharedPreferencesProvider);
     await prefs.remove(_userKey);
+    await ref.read(secureStoreProvider).delete(walletNumberKey);
     for (final k in prefs.getKeys().toList()) {
       if (k.startsWith('progress:') || k.startsWith('notification_history:')) {
         await prefs.remove(k);

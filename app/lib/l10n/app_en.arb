@@ -299,7 +299,16 @@
     }
   },
   "planMonthlySub": "1 month, paid once",
-  "walletNumber": "Wallet number",
+  "walletDialogTitle": "Your phone number",
+  "walletDialogBody": "WaafiPay sends a payment request to this number. Approve it with your PIN.",
+  "payNow": "Pay {price}",
+  "@payNow": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "walletNumberHint": "61 234 5678",
   "walletNumberInvalid": "Enter your 9-digit wallet number, like 61 234 5678.",
   "payWith": "Pay {price} with WaafiPay",

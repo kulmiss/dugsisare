@@ -11,6 +11,7 @@ import 'package:dugsisare/core/widgets/format.dart';
 import 'package:dugsisare/features/auth/auth_controller.dart';
 import 'package:dugsisare/features/auth/google_auth.dart';
 import 'package:dugsisare/features/notifications/push_service.dart';
+import 'package:dugsisare/l10n/gen/app_localizations_en.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -115,6 +116,23 @@ Future<void> settle(WidgetTester tester, {int rounds = 8}) async {
   for (var i = 0; i < 6; i++) {
     await tester.pump(const Duration(milliseconds: 200));
   }
+}
+
+/// Taps Pay on the Premium page, types [number] in the dialog and taps Pay there.
+Future<void> payFrom(
+  WidgetTester t,
+  String number, {
+  String price = r'$8',
+}) async {
+  final pay = find.text(AppLocalizationsEn().payWith(price));
+  await t.ensureVisible(pay);
+  await t.pump();
+  await t.tap(pay);
+  await settle(t, rounds: 2);
+  await t.enterText(find.byKey(const Key('wallet-number')), number);
+  await t.pump();
+  await t.tap(find.byKey(const Key('wallet-pay')));
+  await settle(t);
 }
 
 /// Wraps one screen in the real theme, for golden tests of a single screen.

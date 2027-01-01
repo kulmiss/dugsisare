@@ -170,13 +170,20 @@ void main() {
 
     testWidgets('payment not completed fits ($name)', (t) async {
       await open(t, '/premium', premium: false);
-      final wallet = find.byKey(const Key('wallet-number'));
-      await t.ensureVisible(wallet);
-      await t.enterText(wallet, '612345678');
       final pay = find.text(l.payWith(r'$8'));
-      await t.ensureVisible(pay);
-      await t.pump();
+      await t.scrollUntilVisible(pay, 80);
       await t.tap(pay);
+      await settle(t, rounds: 2);
+      // The keyboard covers the lower part of the screen while typing.
+      t.view.viewInsets = FakeViewPadding(
+        bottom: t.view.physicalSize.height * 0.4,
+      );
+      await t.enterText(find.byKey(const Key('wallet-number')), '612345678');
+      await settle(t, rounds: 2);
+      final send = find.byKey(const Key('wallet-pay'));
+      expect(send.hitTestable(), findsOneWidget);
+      await t.tap(send);
+      t.view.resetViewInsets();
       await settle(t);
       await t.ensureVisible(find.text(l.payNotCompleted));
       await t.pump();

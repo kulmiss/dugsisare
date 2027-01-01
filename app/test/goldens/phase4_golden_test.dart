@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dugsisare/core/router/router.dart';
 import 'package:dugsisare/features/premium/payments.dart';
 import 'package:dugsisare/features/premium/premium_access.dart';
+import 'package:dugsisare/l10n/gen/app_localizations_en.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -68,11 +69,14 @@ void main() {
     final m = mode.name;
     testWidgets('premium $m', (t) async {
       await open(t, '/premium', mode: mode);
+      await shot(t, 'premium_$m');
+      await t.tap(find.text(AppLocalizationsEn().payWith(r'$8')));
+      await settle(t);
       await t.enterText(find.byKey(const Key('wallet-number')), '61 234 5678');
       await t.pump();
       FocusManager.instance.primaryFocus?.unfocus();
       await settle(t);
-      await shot(t, 'premium_$m');
+      await shot(t, 'premium_number_$m');
     });
 
     testWidgets('profile with premium $m', (t) async {

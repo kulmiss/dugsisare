@@ -943,11 +943,23 @@ abstract class AppLocalizations {
   /// **'1 month, paid once'**
   String get planMonthlySub;
 
-  /// No description provided for @walletNumber.
+  /// No description provided for @walletDialogTitle.
   ///
   /// In en, this message translates to:
-  /// **'Wallet number'**
-  String get walletNumber;
+  /// **'Your phone number'**
+  String get walletDialogTitle;
+
+  /// No description provided for @walletDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'WaafiPay sends a payment request to this number. Approve it with your PIN.'**
+  String get walletDialogBody;
+
+  /// No description provided for @payNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {price}'**
+  String payNow(String price);
 
   /// No description provided for @walletNumberHint.
   ///

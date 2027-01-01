@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart' show protected;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+/// The wallet number that paid last on this phone. Removed at sign-out.
+const walletNumberKey = 'wallet_number';
+
 /// Small wrapper so tests can use memory instead of the Android keystore.
 class SecureStore {
   SecureStore([FlutterSecureStorage? storage])

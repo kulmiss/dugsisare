@@ -547,7 +547,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get planMonthlySub => '1 month, paid once';
 
   @override
-  String get walletNumber => 'Wallet number';
+  String get walletDialogTitle => 'Your phone number';
+
+  @override
+  String get walletDialogBody =>
+      'WaafiPay sends a payment request to this number. Approve it with your PIN.';
+
+  @override
+  String payNow(String price) {
+    return 'Pay $price';
+  }
 
   @override
   String get walletNumberHint => '61 234 5678';

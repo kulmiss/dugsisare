@@ -8,6 +8,7 @@ import '../../core/api/api_client.dart';
 import '../../core/content/content_repository.dart';
 import '../../core/content/models.dart';
 import '../../core/router/router.dart';
+import '../../core/storage/secure_store.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
@@ -16,10 +17,11 @@ import '../../l10n/gen/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import 'payments.dart';
 import 'premium_access.dart';
+import 'wallet_dialog.dart';
 
 enum _Phase { form, paying, success }
 
-/// Plans, wallet number and the WaafiPay button.
+/// Plans and the WaafiPay button, which asks for the wallet number.
 class PremiumScreen extends ConsumerStatefulWidget {
   const PremiumScreen({super.key});
 
@@ -32,6 +34,34 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
   var _plan = PremiumPlan.yearly;
   var _phase = _Phase.form;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _fillLastNumber();
+  }
+
+  /// The number that paid last time on this phone, ready in the dialog.
+  Future<void> _fillLastNumber() async {
+    try {
+      final n = await ref.read(secureStoreProvider).read(walletNumberKey);
+      if (!mounted || n == null || _phone.text.isNotEmpty) return;
+      _phone.text =
+          '${n.substring(0, 2)} ${n.substring(2, 5)} ${n.substring(5)}';
+    } catch (_) {
+      // The keystore can fail on some phones. The student types the number.
+    }
+  }
+
+  /// Only a number that really paid, and only until sign-out.
+  Future<void> _rememberNumber(String phone) async {
+    if (ref.read(authControllerProvider) is! SignedIn) return;
+    try {
+      await ref.read(secureStoreProvider).write(walletNumberKey, phone);
+    } catch (_) {
+      // Paid all the same.
+    }
+  }
 
   @override
   void dispose() {
@@ -53,28 +83,31 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
       context.open('/sign-in');
       return;
     }
-    final phone = normalizeWalletNumber(_phone.text);
-    if (phone == null) {
-      setState(() => _error = l.walletNumberInvalid);
-      return;
-    }
-    FocusScope.of(context).unfocus();
-    setState(() {
-      _phase = _Phase.paying;
-      _error = null;
-    });
-    _count('premium_pay_start');
+    // The plan and price the student saw, also if the admin changes them meanwhile.
     final config = ref.read(configProvider).value ?? AppConfig.fallback;
     final plan = _shownPlan(config);
+    final price = config.priceFor(plan.months) ?? config.priceYearly;
+    setState(() => _error = null);
+    final phone = await askWalletNumber(
+      context,
+      controller: _phone,
+      price: formatUsd(double.tryParse(price) ?? 0),
+    );
+    if (phone == null || !mounted) return;
+    setState(() {
+      _phase = _Phase.paying;
+    });
+    _count('premium_pay_start');
     try {
       final r = await ref
           .read(paymentsRepositoryProvider)
-          .pay(plan, phone, config.priceFor(plan.months) ?? config.priceYearly);
+          .pay(plan, phone, price);
       if (!mounted) return;
       switch (r) {
         case PayApproved():
           HapticFeedback.mediumImpact();
           _paid();
+          await _rememberNumber(phone);
         case PayNoAnswer():
           _count('premium_pay_failed');
           setState(() {
@@ -288,43 +321,6 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
               },
               price: formatUsd(priceOf(p)),
               onTap: paying ? null : () => setState(() => _plan = p),
-            ),
-          ],
-          if (signedIn) ...[
-            const SizedBox(height: 20),
-            Text(l.walletNumber, style: t.labelLarge!.copyWith(color: c.muted)),
-            const SizedBox(height: 8),
-            TextField(
-              key: const Key('wallet-number'),
-              controller: _phone,
-              enabled: !paying,
-              keyboardType: TextInputType.phone,
-              inputFormatters: [
-                TextInputFormatter.withFunction(
-                  (_, now) => now.copyWith(text: westernDigits(now.text)),
-                ),
-                FilteringTextInputFormatter.allow(RegExp(r'[\d ]')),
-                // Room for a pasted "00252 61 234 5678": cutting it made it a wrong number.
-                LengthLimitingTextInputFormatter(20),
-              ],
-              style: t.titleMedium,
-              decoration: InputDecoration(
-                hintText: l.walletNumberHint,
-                prefixIcon: Padding(
-                  padding: const EdgeInsets.only(left: 16, right: 12),
-                  child: Text(
-                    '+252',
-                    style: t.titleMedium!.copyWith(color: c.muted),
-                  ),
-                ),
-                prefixIconConstraints: const BoxConstraints(
-                  minWidth: 0,
-                  minHeight: 0,
-                ),
-              ),
-              onChanged: (_) {
-                if (_error != null) setState(() => _error = null);
-              },
             ),
           ],
           if (_error != null) ...[
