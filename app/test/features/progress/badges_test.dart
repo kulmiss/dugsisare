@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dugsisare/core/router/router.dart';
+import 'package:dugsisare/core/theme/app_theme.dart';
 import 'package:dugsisare/features/notifications/push_bridge.dart';
 import 'package:dugsisare/features/premium/premium_access.dart';
 import 'package:dugsisare/features/progress/badge_widgets.dart';
@@ -34,7 +35,7 @@ void main() {
     for (final b in list) {
       final key = b['key']! as String;
       names.add(l.badgeName(key));
-      looks.add((badgeLook(key), badgeColors(key)));
+      looks.add((badgeLook(key), badgeColor(key, dark: false)));
       expect(l.badgeName(key), isNotEmpty, reason: key);
       expect(
         l.badgeHow(b['counts']! as String, b['target']! as int, '7'),
@@ -47,10 +48,22 @@ void main() {
     expect(looks, hasLength(100));
   });
 
-  test('the white icon and number stand out on every strong colour', () {
-    for (final b in (badgesJson()['badges']! as List).cast<Map>()) {
-      final strong = badgeColors(b['key'] as String).$2.computeLuminance();
-      expect(1.05 / (strong + 0.05), greaterThan(3), reason: '${b['key']}');
+  test('the icon and number are easy to read on every earned badge', () {
+    for (final (dark, surface) in [
+      (false, DsColors.light.surface),
+      (true, DsColors.dark.surface),
+    ]) {
+      for (final b in (badgesJson()['badges']! as List).cast<Map>()) {
+        final color = badgeColor(b['key'] as String, dark: dark);
+        final a = color.computeLuminance() + 0.05;
+        final z =
+            badgeFill(color, surface, dark: dark).computeLuminance() + 0.05;
+        expect(
+          dark ? a / z : z / a,
+          greaterThan(4.5),
+          reason: '${b['key']}, dark: $dark',
+        );
+      }
     }
   });
 
