@@ -24,63 +24,61 @@ String formatCount(int n) => NumberFormat.decimalPattern('en').format(n);
       : '$n';
   return switch (key) {
     'early' => (Icons.wb_twilight, null),
-    'evening' => (Icons.nights_stay_outlined, null),
-    'friday' => (Icons.event_outlined, null),
-    'full_week' => (Icons.date_range_outlined, '7'),
-    'welcome_back' => (Icons.waving_hand_outlined, null),
-    'premium_start' => (Icons.workspace_premium_outlined, null),
-    'premium_again' => (Icons.favorite_outline, null),
-    _ when key.startsWith('premium_quizzes') => (Icons.quiz_outlined, short),
-    _ when key.startsWith('premium_days') => (Icons.today_outlined, short),
-    _ when key.startsWith('premium_questions') => (
-      Icons.psychology_outlined,
-      short,
-    ),
-    _ when key.startsWith('premium_exams') => (Icons.star_outline, short),
-    _ when key.startsWith('good_subjects') => (Icons.thumb_up_outlined, short),
-    _ when key.startsWith('one_subject') => (Icons.menu_book_outlined, short),
-    _ when key.startsWith('strong_topics') => (
-      Icons.fitness_center_outlined,
-      short,
-    ),
+    'evening' => (Icons.nights_stay, null),
+    'friday' => (Icons.event, null),
+    'full_week' => (Icons.date_range, '7'),
+    'welcome_back' => (Icons.waving_hand, null),
+    'premium_start' => (Icons.workspace_premium, null),
+    'premium_again' => (Icons.favorite, null),
+    _ when key.startsWith('premium_quizzes') => (Icons.quiz, short),
+    _ when key.startsWith('premium_days') => (Icons.today, short),
+    _ when key.startsWith('premium_questions') => (Icons.psychology, short),
+    _ when key.startsWith('premium_exams') => (Icons.star, short),
+    _ when key.startsWith('good_subjects') => (Icons.thumb_up, short),
+    _ when key.startsWith('one_subject') => (Icons.menu_book, short),
+    _ when key.startsWith('strong_topics') => (Icons.fitness_center, short),
     _ => switch (parts.first) {
-      'streak' => (Icons.local_fire_department_outlined, short),
-      'days' => (Icons.calendar_today_outlined, short),
-      'questions' => (Icons.edit_outlined, short),
-      'correct' => (Icons.check_circle_outline, short),
-      'exams' => (Icons.description_outlined, short),
+      'streak' => (Icons.local_fire_department, short),
+      'days' => (Icons.calendar_today, short),
+      'questions' => (Icons.edit, short),
+      'correct' => (Icons.check_circle, short),
+      'exams' => (Icons.description, short),
       'score' => (Icons.track_changes, '$short%'),
-      'perfect' => (Icons.diamond_outlined, short),
-      'timed' => (Icons.timer_outlined, short),
-      'pass' => (Icons.verified_outlined, short),
-      'top' => (Icons.emoji_events_outlined, short),
-      'subjects' => (Icons.category_outlined, short),
-      'topics' => (Icons.lightbulb_outline, short),
+      'perfect' => (Icons.diamond, short),
+      'timed' => (Icons.timer, short),
+      'pass' => (Icons.verified, short),
+      'top' => (Icons.emoji_events, short),
+      'subjects' => (Icons.category, short),
+      'topics' => (Icons.lightbulb, short),
       'mistakes' => (Icons.replay, short),
-      'day' => (Icons.bolt_outlined, short),
+      'day' => (Icons.bolt, short),
       'better' => (Icons.trending_up, '+$short'),
-      'premium' => (Icons.workspace_premium_outlined, short),
-      _ => (Icons.military_tech_outlined, null),
+      'premium' => (Icons.workspace_premium, short),
+      _ => (Icons.military_tech, null),
     },
   };
 }
 
-/// Each kind of badge has its own colour. White on it is easy to read.
-Color badgeColor(String key) => switch (key.split('_').first) {
-  'streak' => const Color(0xFFC2410C),
-  'days' => const Color(0xFF1D64C8),
-  'questions' => const Color(0xFF7C3AED),
-  'correct' => const Color(0xFF15803D),
-  'exams' => const Color(0xFF0B7A75),
-  'score' || 'perfect' => const Color(0xFFBE185D),
-  'timed' || 'pass' || 'top' => const Color(0xFF4F46E5),
-  'subjects' || 'good' || 'one' => const Color(0xFF4D7C0F),
-  'topics' || 'strong' || 'mistakes' => const Color(0xFF0E7490),
-  'premium' => const Color(0xFF9A6700),
-  _ => const Color(0xFFA21CAF), // special
-};
+/// Each kind of badge blends two colours, from the light one at the top to the strong one.
+(Color, Color) badgeColors(String key) {
+  final (light, strong) = switch (key.split('_').first) {
+    'streak' => (0xFFFFB300, 0xFFE64A19),
+    'days' => (0xFF26C6DA, 0xFF1E78D6),
+    'questions' => (0xFFEC407A, 0xFF8E24AA),
+    'correct' => (0xFFA5D02F, 0xFF2A923F),
+    'exams' => (0xFF4DD0A8, 0xFF00897B),
+    'score' || 'perfect' => (0xFFFF8A65, 0xFFD81B60),
+    'timed' || 'pass' => (0xFF7C9BFF, 0xFF3949AB),
+    'top' => (0xFFFFCA45, 0xFFDB7100),
+    'subjects' || 'good' || 'one' => (0xFFC0CA33, 0xFF558B2F),
+    'topics' || 'strong' || 'mistakes' => (0xFF4DD0E1, 0xFF0E7490),
+    'premium' => (0xFFFFD95A, 0xFFA87400),
+    _ => (0xFFF48FB1, 0xFFA21CAF), // special
+  };
+  return (Color(light), Color(strong));
+}
 
-/// The round badge itself: full colour when earned, a pale shade of it until then.
+/// The round badge itself: bright when earned, a pale shade of it until then.
 class BadgeMedal extends StatelessWidget {
   const BadgeMedal({
     super.key,
@@ -101,12 +99,22 @@ class BadgeMedal extends StatelessWidget {
     final c = context.ds;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final (icon, number) = badgeLook(badge);
-    final full = badgeColor(badge);
+    final (light, full) = badgeColors(badge);
     final ink = earned
         ? Colors.white
         : (dark ? Color.lerp(full, Colors.white, 0.45)! : full).withValues(
             alpha: 0.6,
           );
+    // Keeps white easy to read where the blend is light.
+    final shade = earned
+        ? const [
+            Shadow(
+              color: Color(0x40000000),
+              blurRadius: 2,
+              offset: Offset(0, 1),
+            ),
+          ]
+        : null;
     return SizedBox.square(
       dimension: size,
       child: Stack(
@@ -116,12 +124,29 @@ class BadgeMedal extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
+              gradient: earned
+                  ? LinearGradient(
+                      begin: const Alignment(-0.7, -1),
+                      end: const Alignment(0.7, 1),
+                      colors: [light, full],
+                      stops: const [0, 0.7],
+                    )
+                  : null,
               color: earned
-                  ? full
+                  ? null
                   : Color.alphaBlend(
-                      full.withValues(alpha: dark ? 0.2 : 0.09),
+                      full.withValues(alpha: dark ? 0.22 : 0.12),
                       c.background,
                     ),
+              boxShadow: earned
+                  ? [
+                      BoxShadow(
+                        color: full.withValues(alpha: 0.3),
+                        blurRadius: size * 0.16,
+                        offset: Offset(0, size * 0.06),
+                      ),
+                    ]
+                  : null,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -130,6 +155,7 @@ class BadgeMedal extends StatelessWidget {
                   icon,
                   size: size * (number == null ? 0.44 : 0.34),
                   color: ink,
+                  shadows: shade,
                 ),
                 if (number != null)
                   // Inside a fixed circle: it does not grow with the phone's text size.
@@ -141,6 +167,7 @@ class BadgeMedal extends StatelessWidget {
                       height: 1.2,
                       fontWeight: FontWeight.w700,
                       color: ink,
+                      shadows: shade,
                     ),
                   ),
               ],

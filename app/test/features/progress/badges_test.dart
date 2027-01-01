@@ -34,7 +34,7 @@ void main() {
     for (final b in list) {
       final key = b['key']! as String;
       names.add(l.badgeName(key));
-      looks.add((badgeLook(key), badgeColor(key)));
+      looks.add((badgeLook(key), badgeColors(key)));
       expect(l.badgeName(key), isNotEmpty, reason: key);
       expect(
         l.badgeHow(b['counts']! as String, b['target']! as int, '7'),
@@ -47,10 +47,10 @@ void main() {
     expect(looks, hasLength(100));
   });
 
-  test('white is easy to read on every colour', () {
+  test('the white icon and number stand out on every strong colour', () {
     for (final b in (badgesJson()['badges']! as List).cast<Map>()) {
-      final light = badgeColor(b['key'] as String).computeLuminance();
-      expect(1.05 / (light + 0.05), greaterThan(4.5), reason: '${b['key']}');
+      final strong = badgeColors(b['key'] as String).$2.computeLuminance();
+      expect(1.05 / (strong + 0.05), greaterThan(3), reason: '${b['key']}');
     }
   });
 

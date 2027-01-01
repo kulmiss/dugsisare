@@ -43,7 +43,7 @@ class _BadgesScreenState extends ConsumerState<BadgesScreen> {
         if (!mounted || MediaQuery.disableAnimationsOf(context)) return;
         setState(
           () =>
-              _confetti = {for (final b in list.badges) badgeColor(b.key)}
+              _confetti = {for (final b in list.badges) badgeColors(b.key).$2}
                   .toList(),
         );
       });
