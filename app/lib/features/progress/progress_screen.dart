@@ -12,6 +12,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../auth/sign_in_screen.dart';
 import '../premium/premium_access.dart';
+import '../premium/premium_gate.dart';
 import '../shell/app_shell.dart';
 import 'progress_models.dart';
 import 'progress_repository.dart';
@@ -104,8 +105,6 @@ class ProgressScreen extends ConsumerWidget {
     ExamCountdown exam,
   ) {
     final l = AppLocalizations.of(context);
-    final t = Theme.of(context).textTheme;
-    final c = context.ds;
     return [
       if (f.streaks) ...[
         StreakCard(streak: p.streak),
@@ -116,6 +115,22 @@ class ProgressScreen extends ConsumerWidget {
         const SizedBox(height: 12),
       ],
       if (f.studyPlan) const StudyPlanCard(),
+      // The server sends no scores then. The phone's own copy can be from before.
+      if (p.locked ||
+          ref.watch(accessProvider).progressPremium &&
+              !ref.watch(premiumActiveProvider)) ...[
+        const SizedBox(height: 12),
+        PremiumGate(title: l.progressGateTitle, body: l.progressGateBody),
+      ] else
+        ..._scores(context, p, f),
+    ];
+  }
+
+  List<Widget> _scores(BuildContext context, ProgressSummary p, AppFeatures f) {
+    final l = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    final c = context.ds;
+    return [
       SectionLabel(l.scoresLabel),
       if (p.quizzesDone == 0)
         EmptyState(
@@ -163,7 +178,7 @@ class ProgressScreen extends ConsumerWidget {
             children: [
               for (final (i, s) in p.subjects.indexed) ...[
                 if (i > 0) Divider(height: 1, color: c.hairline),
-                _SubjectRow(subject: s),
+                _SubjectRow(subject: s, toTopics: f.topics),
               ],
             ],
           ),
@@ -174,8 +189,11 @@ class ProgressScreen extends ConsumerWidget {
 }
 
 class _SubjectRow extends StatelessWidget {
-  const _SubjectRow({required this.subject});
+  const _SubjectRow({required this.subject, required this.toTopics});
   final SubjectProgress subject;
+
+  /// Opens the topics, with the weak ones first.
+  final bool toTopics;
 
   @override
   Widget build(BuildContext context) {
@@ -184,7 +202,9 @@ class _SubjectRow extends StatelessWidget {
     final c = context.ds;
     final weak = subject.weakTopics;
     return InkWell(
-      onTap: () => context.open('/subject/${subject.id}'),
+      onTap: () => context.open(
+        '/subject/${subject.id}${toTopics ? '?tab=topics' : ''}',
+      ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
         child: Column(
@@ -225,7 +245,7 @@ class _SubjectRow extends StatelessWidget {
   }
 }
 
-/// Today's goal for Premium students, or an offer of the study plan.
+/// Today's goal, or an offer of the study plan for students without Premium.
 class StudyPlanCard extends ConsumerWidget {
   const StudyPlanCard({super.key});
 
@@ -234,8 +254,7 @@ class StudyPlanCard extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
     final c = context.ds;
-    final premium = ref.watch(premiumActiveProvider);
-    if (!premium) {
+    if (!ref.watch(studyPlanOpenProvider)) {
       return Hairline(
         key: const Key('study-plan-locked'),
         onTap: () => context.open('/premium'),

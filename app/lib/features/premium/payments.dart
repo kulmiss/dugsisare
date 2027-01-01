@@ -7,7 +7,17 @@ import '../../core/api/api_client.dart';
 import '../../core/widgets/format.dart';
 import 'premium_access.dart';
 
-enum PremiumPlan { monthly, yearly }
+enum PremiumPlan {
+  yearly,
+  season,
+  monthly;
+
+  int get months => switch (this) {
+    yearly => 12,
+    season => 3,
+    monthly => 1,
+  };
+}
 
 /// One WaafiPay payment, as the server records it.
 class Payment {

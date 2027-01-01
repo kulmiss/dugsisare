@@ -8,7 +8,7 @@ void main() {
     expect(l.downloadsSummary(2, '4 KB'), '2 files · 4 KB');
     expect(l.streakBest(1), 'Best: 1 week');
     expect(l.streakBest(5), 'Best: 5 weeks');
-    expect(l.lastScores(1), 'Last quiz');
-    expect(l.lastScores(6), 'Last 6 quizzes');
+    expect(l.lastScores(1), 'Last exam');
+    expect(l.lastScores(6), 'Last 6 exams');
   });
 }

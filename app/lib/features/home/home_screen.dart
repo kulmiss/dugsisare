@@ -21,6 +21,7 @@ import '../premium/premium_reminder.dart';
 import '../auth/auth_controller.dart';
 import '../progress/progress_repository.dart';
 import '../progress/progress_widgets.dart';
+import '../quiz/quiz_store.dart';
 import '../reader/last_read.dart';
 import '../subject/item_row.dart';
 
@@ -63,6 +64,17 @@ class HomeScreen extends ConsumerWidget {
             f.showsKind(lastDownload!.item!.kind) &&
             !ref.watch(isOtherGradeProvider)(lastDownload.item!.subjectId)
         ? lastDownload.item
+        : null;
+    // The practice to go on with: of this grade, and not of a subject that was hidden since.
+    final practice = auth is SignedIn && f.quizzes
+        ? ref
+              .watch(practiceStoreProvider)
+              .where(
+                (p) =>
+                    catalog.value?.subjects.any((s) => s.id == p.subjectId) ??
+                    false,
+              )
+              .firstOrNull
         : null;
 
     return SafeArea(
@@ -176,8 +188,41 @@ class HomeScreen extends ConsumerWidget {
                 ExamCountdownCard(exam: e, compact: true),
               ],
               const PremiumReminder(),
-              if (lastItem != null) ...[
+              if (practice != null || lastItem != null)
                 SectionLabel(l.continueLabel),
+              if (practice != null)
+                Hairline(
+                  key: const Key('continue-practice'),
+                  // The quiz checks sign-in and Premium itself.
+                  onTap: () =>
+                      context.open('/quiz/${practice.quizId}?mode=practice'),
+                  child: Row(
+                    children: [
+                      Icon(Icons.task_alt, size: 22, color: c.accent),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              practice.title,
+                              style: t.bodyMedium!.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              l.practiceAt(practice.at, practice.total),
+                              style: t.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.chevron_right, color: c.muted, size: 18),
+                    ],
+                  ),
+                ),
+              if (lastItem != null) ...[
+                if (practice != null) const SizedBox(height: 10),
                 Hairline(
                   onTap: () => context.open('/reader', extra: lastItem),
                   child: Row(
@@ -302,9 +347,8 @@ class SubjectGrid extends StatelessWidget {
               subjectCardMetaText(
                 l,
                 features,
-                exams: s.examCount,
+                exams: s.allExamCount,
                 books: s.bookCount,
-                quizzes: s.quizCount,
               ),
               style: t.bodySmall,
             ),

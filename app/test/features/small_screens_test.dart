@@ -200,7 +200,7 @@ void main() {
       await t.pump();
       await t.tap(find.text(l.finish));
       await settle(t);
-      expect(find.text(l.accuracy), findsOneWidget);
+      expect(find.text(l.seeAnswers), findsOneWidget);
     });
   }
 }

@@ -148,13 +148,13 @@ abstract class AppLocalizations {
   /// No description provided for @welcome3Title.
   ///
   /// In en, this message translates to:
-  /// **'Quick quizzes'**
+  /// **'Real exam questions'**
   String get welcome3Title;
 
   /// No description provided for @welcome3Body.
   ///
   /// In en, this message translates to:
-  /// **'Practise with short quizzes. See your score and try again.'**
+  /// **'Practise with the questions of past exams. See your score and what to practise next.'**
   String get welcome3Body;
 
   /// No description provided for @signInHeadline.
@@ -196,7 +196,7 @@ abstract class AppLocalizations {
   /// No description provided for @signInPoint3.
   ///
   /// In en, this message translates to:
-  /// **'Quizzes'**
+  /// **'Exam questions'**
   String get signInPoint3;
 
   /// No description provided for @signInPoint3Sub.
@@ -904,32 +904,26 @@ abstract class AppLocalizations {
   /// No description provided for @premiumHeadline.
   ///
   /// In en, this message translates to:
-  /// **'Everything for the national exam.'**
+  /// **'Every exam, every year.'**
   String get premiumHeadline;
 
   /// No description provided for @premiumBenefit1.
   ///
   /// In en, this message translates to:
-  /// **'Every past exam paper'**
+  /// **'Every question, in Practice and Exam mode'**
   String get premiumBenefit1;
 
   /// No description provided for @premiumBenefit2.
   ///
   /// In en, this message translates to:
-  /// **'All textbooks'**
+  /// **'Solutions, Topics and My mistakes'**
   String get premiumBenefit2;
 
   /// No description provided for @premiumBenefit3.
   ///
   /// In en, this message translates to:
-  /// **'All quizzes, with timer and score'**
+  /// **'Quizzes without internet'**
   String get premiumBenefit3;
-
-  /// No description provided for @premiumBenefit4.
-  ///
-  /// In en, this message translates to:
-  /// **'Download anything to read offline'**
-  String get premiumBenefit4;
 
   /// No description provided for @planYearly.
   ///
@@ -955,16 +949,10 @@ abstract class AppLocalizations {
   /// **'Save {percent}%'**
   String planSave(int percent);
 
-  /// No description provided for @planYearlySub.
-  ///
-  /// In en, this message translates to:
-  /// **'{perMonth} a month, paid once a year'**
-  String planYearlySub(String perMonth);
-
   /// No description provided for @planMonthlySub.
   ///
   /// In en, this message translates to:
-  /// **'Paid once a month'**
+  /// **'1 month, paid once'**
   String get planMonthlySub;
 
   /// No description provided for @walletNumber.
@@ -1318,13 +1306,13 @@ abstract class AppLocalizations {
   /// No description provided for @progressEmptyTitle.
   ///
   /// In en, this message translates to:
-  /// **'No quizzes yet'**
+  /// **'No scores yet'**
   String get progressEmptyTitle;
 
   /// No description provided for @progressEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Finish a quiz to see your scores and weak topics here.'**
+  /// **'Finish an exam quiz to see your scores and weak topics here.'**
   String get progressEmptyBody;
 
   /// No description provided for @streakWeeks.
@@ -1420,13 +1408,13 @@ abstract class AppLocalizations {
   /// No description provided for @quizzesDone.
   ///
   /// In en, this message translates to:
-  /// **'Quizzes'**
+  /// **'Exams done'**
   String get quizzesDone;
 
   /// No description provided for @lastScores.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Last quiz} other{Last {count} quizzes}}'**
+  /// **'{count, plural, =1{Last exam} other{Last {count} exams}}'**
   String lastScores(int count);
 
   /// No description provided for @subjectsProgressLabel.
@@ -1516,13 +1504,13 @@ abstract class AppLocalizations {
   /// No description provided for @focusEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No weak topics yet. Keep doing quizzes and we will show what to practise.'**
+  /// **'No weak topics yet. Keep practising and we will show what to work on.'**
   String get focusEmpty;
 
   /// No description provided for @nextQuizLabel.
   ///
   /// In en, this message translates to:
-  /// **'TODAY\'S QUIZ'**
+  /// **'NEXT EXAM'**
   String get nextQuizLabel;
 
   /// No description provided for @goalSaveFailed.
@@ -1546,7 +1534,7 @@ abstract class AppLocalizations {
   /// No description provided for @notifyNewQuizzes.
   ///
   /// In en, this message translates to:
-  /// **'New quizzes'**
+  /// **'New exam quizzes'**
   String get notifyNewQuizzes;
 
   /// No description provided for @notifyDailyReminder.
@@ -1734,6 +1722,588 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You already have Premium for many years. You do not need to pay again.'**
   String get premiumFull;
+
+  /// No description provided for @planYearlySub.
+  ///
+  /// In en, this message translates to:
+  /// **'12 months, paid once'**
+  String get planYearlySub;
+
+  /// No description provided for @planSeason.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam season'**
+  String get planSeason;
+
+  /// No description provided for @planSeasonSub.
+  ///
+  /// In en, this message translates to:
+  /// **'3 months, paid once'**
+  String get planSeasonSub;
+
+  /// No description provided for @tabTopics.
+  ///
+  /// In en, this message translates to:
+  /// **'Topics'**
+  String get tabTopics;
+
+  /// No description provided for @tabMistakes.
+  ///
+  /// In en, this message translates to:
+  /// **'My mistakes'**
+  String get tabMistakes;
+
+  /// No description provided for @countQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 question} other{{count} questions}}'**
+  String countQuestions(int count);
+
+  /// No description provided for @tryFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Try {count} free'**
+  String tryFree(int count);
+
+  /// No description provided for @bestPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Best {percent}%'**
+  String bestPercent(int percent);
+
+  /// No description provided for @practiseEveryYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Practise every year'**
+  String get practiseEveryYear;
+
+  /// No description provided for @practiseEveryYearBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium opens all exams, topics and My mistakes.'**
+  String get practiseEveryYearBody;
+
+  /// No description provided for @downloadAllPdfs.
+  ///
+  /// In en, this message translates to:
+  /// **'Download all PDFs · {size}'**
+  String downloadAllPdfs(String size);
+
+  /// No description provided for @seePremium.
+  ///
+  /// In en, this message translates to:
+  /// **'See Premium'**
+  String get seePremium;
+
+  /// No description provided for @fromPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'From {price} a month'**
+  String fromPrice(String price);
+
+  /// No description provided for @topicsGateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Practise one topic at a time'**
+  String get topicsGateTitle;
+
+  /// No description provided for @topicsGateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Real exam questions from every year, grouped by topic, so you can work on your weak ones first.'**
+  String get topicsGateBody;
+
+  /// No description provided for @mistakesGateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix your mistakes'**
+  String get mistakesGateTitle;
+
+  /// No description provided for @mistakesGateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every question you get wrong is saved here, so you can try it again until you get it right.'**
+  String get mistakesGateBody;
+
+  /// No description provided for @progressGateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'See your progress'**
+  String get progressGateTitle;
+
+  /// No description provided for @progressGateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your scores over time and your weak topics.'**
+  String get progressGateBody;
+
+  /// No description provided for @practiseFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'PRACTISE FIRST'**
+  String get practiseFirst;
+
+  /// No description provided for @otherTopics.
+  ///
+  /// In en, this message translates to:
+  /// **'OTHER TOPICS'**
+  String get otherTopics;
+
+  /// No description provided for @topicsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'TOPICS'**
+  String get topicsLabel;
+
+  /// No description provided for @mistakesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer a question right and it leaves this list.'**
+  String get mistakesHelp;
+
+  /// No description provided for @mistakesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No mistakes to fix'**
+  String get mistakesEmpty;
+
+  /// No description provided for @mistakesEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions you get wrong in an exam quiz are saved here.'**
+  String get mistakesEmptyBody;
+
+  /// No description provided for @signInToMistakes.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to save your mistakes and try them again.'**
+  String get signInToMistakes;
+
+  /// No description provided for @practiseCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Practise 1 question} other{Practise {count} questions}}'**
+  String practiseCount(int count);
+
+  /// No description provided for @andMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{And 1 more} other{And {count} more}}'**
+  String andMore(int count);
+
+  /// No description provided for @questionSource.
+  ///
+  /// In en, this message translates to:
+  /// **'{year}, question {number}'**
+  String questionSource(String year, int number);
+
+  /// No description provided for @questionNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'question {number}'**
+  String questionNumber(int number);
+
+  /// No description provided for @offlineDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download for offline'**
+  String get offlineDownload;
+
+  /// No description provided for @offlineAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All quizzes in {subject}, {size}'**
+  String offlineAll(String subject, String size);
+
+  /// No description provided for @offlineDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading {subject}'**
+  String offlineDownloading(String subject);
+
+  /// No description provided for @offlineSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone'**
+  String get offlineSaved;
+
+  /// No description provided for @offlineSavedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your quizzes work without internet'**
+  String get offlineSavedBody;
+
+  /// No description provided for @offlineFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Download stopped. Tap to try again.'**
+  String get offlineFailed;
+
+  /// No description provided for @offlineSubjects.
+  ///
+  /// In en, this message translates to:
+  /// **'SUBJECTS'**
+  String get offlineSubjects;
+
+  /// No description provided for @offlineFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF FILES'**
+  String get offlineFiles;
+
+  /// No description provided for @offlineNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No subject saved yet. Open a subject and tap Download for offline.'**
+  String get offlineNone;
+
+  /// No description provided for @offlineDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {subject}?'**
+  String offlineDeleteTitle(String subject);
+
+  /// No description provided for @offlineDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its quizzes will need internet again. Your scores stay.'**
+  String get offlineDeleteBody;
+
+  /// No description provided for @deleteNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}'**
+  String deleteNamed(String name);
+
+  /// No description provided for @noInternetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no internet.'**
+  String get noInternetTitle;
+
+  /// No description provided for @noInternetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Subjects you saved still work. To save one, open it with internet and tap Download for offline.'**
+  String get noInternetBody;
+
+  /// No description provided for @goToDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Downloads'**
+  String get goToDownloads;
+
+  /// No description provided for @nationalExam.
+  ///
+  /// In en, this message translates to:
+  /// **'National exam {year}'**
+  String nationalExam(String year);
+
+  /// No description provided for @hoursCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour} other{{count} hours}}'**
+  String hoursCount(int count);
+
+  /// No description provided for @hoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String hoursMinutes(int hours, int minutes);
+
+  /// No description provided for @sectionQuiz.
+  ///
+  /// In en, this message translates to:
+  /// **'QUIZ'**
+  String get sectionQuiz;
+
+  /// No description provided for @sectionQuizPremium.
+  ///
+  /// In en, this message translates to:
+  /// **'QUIZ · PREMIUM'**
+  String get sectionQuizPremium;
+
+  /// No description provided for @sectionPapers.
+  ///
+  /// In en, this message translates to:
+  /// **'PAPERS'**
+  String get sectionPapers;
+
+  /// No description provided for @practiceCardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'See the answer and the steps after each question.'**
+  String get practiceCardBody;
+
+  /// No description provided for @examCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam mode'**
+  String get examCard;
+
+  /// No description provided for @examCardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 question} other{All {count} questions}} in {time}, like the real exam. Your score comes at the end.'**
+  String examCardBody(int count, String time);
+
+  /// No description provided for @examCardBodyNoTime.
+  ///
+  /// In en, this message translates to:
+  /// **'All the questions, like the real exam. Your score comes at the end.'**
+  String get examCardBodyNoTime;
+
+  /// No description provided for @continueFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue from question {number}'**
+  String continueFrom(int number);
+
+  /// No description provided for @tryFreeQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Try 1 question free} other{Try {count} questions free}}'**
+  String tryFreeQuestions(int count);
+
+  /// No description provided for @usedFree.
+  ///
+  /// In en, this message translates to:
+  /// **'You used your free questions'**
+  String get usedFree;
+
+  /// No description provided for @bestScoreLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Best score {correct} / {total}'**
+  String bestScoreLong(int correct, int total);
+
+  /// No description provided for @readExam.
+  ///
+  /// In en, this message translates to:
+  /// **'Read exam'**
+  String get readExam;
+
+  /// No description provided for @readExamBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The original paper, PDF'**
+  String get readExamBody;
+
+  /// No description provided for @solutionsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every question solved, PDF'**
+  String get solutionsBody;
+
+  /// No description provided for @examGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This exam is not in the app any more.'**
+  String get examGone;
+
+  /// No description provided for @practiceAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice, question {number} of {total}'**
+  String practiceAt(int number, int total);
+
+  /// No description provided for @freeQuestionOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Free question {number} of {total}'**
+  String freeQuestionOf(int number, int total);
+
+  /// No description provided for @back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
+
+  /// No description provided for @correctDot.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct.'**
+  String get correctDot;
+
+  /// No description provided for @notQuiteAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Not quite. The answer is {letter}.'**
+  String notQuiteAnswer(String letter);
+
+  /// No description provided for @stepLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {number}'**
+  String stepLabel(int number);
+
+  /// No description provided for @pictureOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture for the question'**
+  String get pictureOf;
+
+  /// No description provided for @pictureFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture did not load. Tap to try again.'**
+  String get pictureFailed;
+
+  /// No description provided for @savedAnswers.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answers are saved on this phone.'**
+  String get savedAnswers;
+
+  /// No description provided for @reportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a mistake'**
+  String get reportTitle;
+
+  /// No description provided for @reportBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What is wrong with this question?'**
+  String get reportBody;
+
+  /// No description provided for @reportAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'The answer is wrong'**
+  String get reportAnswer;
+
+  /// No description provided for @reportUnclear.
+  ///
+  /// In en, this message translates to:
+  /// **'The question is not clear'**
+  String get reportUnclear;
+
+  /// No description provided for @reportPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture or formula is wrong'**
+  String get reportPicture;
+
+  /// No description provided for @reportOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get reportOther;
+
+  /// No description provided for @reportThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you. A teacher will check this question.'**
+  String get reportThanks;
+
+  /// No description provided for @reportLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. We send it when you have internet.'**
+  String get reportLater;
+
+  /// No description provided for @score.
+  ///
+  /// In en, this message translates to:
+  /// **'Score'**
+  String get score;
+
+  /// No description provided for @resultGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good work.'**
+  String get resultGood;
+
+  /// No description provided for @resultTopic.
+  ///
+  /// In en, this message translates to:
+  /// **'{topic} needs the most practice.'**
+  String resultTopic(String topic);
+
+  /// No description provided for @byTopic.
+  ///
+  /// In en, this message translates to:
+  /// **'BY TOPIC'**
+  String get byTopic;
+
+  /// No description provided for @toFix.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 question to fix} other{{count} questions to fix}}'**
+  String toFix(int count);
+
+  /// No description provided for @toFixBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved in My mistakes'**
+  String get toFixBody;
+
+  /// No description provided for @seeAnswers.
+  ///
+  /// In en, this message translates to:
+  /// **'See answers'**
+  String get seeAnswers;
+
+  /// No description provided for @allAnswers.
+  ///
+  /// In en, this message translates to:
+  /// **'All answers'**
+  String get allAnswers;
+
+  /// No description provided for @rightWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'{right} right · {wrong} wrong'**
+  String rightWrong(int right, int wrong);
+
+  /// No description provided for @answerIs.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer: {answer}'**
+  String answerIs(String answer);
+
+  /// No description provided for @sentLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Your score is sent when you have internet.'**
+  String get sentLater;
+
+  /// No description provided for @offerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You finished your free question.} other{You finished your {count} free questions.}}'**
+  String offerTitle(int count);
+
+  /// No description provided for @offerScore.
+  ///
+  /// In en, this message translates to:
+  /// **'You got {right} of {total} right.'**
+  String offerScore(int right, int total);
+
+  /// No description provided for @offerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Premium opens every exam of every year.} =1{This exam has 1 more question. Premium opens it, and every other year.} other{This exam has {count} more questions. Premium opens all of them, and every other year.}}'**
+  String offerBody(int count);
+
+  /// No description provided for @offerSeason.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam season plan'**
+  String get offerSeason;
+
+  /// No description provided for @offerYearly.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly plan'**
+  String get offerYearly;
+
+  /// No description provided for @notNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get notNow;
 }
 
 class _AppLocalizationsDelegate

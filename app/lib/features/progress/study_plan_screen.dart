@@ -9,12 +9,11 @@ import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
 import '../../core/widgets/format.dart';
 import '../../l10n/gen/app_localizations.dart';
-import '../premium/premium_access.dart';
 import 'progress_models.dart';
 import 'progress_repository.dart';
 import 'progress_widgets.dart';
 
-/// Premium study plan: daily goal, this week, topics to practise first and today's quiz.
+/// Study plan: daily goal, this week, topics to practise first and the next exam.
 class StudyPlanScreen extends ConsumerStatefulWidget {
   const StudyPlanScreen({super.key});
 
@@ -46,7 +45,7 @@ class _StudyPlanScreenState extends ConsumerState<StudyPlanScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
-    final premium = ref.watch(premiumActiveProvider);
+    final open = ref.watch(studyPlanOpenProvider);
     final async = ref.watch(studyPlanProvider);
     return Scaffold(
       body: SafeArea(
@@ -68,7 +67,7 @@ class _StudyPlanScreenState extends ConsumerState<StudyPlanScreen> {
                 ],
               ),
               const SizedBox(height: 16),
-              if (!premium)
+              if (!open)
                 const StudyPlanCardLocked()
               else
                 switch (async) {
@@ -206,9 +205,9 @@ class _StudyPlanScreenState extends ConsumerState<StudyPlanScreen> {
               ],
             ),
           ),
-        if (plan.nextQuiz case final q?) ...[
+        if (plan.nextExam case final e?) ...[
           SectionLabel(l.nextQuizLabel),
-          Hairline(child: _NextQuiz(quiz: q)),
+          Hairline(child: _NextExam(exam: e)),
         ],
       ],
     );
@@ -274,10 +273,10 @@ class StudyPlanCardLocked extends StatelessWidget {
   }
 }
 
-/// Today's quiz and its button. With very large text the button goes below the words.
-class _NextQuiz extends StatelessWidget {
-  const _NextQuiz({required this.quiz});
-  final NextQuiz quiz;
+/// The exam to practise next and its button. With very large text the button goes below the words.
+class _NextExam extends StatelessWidget {
+  const _NextExam({required this.exam});
+  final NextExam exam;
 
   @override
   Widget build(BuildContext context) {
@@ -286,17 +285,17 @@ class _NextQuiz extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          quiz.title,
+          exam.title,
           style: t.bodyMedium!.copyWith(fontWeight: FontWeight.w600),
         ),
-        Text(quiz.subjectName, style: t.bodySmall),
+        Text(exam.subjectName, style: t.bodySmall),
       ],
     );
     final start = FilledButton(
       style: FilledButton.styleFrom(minimumSize: const Size(88, 44)),
       onPressed: () =>
-          context.open('/quiz/${quiz.id}', extra: quiz.subjectName),
-      child: Text(AppLocalizations.of(context).startQuiz),
+          context.open('/subject/${exam.subjectId}/exam/${exam.examId}'),
+      child: Text(AppLocalizations.of(context).openNotification),
     );
     return MediaQuery.textScalerOf(context).scale(10) > 14
         ? Column(

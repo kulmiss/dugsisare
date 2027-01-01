@@ -166,7 +166,11 @@ class ProgressSummary {
     required this.subjects,
     required this.exam,
     this.gradeId,
+    this.locked = false,
   });
+
+  /// The scores are for Premium students. The streak still counts.
+  final bool locked;
 
   /// The grade that was asked for.
   final int? gradeId;
@@ -180,6 +184,7 @@ class ProgressSummary {
   factory ProgressSummary.fromJson(Map<String, dynamic> j, {int? gradeId}) =>
       ProgressSummary(
         gradeId: gradeId,
+        locked: j['locked'] == true,
         quizzesDone: _int(j['quizzes_done']),
         averagePercent: (j['average_percent'] as num?)?.toInt(),
         streak: j['streak'] is Map
@@ -217,13 +222,16 @@ class FocusTopic {
   final int percent;
 }
 
-class NextQuiz {
-  const NextQuiz({
-    required this.id,
+/// The exam to practise next.
+class NextExam {
+  const NextExam({
+    required this.examId,
+    required this.subjectId,
     required this.title,
     required this.subjectName,
   });
-  final int id;
+  final int examId;
+  final int subjectId;
   final String title;
   final String subjectName;
 }
@@ -238,7 +246,7 @@ class StudyPlan {
     required this.answeredToday,
     required this.week,
     required this.focus,
-    this.nextQuiz,
+    this.nextExam,
   });
   final ExamCountdown exam;
   final int goal;
@@ -248,13 +256,13 @@ class StudyPlan {
   final int answeredToday;
   final List<PlanDay> week;
   final List<FocusTopic> focus;
-  final NextQuiz? nextQuiz;
+  final NextExam? nextExam;
 
   double get todayFraction =>
       goal <= 0 ? 0 : (answeredToday / goal).clamp(0, 1).toDouble();
 
   factory StudyPlan.fromJson(Map<String, dynamic> j) {
-    final next = (j['next_quiz'] as Map?)?.cast<String, dynamic>();
+    final next = (j['next_exam'] as Map?)?.cast<String, dynamic>();
     return StudyPlan(
       exam: ExamCountdown.fromJson(
         (j['exam'] as Map?)?.cast<String, dynamic>(),
@@ -286,10 +294,11 @@ class StudyPlan {
             ),
           )
           .toList(),
-      nextQuiz: next == null
+      nextExam: next == null
           ? null
-          : NextQuiz(
-              id: _int(next['id']),
+          : NextExam(
+              examId: _int(next['exam_id']),
+              subjectId: _int(next['subject_id']),
               title: (next['title'] as String?) ?? '',
               subjectName: (next['subject_name'] as String?) ?? '',
             ),

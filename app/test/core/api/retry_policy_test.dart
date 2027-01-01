@@ -28,7 +28,7 @@ void main() {
       await pumpApp(t, prefs: signedInPrefs, api: api, location: '/subject/1');
       await t.pump(const Duration(seconds: 2));
       await settle(t);
-      expect(find.text(l.couldNotLoad), findsOneWidget);
+      expect(find.text(l.noInternetTitle), findsOneWidget);
     },
   );
 }

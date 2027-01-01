@@ -10,7 +10,8 @@ class SubjectSummary {
     required this.examCount,
     required this.bookCount,
     required this.quizCount,
-  });
+    int? allExamCount,
+  }) : allExamCount = allExamCount ?? examCount;
 
   final int id;
   final String name;
@@ -19,6 +20,9 @@ class SubjectSummary {
   final int bookCount;
   final int quizCount;
 
+  /// Every exam with something to open: its paper, its quiz or both.
+  final int allExamCount;
+
   factory SubjectSummary.fromJson(Map<String, dynamic> j) => SubjectSummary(
     id: j['id'] as int,
     name: j['name'] as String,
@@ -26,6 +30,7 @@ class SubjectSummary {
     examCount: (j['exam_count'] as int?) ?? 0,
     bookCount: (j['book_count'] as int?) ?? 0,
     quizCount: (j['quiz_count'] as int?) ?? 0,
+    allExamCount: j['all_exam_count'] as int?,
   );
 }
 
@@ -81,6 +86,9 @@ class Grade {
             examCount: f.exams ? s.examCount : 0,
             bookCount: f.textbooks ? s.bookCount : 0,
             quizCount: f.quizzes ? s.quizCount : 0,
+            allExamCount: !f.quizzes
+                ? (f.exams ? s.examCount : 0)
+                : (f.exams ? s.allExamCount : s.quizCount),
           ),
     ],
   );
@@ -149,6 +157,8 @@ class ContentItem {
     this.sha256,
     this.year,
     this.solution,
+    this.quiz,
+    this.hasPaper = true,
   });
 
   final ContentKind kind;
@@ -166,6 +176,12 @@ class ContentItem {
   /// It has the id of its exam, and its own free or Premium.
   final ContentItem? solution;
 
+  /// The questions of this exam, as a quiz. Null until the admin adds them.
+  final QuizSummary? quiz;
+
+  /// False for an exam that has only its questions, no PDF to read.
+  final bool hasPaper;
+
   /// True for an exam and its solutions.
   bool get isExam => kind != ContentKind.textbook;
 
@@ -175,8 +191,9 @@ class ContentItem {
     Map<String, dynamic> j,
     ContentKind kind,
     int subjectId,
-    String subjectName,
-  ) => ContentItem(
+    String subjectName, {
+    bool hasPaper = true,
+  }) => ContentItem(
     kind: kind,
     id: j['id'] as int,
     subjectId: subjectId,
@@ -196,6 +213,14 @@ class ContentItem {
       ),
       _ => null,
     },
+    quiz: switch (j['quiz']) {
+      final Map<String, dynamic> q => QuizSummary.fromJson({
+        ...q,
+        'title': j['title'],
+      }),
+      _ => null,
+    },
+    hasPaper: hasPaper,
   );
 
   Map<String, dynamic> toJson() => {
@@ -228,6 +253,7 @@ class QuizSummary {
     required this.isPremium,
     required this.questionCount,
     this.timeLimitMinutes,
+    this.size = 0,
   });
   final int id;
   final String title;
@@ -235,12 +261,28 @@ class QuizSummary {
   final int questionCount;
   final int? timeLimitMinutes;
 
+  /// About how many bytes a download for offline is, with the pictures.
+  final int size;
+
   factory QuizSummary.fromJson(Map<String, dynamic> j) => QuizSummary(
     id: j['id'] as int,
     title: j['title'] as String,
     isPremium: (j['is_premium'] as bool?) ?? false,
     questionCount: (j['question_count'] as int?) ?? 0,
     timeLimitMinutes: j['time_limit_minutes'] as int?,
+    size: (j['size'] as int?) ?? 0,
+  );
+}
+
+/// A topic of a subject, with its questions from the exams of every year.
+class TopicSummary {
+  const TopicSummary({required this.name, required this.questionCount});
+  final String name;
+  final int questionCount;
+
+  factory TopicSummary.fromJson(Map<String, dynamic> j) => TopicSummary(
+    name: j['name'] as String,
+    questionCount: (j['question_count'] as int?) ?? 0,
   );
 }
 
@@ -251,14 +293,40 @@ class SubjectDetail {
     required this.icon,
     required this.exams,
     required this.textbooks,
-    required this.quizzes,
+    this.quizOnlyExams = const [],
+    this.topics = const [],
   });
   final int id;
   final String name;
   final String icon;
+
+  /// Exams with a paper to read. Some also have a quiz.
   final List<ContentItem> exams;
+
+  /// Exams with questions but no paper the student can open.
+  final List<ContentItem> quizOnlyExams;
   final List<ContentItem> textbooks;
-  final List<QuizSummary> quizzes;
+  final List<TopicSummary> topics;
+
+  /// Every exam with something to open, newest first, without what the admin switched off.
+  List<ContentItem> examsFor(AppFeatures f) => [
+    for (final e in [...exams, ...quizOnlyExams])
+      if (f.exams && e.hasPaper || f.quizzes && e.quiz != null) e,
+  ]..sort((a, b) => (b.year ?? 0).compareTo(a.year ?? 0));
+
+  ContentItem? exam(int id) =>
+      [...exams, ...quizOnlyExams].where((e) => e.id == id).firstOrNull;
+
+  /// The quiz of every exam, newest first.
+  List<QuizSummary> get quizzes => [
+    for (final e in examsFor(const AppFeatures())) ?e.quiz,
+  ];
+
+  /// The quizzes a student can open now. Premium ones need Premium.
+  List<QuizSummary> openQuizzes({required bool premium}) =>
+      quizzes.where((q) => premium || !q.isPremium).toList();
+
+  int get questionCount => quizzes.fold(0, (n, q) => n + q.questionCount);
 
   factory SubjectDetail.fromJson(Map<String, dynamic> j) {
     final id = j['id'] as int;
@@ -275,7 +343,18 @@ class SubjectDetail {
       textbooks: list('textbooks')
           .map((e) => ContentItem.fromJson(e, ContentKind.textbook, id, name))
           .toList(),
-      quizzes: list('quizzes').map(QuizSummary.fromJson).toList(),
+      quizOnlyExams: list('quiz_only_exams')
+          .map(
+            (e) => ContentItem.fromJson(
+              e,
+              ContentKind.exam,
+              id,
+              name,
+              hasPaper: false,
+            ),
+          )
+          .toList(),
+      topics: list('topics').map(TopicSummary.fromJson).toList(),
     );
   }
 }
@@ -292,9 +371,13 @@ class AppFeatures {
 
   bool on(String key) => !_off.contains(key);
   bool get exams => on('exams');
-  bool get solutions => exams && on('solutions');
+  bool get solutions => on('solutions');
   bool get textbooks => on('textbooks');
   bool get quizzes => on('quizzes');
+  bool get topics => quizzes && on('topics');
+  bool get mistakes => quizzes && on('mistakes');
+  bool get offlineQuizzes => quizzes && on('offline_quizzes');
+  bool get seasonPlan => on('season_plan');
   bool get downloads => on('downloads');
   bool get premiumPurchase => on('premium_purchase');
   bool get progress => on('progress');
@@ -332,10 +415,35 @@ class AppFeatures {
   int get hashCode => Object.hashAllUnordered(_off);
 }
 
+/// Who can open a whole section: everyone, or Premium students only. Exams, quizzes,
+/// solutions and textbooks say it one by one, in the lists themselves.
+class AppAccess {
+  const AppAccess([this._values = const {}]);
+  final Map<String, String> _values;
+
+  factory AppAccess.fromJson(Map<String, dynamic>? j) =>
+      AppAccess({for (final e in (j ?? const {}).entries) e.key: '${e.value}'});
+
+  /// The server's own starting values, for an answer that does not say.
+  bool _premium(String key, {required bool fallback}) => switch (_values[key]) {
+    'premium' => true,
+    'free' => false,
+    _ => fallback,
+  };
+  bool get topicsPremium => _premium('topics', fallback: true);
+  bool get mistakesPremium => _premium('mistakes', fallback: true);
+  bool get offlinePremium => _premium('offline_quizzes', fallback: true);
+  bool get progressPremium => _premium('progress', fallback: false);
+  bool get studyPlanPremium => _premium('study_plan', fallback: true);
+}
+
 class AppConfig {
   const AppConfig({
     this.exam = const ExamCountdown(),
     this.features = const AppFeatures(),
+    this.access = const AppAccess(),
+    this.freeQuestions = 0,
+    this.priceSeason,
     required this.maintenance,
     required this.minAppVersion,
     required this.priceMonthly,
@@ -359,6 +467,22 @@ class AppConfig {
   /// Which features the admin has switched on.
   final AppFeatures features;
 
+  /// Which sections are for Premium students only.
+  final AppAccess access;
+
+  /// How many questions of a Premium exam quiz are free to try. 0: none.
+  final int freeQuestions;
+
+  /// 3 months. Null when the plan is not for sale.
+  final String? priceSeason;
+
+  /// The price of 1, 3 or 12 months. Null when that plan is not for sale.
+  String? priceFor(int months) => switch (months) {
+    12 => priceYearly,
+    3 => priceSeason,
+    _ => priceMonthly,
+  };
+
   static const fallback = AppConfig(
     maintenance: false,
     minAppVersion: '1.0.0',
@@ -380,6 +504,13 @@ class AppConfig {
       exam: ExamCountdown.fromJson(
         (j['exam'] as Map?)?.cast<String, dynamic>(),
       ),
+      access: AppAccess.fromJson(
+        (j['access'] as Map?)?.cast<String, dynamic>(),
+      ),
+      freeQuestions: (j['free_questions'] as num?)?.toInt() ?? 0,
+      priceSeason: ((j['features'] as Map?)?['season_plan'] as bool? ?? true)
+          ? p['season'] as String?
+          : null,
       features: AppFeatures.fromJson(
         (j['features'] as Map?)?.cast<String, dynamic>(),
       ),

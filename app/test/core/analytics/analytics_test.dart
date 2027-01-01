@@ -81,6 +81,8 @@ void main() {
     );
     c.read(routerProvider).push('/quiz/1');
     await settle(t);
+    await t.tap(find.text(l.modeExam));
+    await t.pump();
     await t.tap(find.text(l.startQuiz));
     await settle(t);
     await t.binding.handlePopRoute();

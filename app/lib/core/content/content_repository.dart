@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
@@ -11,21 +12,25 @@ import '../../features/grade/grade_controller.dart';
 import '../../features/progress/progress_models.dart';
 import '../../features/quiz/quiz_models.dart';
 import '../api/api_client.dart';
+import '../files/download_manager.dart' show filesDirProvider;
 import '../storage/prefs.dart';
+import 'cache_store.dart';
 import 'models.dart';
 
 /// Loads lists from the server and keeps the last copy, so the app works offline.
 class ContentRepository {
-  ContentRepository(this._dio, this._prefs);
+  ContentRepository(this._dio, SharedPreferences prefs, {Directory? dir})
+    : store = CacheStore(prefs, dir);
   final Dio _dio;
-  final SharedPreferences _prefs;
+
+  /// The copies on the phone.
+  final CacheStore store;
 
   Future<Map<String, dynamic>> _getCached(String path) async {
-    final key = 'cache:$path';
     try {
       final res = await _dio.get<Map<String, dynamic>>(path);
       final data = res.data!;
-      await _prefs.setString(key, jsonEncode(data));
+      await store.write(path, jsonEncode(data));
       return data;
     } on DioException catch (e) {
       final copy = saved(path);
@@ -40,7 +45,7 @@ class ContentRepository {
 
   /// The last copy kept on the phone, or null if there is none or it is damaged.
   ({Map<String, dynamic> data, String raw})? saved(String path) {
-    final raw = _prefs.getString('cache:$path');
+    final raw = store.read(path);
     if (raw == null) return null;
     try {
       return (data: jsonDecode(raw) as Map<String, dynamic>, raw: raw);
@@ -49,7 +54,7 @@ class ContentRepository {
     }
   }
 
-  bool hasSaved(String path) => _prefs.containsKey('cache:$path');
+  bool hasSaved(String path) => store.has(path);
 
   /// Always asks the server, then keeps the answer as the new copy.
   /// Sends the ETag of the saved copy; "304 Not Modified" means the copy is still right,
@@ -60,7 +65,7 @@ class ContentRepository {
     bool ignoreCopy = false,
   }) async {
     final copy = ignoreCopy ? null : saved(path);
-    final etag = copy == null ? null : _prefs.getString('etag:$path');
+    final etag = copy == null ? null : store.etag(path);
     try {
       final res = await _dio.get<Map<String, dynamic>>(
         path,
@@ -76,15 +81,8 @@ class ContentRepository {
       final data = res.data!;
       final raw = jsonEncode(data);
       // Same answer as last time: no need to write it again.
-      if (_prefs.getString('cache:$path') != raw) {
-        await _prefs.setString('cache:$path', raw);
-      }
-      final newTag = res.headers.value('etag');
-      if (newTag == null) {
-        await _prefs.remove('etag:$path');
-      } else if (newTag != etag) {
-        await _prefs.setString('etag:$path', newTag);
-      }
+      if (store.read(path) != raw) await store.write(path, raw);
+      await store.setEtag(path, res.headers.value('etag'));
       return (data: data, raw: raw);
     } on DioException catch (e) {
       throw toApiException(e);
@@ -114,8 +112,18 @@ final contentRepositoryProvider = Provider<ContentRepository>(
   (ref) => ContentRepository(
     ref.watch(dioProvider),
     ref.watch(sharedPreferencesProvider),
+    dir: _filesDir(ref),
   ),
 );
+
+/// Null only in tests that do not set one: then everything is kept in the preferences.
+Directory? _filesDir(Ref ref) {
+  try {
+    return ref.watch(filesDirProvider);
+  } catch (_) {
+    return null;
+  }
+}
 
 /// Shows the copy saved on the phone at once, then checks the server in the
 /// background and updates the screen only if something changed.
@@ -258,6 +266,13 @@ class QuizController extends CachedController<QuizData> {
   QuizData parse(Map<String, dynamic> json) => QuizData.fromJson(json);
 }
 
+/// The free questions of a Premium exam quiz, for a student without Premium.
+class QuizTrialController extends QuizController {
+  QuizTrialController(super.id);
+  @override
+  String get path => '/quizzes/$id/trial';
+}
+
 class ConfigController extends CachedController<AppConfig> {
   DateTime? _lastEvent;
 
@@ -332,6 +347,9 @@ final subjectProvider = AsyncNotifierProvider.autoDispose
 final quizProvider = AsyncNotifierProvider.autoDispose
     .family<QuizController, QuizData, int>(QuizController.new);
 
+final quizTrialProvider = AsyncNotifierProvider.autoDispose
+    .family<QuizTrialController, QuizData, int>(QuizTrialController.new);
+
 /// Fetches the subject pages of the student's grade that are not on the phone yet, so
 /// the first tap on a subject opens it at once. About 1 KB each, one after another.
 /// Waits a moment first: what the first screen needs goes before it.
@@ -369,4 +387,14 @@ final featuresProvider = Provider<AppFeatures>(
   (ref) => ref.watch(
     configProvider.select((c) => c.value?.features ?? const AppFeatures()),
   ),
+);
+
+/// Which sections are for Premium students only.
+final accessProvider = Provider<AppAccess>(
+  (ref) => ref.watch(configProvider).value?.access ?? const AppAccess(),
+);
+
+/// How many questions of a Premium exam quiz are free to try.
+final freeQuestionsProvider = Provider<int>(
+  (ref) => ref.watch(configProvider).value?.freeQuestions ?? 0,
 );

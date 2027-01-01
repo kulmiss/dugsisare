@@ -50,23 +50,9 @@ class ItemRow extends ConsumerWidget {
     final status = s?.status ?? DownloadStatus.none;
 
     final meta = <Widget>[];
-    if (status == DownloadStatus.downloading) {
-      meta.add(
-        Text(
-          l.downloadingPercent((s!.progress * 100).round()),
-          style: t.bodySmall!.copyWith(color: c.accent),
-        ),
-      );
-    } else if (status == DownloadStatus.queued) {
-      meta.add(Text(l.waiting, style: t.bodySmall));
-    } else if (status == DownloadStatus.failed &&
-        s?.error != 'premium_required') {
-      meta.add(
-        Text(
-          s?.error == 'no_space' ? l.downloadNoSpace : l.downloadFailed,
-          style: t.bodySmall!.copyWith(color: c.danger),
-        ),
-      );
+    final (note, color) = downloadNote(context, s);
+    if (note != null) {
+      meta.add(Text(note, style: t.bodySmall!.copyWith(color: color)));
     } else {
       meta.add(
         item.isPremium
@@ -118,7 +104,7 @@ class ItemRow extends ConsumerWidget {
             ),
             const SizedBox(width: 8),
             trailing ??
-                _StatusIcon(
+                StatusIcon(
                   item: item,
                   status: status,
                   progress: s?.progress ?? 0,
@@ -131,95 +117,26 @@ class ItemRow extends ConsumerWidget {
   }
 }
 
-/// "Solutions" under an exam paper. Same rules as every file: sign in, Premium,
-/// download, open. It shows its own download, apart from the paper's.
-class SolutionButton extends ConsumerWidget {
-  const SolutionButton({super.key, required this.item});
-  final ContentItem item;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = AppLocalizations.of(context);
-    final c = context.ds;
-    final t = Theme.of(context).textTheme;
-    final s = ref.watch(downloadManagerProvider.select((d) => d[item.key]));
-    final locked = item.isPremium && !ref.watch(premiumActiveProvider);
-    final status = s?.status ?? DownloadStatus.none;
-    final failed =
-        status == DownloadStatus.failed && s?.error != 'premium_required';
-    final note = switch (status) {
-      DownloadStatus.downloading => l.downloadingPercent(
-        (s!.progress * 100).round(),
-      ),
-      DownloadStatus.queued => l.waiting,
-      DownloadStatus.failed when failed =>
-        s?.error == 'no_space' ? l.downloadNoSpace : l.downloadFailed,
-      _ => item.isPremium ? l.premium : l.free,
-    };
-    return Padding(
-      // In line with the title of the paper above it.
-      padding: const EdgeInsets.only(left: 58, bottom: 12),
-      child: Semantics(
-        container: true,
-        button: true,
-        label: '${item.title}, $note',
-        excludeSemantics: true,
-        onTap: () => openOrDownload(context, ref, item),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: () => openOrDownload(context, ref, item),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 44),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: c.hairline),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.task_alt, size: 16, color: c.accent),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 2,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        l.solutions,
-                        style: t.bodyMedium!.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(
-                        note,
-                        style: t.bodySmall!.copyWith(
-                          color: failed ? c.danger : null,
-                        ),
-                      ),
-                      if (item.isNew && status == DownloadStatus.none)
-                        Tag(l.newTag),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _StatusIcon(
-                  item: item,
-                  status: status,
-                  progress: s?.progress ?? 0,
-                  locked: locked,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+/// What a file is doing now, and the colour of the words. Null: nothing to say.
+(String?, Color?) downloadNote(BuildContext context, DownloadState? s) {
+  final l = AppLocalizations.of(context);
+  return switch (s?.status) {
+    DownloadStatus.downloading => (
+      l.downloadingPercent((s!.progress * 100).round()),
+      context.ds.accent,
+    ),
+    DownloadStatus.queued => (l.waiting, null),
+    DownloadStatus.failed when s?.error != 'premium_required' => (
+      s?.error == 'no_space' ? l.downloadNoSpace : l.downloadFailed,
+      context.ds.danger,
+    ),
+    _ => (null, null),
+  };
 }
 
-class _StatusIcon extends StatelessWidget {
-  const _StatusIcon({
+class StatusIcon extends StatelessWidget {
+  const StatusIcon({
+    super.key,
     required this.item,
     required this.status,
     required this.progress,
@@ -263,8 +180,15 @@ class _StatusIcon extends StatelessWidget {
 
 /// "Download all · 34.9 MB" for the files this student can open and has not saved yet.
 class DownloadAllButton extends ConsumerWidget {
-  const DownloadAllButton({super.key, required this.items});
+  const DownloadAllButton({
+    super.key,
+    required this.items,
+    this.pdfsOnly = false,
+  });
   final List<ContentItem> items;
+
+  /// Says "PDFs", on a page that also has the quizzes to download.
+  final bool pdfsOnly;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -311,7 +235,11 @@ class DownloadAllButton extends ConsumerWidget {
           size: 16,
         ),
         label: Text(
-          todo.isEmpty ? l.allDownloaded : l.downloadAll(formatBytes(size)),
+          todo.isEmpty
+              ? l.allDownloaded
+              : pdfsOnly
+              ? l.downloadAllPdfs(formatBytes(size))
+              : l.downloadAll(formatBytes(size)),
         ),
       ),
     );

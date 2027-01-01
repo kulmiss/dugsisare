@@ -12,11 +12,12 @@ String formatBytes(int bytes) {
   return '${(bytes / 1000 / 1000 / 1000).toStringAsFixed(2)} GB';
 }
 
-/// "3:18"
+/// "3:18", and "1:24:10" from one hour.
 String formatClock(Duration d) {
+  String two(int n) => n.toString().padLeft(2, '0');
   final m = d.inMinutes;
-  final s = d.inSeconds % 60;
-  return '$m:${s.toString().padLeft(2, '0')}';
+  final s = two(d.inSeconds % 60);
+  return m < 60 ? '$m:$s' : '${m ~/ 60}:${two(m % 60)}:$s';
 }
 
 /// Current time. Tests pin it so goldens do not change with the clock.

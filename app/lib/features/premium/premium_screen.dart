@@ -65,16 +65,11 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
     });
     _count('premium_pay_start');
     final config = ref.read(configProvider).value ?? AppConfig.fallback;
+    final plan = _shownPlan(config);
     try {
       final r = await ref
           .read(paymentsRepositoryProvider)
-          .pay(
-            _plan,
-            phone,
-            _plan == PremiumPlan.yearly
-                ? config.priceYearly
-                : config.priceMonthly,
-          );
+          .pay(plan, phone, config.priceFor(plan.months) ?? config.priceYearly);
       if (!mounted) return;
       switch (r) {
         case PayApproved():
@@ -112,6 +107,10 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
       });
     }
   }
+
+  /// The admin can stop selling the picked plan while the page is open.
+  PremiumPlan _shownPlan(AppConfig config) =>
+      config.priceFor(_plan.months) == null ? PremiumPlan.yearly : _plan;
 
   Future<void> _restore(AppLocalizations l) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -180,22 +179,16 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
     final c = context.ds;
     final t = Theme.of(context).textTheme;
     final monthly = double.tryParse(config.priceMonthly) ?? 1;
-    final yearly = double.tryParse(config.priceYearly) ?? 8;
-    final save = monthly > 0
-        ? ((1 - yearly / (monthly * 12)) * 100).round()
-        : 0;
-    final price = formatUsd(_plan == PremiumPlan.yearly ? yearly : monthly);
+    double priceOf(PremiumPlan p) =>
+        double.tryParse(config.priceFor(p.months) ?? '') ?? 0;
+    final plan = _shownPlan(config);
+    final price = formatUsd(priceOf(plan));
     final status = ref.watch(premiumControllerProvider);
     final active = ref.watch(premiumActiveProvider);
     final paying = _phase == _Phase.paying;
     // The admin paused buying. A payment already started still finishes.
     final paused = !ref.watch(featuresProvider).premiumPurchase && !paying;
-    final benefits = [
-      l.premiumBenefit1,
-      l.premiumBenefit2,
-      l.premiumBenefit3,
-      l.premiumBenefit4,
-    ];
+    final benefits = [l.premiumBenefit1, l.premiumBenefit2, l.premiumBenefit3];
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
@@ -270,26 +263,33 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
           ),
         ] else ...[
           const SizedBox(height: 16),
-          _PlanCard(
-            selected: _plan == PremiumPlan.yearly,
-            title: l.planYearly,
-            badge: save > 0 ? l.planSave(save) : null,
-            sub: l.planYearlySub(formatUsd(yearly / 12)),
-            price: formatUsd(yearly),
-            onTap: paying
-                ? null
-                : () => setState(() => _plan = PremiumPlan.yearly),
-          ),
-          const SizedBox(height: 10),
-          _PlanCard(
-            selected: _plan == PremiumPlan.monthly,
-            title: l.planMonthly,
-            sub: l.planMonthlySub,
-            price: formatUsd(monthly),
-            onTap: paying
-                ? null
-                : () => setState(() => _plan = PremiumPlan.monthly),
-          ),
+          for (final (i, p)
+              in PremiumPlan.values
+                  .where((p) => config.priceFor(p.months) != null)
+                  .indexed) ...[
+            if (i > 0) const SizedBox(height: 10),
+            _PlanCard(
+              selected: plan == p,
+              title: switch (p) {
+                PremiumPlan.yearly => l.planYearly,
+                PremiumPlan.season => l.planSeason,
+                PremiumPlan.monthly => l.planMonthly,
+              },
+              sub: switch (p) {
+                PremiumPlan.yearly => l.planYearlySub,
+                PremiumPlan.season => l.planSeasonSub,
+                PremiumPlan.monthly => l.planMonthlySub,
+              },
+              badge: switch (monthly > 0
+                  ? ((1 - priceOf(p) / (monthly * p.months)) * 100).round()
+                  : 0) {
+                final save when save > 0 => l.planSave(save),
+                _ => null,
+              },
+              price: formatUsd(priceOf(p)),
+              onTap: paying ? null : () => setState(() => _plan = p),
+            ),
+          ],
           if (signedIn) ...[
             const SizedBox(height: 20),
             Text(l.walletNumber, style: t.labelLarge!.copyWith(color: c.muted)),

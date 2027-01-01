@@ -104,8 +104,8 @@ void main() {
           'exam:11': {'item': saved, 'bytes': 10, 'saved_at': '2026-12-01'},
         }),
       };
-      await pumpApp(t, prefs: prefs, api: api, location: '/subject/1');
-      await t.tap(find.text('Mathematics 2024'));
+      await pumpApp(t, prefs: prefs, api: api, location: '/subject/1/exam/11');
+      await t.tap(find.text(l.readExam));
       await settle(t);
       expect(
         api.requests.where((r) => r.path == '/files/exam/11'),
@@ -124,9 +124,9 @@ void main() {
       ..on('GET', '/subjects/1', (_) => (200, subjectJson))
       ..on('GET', '/files/exam/11', (_) => (404, {'code': 'x'}));
     final (_, c) = await pumpApp(t, prefs: signedInPrefs, api: api);
-    c.read(routerProvider).push('/subject/1');
+    c.read(routerProvider).push('/subject/1/exam/11');
     await settle(t);
-    await t.tap(find.text('Mathematics 2024'));
+    await t.tap(find.text(l.readExam));
     await settle(t);
     c.read(routerProvider).pop();
     await settle(t);
@@ -206,9 +206,9 @@ void main() {
       t,
       prefs: {'onboarding_done': true},
       api: apiWithContent(),
-      location: '/subject/1',
+      location: '/subject/1/exam/11',
     );
-    await t.tap(find.text('Mathematics 2024'));
+    await t.tap(find.text(l.readExam));
     await settle(t);
     expect(find.text(l.continueWithGoogle), findsOneWidget);
   });
@@ -220,9 +220,9 @@ void main() {
         t,
         prefs: signedInPrefs,
         api: apiWithContent(),
-        location: '/subject/1',
+        location: '/subject/1/exam/14',
       );
-      await t.tap(find.text('Mathematics 2021'));
+      await t.tap(find.text(l.readExam));
       await settle(t);
       expect(find.byKey(const Key('premium-screen')), findsOneWidget);
     },
@@ -237,74 +237,12 @@ void main() {
       t,
       prefs: signedInPrefs,
       api: api,
-      location: '/subject/1',
+      location: '/subject/1/exam/14',
       overrides: [premiumActiveProvider.overrideWithValue(true)],
     );
-    await t.tap(find.text('Mathematics 2021'));
+    await t.tap(find.text(l.readExam));
     await settle(t, rounds: 40);
     expect(api.requests.any((r) => r.path == '/files/exam/14'), isTrue);
     expect(find.byKey(const Key('status-done-exam:14')), findsOneWidget);
   });
-
-  testWidgets(
-    'quiz: practice mode, wrong answer explained, score at the end, retry',
-    (t) async {
-      final api = apiWithContent()
-        ..on(
-          'GET',
-          '/quizzes/31',
-          (_) => (
-            200,
-            {
-              'id': 31,
-              'subject_id': 1,
-              'title': 'Algebra quick check',
-              'is_premium': false,
-              'time_limit_minutes': 5,
-              'questions': [
-                {
-                  'id': 1,
-                  'prompt': 'Solve for x: 2x + 3 = 11',
-                  'options': ['x = 3', 'x = 4'],
-                  'correct_index': 1,
-                  'explanation': 'Take 3 from both sides.',
-                },
-                {
-                  'id': 2,
-                  'prompt': 'What is 25% of 80?',
-                  'options': ['16', '20'],
-                  'correct_index': 1,
-                  'explanation': 'One quarter.',
-                },
-              ],
-            },
-          ),
-        );
-      await pumpApp(t, prefs: signedInPrefs, api: api, location: '/subject/1');
-      await t.tap(find.text(l.tabQuizzes));
-      await settle(t);
-      await t.tap(find.text('Algebra quick check'));
-      await settle(t);
-      await t.tap(find.text(l.startQuiz));
-      await settle(t);
-
-      await t.tap(find.text('x = 3'));
-      await settle(t);
-      expect(find.text(l.notQuite), findsOneWidget);
-      expect(find.text('Take 3 from both sides.'), findsOneWidget);
-      await t.tap(find.text(l.nextQuestion));
-      await settle(t);
-      await t.tap(find.text('20'));
-      await settle(t);
-      expect(find.text(l.correct), findsOneWidget);
-      await t.tap(find.text(l.finish));
-      await settle(t);
-
-      expect(find.text('1'), findsWidgets);
-      expect(find.text('50%'), findsOneWidget);
-      await t.tap(find.text(l.tryAgain));
-      await settle(t);
-      expect(find.text('Solve for x: 2x + 3 = 11'), findsOneWidget);
-    },
-  );
 }

@@ -18,6 +18,7 @@ String paymentStatusLabel(AppLocalizations l, Payment p) => switch (p.status) {
 
 String planLabel(AppLocalizations l, String plan) => switch (plan) {
   'yearly' => l.planYearly,
+  'season' => l.planSeason,
   'manual' => l.planGift, // Premium given by the admin, not bought
   _ => l.planMonthly,
 };
