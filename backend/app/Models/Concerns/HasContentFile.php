@@ -2,11 +2,13 @@
 
 namespace App\Models\Concerns;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
  * For models with one or more PDFs on the private "content" disk.
  * Keeps size and checksum in step with each file, and removes the files on delete.
+ * A file is deleted only when the change is final: if saving fails, the old file is still needed.
  */
 trait HasContentFile
 {
@@ -35,14 +37,15 @@ trait HasContentFile
 
         static::saved(function ($model) {
             if ($model->afterCommitDelete) {
-                Storage::disk('content')->delete($model->afterCommitDelete);
+                $old = $model->afterCommitDelete;
+                DB::afterCommit(fn () => Storage::disk('content')->delete($old));
                 $model->afterCommitDelete = [];
             }
         });
 
         static::deleted(function ($model) {
             $paths = array_filter(array_map(fn ($path) => $model->getAttribute($path), array_keys($model->contentFiles())));
-            Storage::disk('content')->delete(array_values($paths));
+            DB::afterCommit(fn () => Storage::disk('content')->delete(array_values($paths)));
         });
     }
 
