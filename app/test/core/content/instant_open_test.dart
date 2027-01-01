@@ -256,4 +256,61 @@ void main() {
     await settle(t);
     expect(find.text('Mathematics'), findsOneWidget);
   });
+
+  group('a slow connection does not hold up pull to refresh on Home', () {
+    /// Pulls, then counts how long the spinner stays, in tenths of a second.
+    Future<double> pull(WidgetTester t) async {
+      await t.fling(find.text('Physics'), const Offset(0, 400), 1000);
+      await t.pump();
+      var tenths = 0;
+      while (find.byType(RefreshProgressIndicator).evaluate().isNotEmpty &&
+          tenths < 600) {
+        await t.pump(const Duration(milliseconds: 100));
+        tenths++;
+      }
+      return tenths / 10;
+    }
+
+    Future<FakeApi> open(WidgetTester t) async {
+      final api = FakeApi()
+        ..on('GET', '/catalog', (_) => (200, physicsOnly))
+        ..on('GET', '/config', (_) => (200, configJson))
+        ..on(
+          'GET',
+          '/notifications/history',
+          (_) => (200, {'notifications': []}),
+        );
+      await pumpApp(t, prefs: signedInPrefs, api: api);
+      api.on('GET', '/catalog', (_) => (200, catalogJson));
+      return api;
+    }
+
+    testWidgets('it does not wait for the notifications', (t) async {
+      final api = await open(t);
+      api.hold = (o) => Future<void>.delayed(
+        Duration(seconds: o.path == '/notifications/history' ? 20 : 0),
+      );
+      api.requests.clear();
+      expect(await pull(t), lessThan(2));
+      expect(find.text('Mathematics'), findsOneWidget);
+      expect(
+        api.requests.map((r) => r.path),
+        contains('/notifications/history'),
+      );
+      await t.pump(const Duration(seconds: 30));
+    });
+
+    testWidgets('it stops after 3 seconds, and the answer still shows', (
+      t,
+    ) async {
+      final api = await open(t);
+      api.hold = (_) => Future<void>.delayed(const Duration(seconds: 20));
+      expect(await pull(t), inInclusiveRange(3, 5));
+      api.hold = null; // for what the app asks once the new subjects are there
+      expect(find.text('Mathematics'), findsNothing);
+      await t.pump(const Duration(seconds: 20));
+      await settle(t);
+      expect(find.text('Mathematics'), findsOneWidget);
+    });
+  });
 }

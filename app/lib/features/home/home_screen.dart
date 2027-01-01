@@ -28,6 +28,20 @@ import '../subject/item_row.dart';
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
+  /// How long the pull-to-refresh spinner may stay on a slow connection.
+  static const _refreshLimit = Duration(seconds: 3);
+
+  /// The spinner waits for the lists on this page only, and not for long: what is saved
+  /// on the phone is already on screen, and a late answer still shows when it arrives.
+  Future<void> _refresh(WidgetRef ref) {
+    // Only the dot on the bell needs these, and it changes by itself.
+    ref.invalidate(notificationHistoryProvider);
+    return Future.wait([
+      ref.read(configProvider.notifier).reload(),
+      ref.read(catalogProvider.notifier).reload(),
+    ]).timeout(_refreshLimit, onTimeout: () => const []);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
@@ -80,13 +94,7 @@ class HomeScreen extends ConsumerWidget {
     return SafeArea(
       child: PhoneWidth(
         child: RefreshIndicator(
-          onRefresh: () => Future.wait([
-            ref.read(configProvider.notifier).reload(),
-            ref.read(catalogProvider.notifier).reload(),
-            ref
-                .refresh(notificationHistoryProvider.future)
-                .then((_) {}, onError: (_) {}),
-          ]),
+          onRefresh: () => _refresh(ref),
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             children: [
