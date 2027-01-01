@@ -13,7 +13,7 @@ WAAFI_TIMEOUT=90
 For testing, use `WAAFI_URL=https://sandbox.waafipay.com/asm` with sandbox keys.
 
 ## How a payment works
-1. The student picks a plan and types their wallet number (EVC Plus, ZAAD, SAHAL, WAAFI).
+1. The student picks a plan, taps Pay and types their wallet number in the dialog (EVC Plus, ZAAD, SAHAL, WAAFI). After a payment that worked, the app remembers the number on that phone until sign-out.
 2. The server asks WaafiPay. The student gets a prompt on the phone and approves it with their PIN.
 3. If WaafiPay says approved, Premium starts at once.
 4. If WaafiPay refuses, or gives no answer within 90 seconds, the payment ends and the app says it was not completed. Nothing stays waiting.

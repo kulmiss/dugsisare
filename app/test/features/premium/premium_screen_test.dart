@@ -2,6 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:dugsisare/core/router/router.dart';
+import 'package:dugsisare/core/storage/secure_store.dart';
+import 'package:dugsisare/features/auth/auth_controller.dart';
 import 'package:dugsisare/features/premium/payments.dart';
 import 'package:dugsisare/features/premium/premium_access.dart';
 import 'package:dugsisare/l10n/gen/app_localizations_en.dart';
@@ -14,6 +17,11 @@ import '../../helpers/pump_app.dart';
 import '../../helpers/sample_data.dart';
 
 final l = AppLocalizationsEn();
+
+String typedNumber(WidgetTester t) => t
+    .widget<TextField>(find.byKey(const Key('wallet-number')))
+    .controller!
+    .text;
 
 void main() {
   test('wallet numbers are read the same way the server reads them', () {
@@ -65,12 +73,7 @@ void main() {
         return (402, {'payment': payment(status: 'failed'), 'message': 'no'});
       });
     await open(t, fake: fake);
-    await t.enterText(
-      find.byKey(const Key('wallet-number')),
-      '00252 61 234 5678',
-    );
-    await t.tap(find.text(l.payWith(r'$8')));
-    await settle(t);
+    await payFrom(t, '00252 61 234 5678');
     expect((sent as Map?)?['phone'], '612345678');
   });
 
@@ -110,15 +113,85 @@ void main() {
 
   testWidgets('a wrong wallet number is caught before paying', (t) async {
     final a = await open(t);
-    await t.enterText(find.byKey(const Key('wallet-number')), '12345');
-    await t.tap(find.text(l.payWith(r'$8')));
-    await settle(t);
+    await payFrom(t, '12345');
     expect(find.text(l.walletNumberInvalid), findsOneWidget);
     expect(a.requests.where((r) => r.path == '/payments'), isEmpty);
   });
 
+  testWidgets('the number is asked only after tapping Pay', (t) async {
+    final a = await open(t);
+    final field = find.byKey(const Key('wallet-number'));
+    expect(field, findsNothing);
+    await t.tap(find.text(l.payWith(r'$8')));
+    await settle(t);
+    expect(field, findsOneWidget);
+    expect(find.text(l.payNow(r'$8')), findsOneWidget);
+
+    // Changed their mind: nothing is paid, and the number is kept.
+    await t.enterText(field, '61 234 5678');
+    await t.pump();
+    expect(find.byKey(const Key('wallet-number-ok')), findsOneWidget);
+    await t.tap(find.text(l.cancel));
+    await settle(t);
+    expect(field, findsNothing);
+    expect(a.requests.where((r) => r.path == '/payments'), isEmpty);
+    await t.tap(find.text(l.payWith(r'$8')));
+    await settle(t);
+    expect(typedNumber(t), '61 234 5678');
+  });
+
+  testWidgets('a number that paid is filled in next time, until sign-out', (
+    t,
+  ) async {
+    final signed = await signer.sign();
+    var ok = false;
+    final fake = api()
+      ..on(
+        'POST',
+        '/payments',
+        (_) => ok
+            ? (
+                200,
+                {
+                  'payment': payment(),
+                  'premium': {'active': true, ...signed},
+                },
+              )
+            : (402, {'payment': payment(status: 'failed'), 'message': 'no'}),
+      );
+    final (_, c) = await pumpApp(
+      t,
+      prefs: signedInPrefs,
+      api: fake,
+      location: '/premium',
+      overrides: [
+        premiumPublicKeyProvider.overrideWithValue(signer.publicKeyB64),
+      ],
+    );
+    final store = c.read(secureStoreProvider);
+    await payFrom(t, '0612345678');
+    expect(await store.read(walletNumberKey), isNull); // it did not pay
+    ok = true;
+    await payFrom(t, '0612345678');
+    expect(await store.read(walletNumberKey), '612345678');
+
+    final router = c.read(routerProvider)..go('/home');
+    await settle(t);
+    router.go('/premium');
+    await settle(t);
+    await t.tap(find.text(l.payWith(r'$8')));
+    await settle(t);
+    expect(typedNumber(t), '61 234 5678');
+
+    await t.runAsync(c.read(authControllerProvider.notifier).forceSignedOut);
+    await settle(t);
+    expect(await store.read(walletNumberKey), isNull);
+  });
+
   testWidgets('a number typed on an Arabic keyboard works', (t) async {
     await open(t);
+    await t.tap(find.text(l.payWith(r'$8')));
+    await settle(t);
     final field = find.byKey(const Key('wallet-number'));
     await t.enterText(field, '٦١ ٢٣٤ ٥٦٧٨');
     expect(t.widget<TextField>(field).controller!.text, '61 234 5678');
@@ -146,9 +219,7 @@ void main() {
 
     await t.tap(find.text(l.planMonthly));
     await t.pump();
-    await t.enterText(find.byKey(const Key('wallet-number')), '61 234 5678');
-    await t.tap(find.text(l.payWith(r'$1')));
-    await settle(t);
+    await payFrom(t, '61 234 5678', price: r'$1');
 
     expect(sent, {
       'plan': 'monthly',
@@ -176,9 +247,7 @@ void main() {
           ),
         );
       await open(t, fake: fake);
-      await t.enterText(find.byKey(const Key('wallet-number')), '612345678');
-      await t.tap(find.text(l.payWith(r'$8')));
-      await settle(t);
+      await payFrom(t, '612345678');
       expect(find.text('Not enough balance.'), findsOneWidget);
       expect(find.text(l.payWith(r'$8')), findsOneWidget);
     },
@@ -194,9 +263,7 @@ void main() {
         (_) => (409, {'code': 'payment_in_progress', 'message': 'Waiting'}),
       );
     await open(t, fake: fake);
-    await t.enterText(find.byKey(const Key('wallet-number')), '612345678');
-    await t.tap(find.text(l.payWith(r'$8')));
-    await settle(t);
+    await payFrom(t, '612345678');
     expect(find.text(l.paymentInProgress), findsOneWidget);
   });
 
@@ -210,9 +277,7 @@ void main() {
         (_) => (422, {'code': 'premium_full', 'message': 'Enough'}),
       );
     await open(t, fake: fake);
-    await t.enterText(find.byKey(const Key('wallet-number')), '612345678');
-    await t.tap(find.text(l.payWith(r'$8')));
-    await settle(t);
+    await payFrom(t, '612345678');
     expect(find.text(l.premiumFull), findsOneWidget);
   });
 
@@ -238,10 +303,8 @@ void main() {
         (_) => (409, {'code': 'price_changed', 'message': 'New price'}),
       );
     await open(t, fake: fake);
-    await t.enterText(find.byKey(const Key('wallet-number')), '612345678');
     yearly = '10.00'; // the admin changes it while the page is open
-    await t.tap(find.text(l.payWith(r'$8')));
-    await settle(t);
+    await payFrom(t, '612345678');
     final sent = fake.requests.lastWhere((r) => r.path == '/payments');
     expect((sent.data as Map)['shown_price'], '8.00');
     expect(find.text(l.priceChanged), findsOneWidget);
@@ -263,9 +326,7 @@ void main() {
 
     Future<void> pay(WidgetTester t, FakeApi fake) async {
       await open(t, fake: fake);
-      await t.enterText(find.byKey(const Key('wallet-number')), '612345678');
-      await t.tap(find.text(l.payWith(r'$8')));
-      await settle(t);
+      await payFrom(t, '612345678');
     }
 
     /// The app looks the payment up by itself every 5 seconds.
