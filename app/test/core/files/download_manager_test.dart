@@ -27,9 +27,8 @@ ContentItem item({String? sha, bool premium = false}) => ContentItem(
   id: 11,
   subjectId: 1,
   subjectName: 'Mathematics',
-  title: 'Mathematics 2024 Paper 1',
+  title: 'Mathematics 2024',
   year: 2024,
-  paper: 1,
   isPremium: premium,
   isNew: false,
   size: pdf.length,
@@ -236,7 +235,7 @@ void main() {
     api.on('GET', '/files/exam/11', (_) => (200, pdf));
     final dm = c.read(downloadManagerProvider.notifier);
     await dm.download(item());
-    expect(dm.downloaded().single.item.title, 'Mathematics 2024 Paper 1');
+    expect(dm.downloaded().single.item.title, 'Mathematics 2024');
     expect(dm.totalBytes(), pdf.length);
 
     await dm.delete('exam:11');
@@ -389,9 +388,8 @@ void main() {
       id: 11,
       subjectId: 1,
       subjectName: 'Mathematics',
-      title: 'Mathematics 2024 Paper 1',
+      title: 'Mathematics 2024',
       year: 2024,
-      paper: 1,
       isPremium: false,
       isNew: false,
       size: v2.length,

@@ -278,7 +278,6 @@ void main() {
       subjectName: 'x',
       title: title,
       year: 2024,
-      paper: 1,
       isPremium: false,
       isNew: false,
       size: 1000,

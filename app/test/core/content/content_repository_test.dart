@@ -46,7 +46,7 @@ void main() {
     await repo.subject(1);
     api.handlers.clear();
     final s = await repo.subject(1);
-    expect(s.exams.first.title, 'Mathematics 2024 Paper 1');
+    expect(s.exams.first.title, 'Mathematics 2024');
     expect(s.exams.first.isNew, isTrue);
     expect(s.exams[3].isPremium, isTrue);
   });

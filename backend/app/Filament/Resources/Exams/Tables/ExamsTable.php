@@ -31,8 +31,7 @@ class ExamsTable
             ->columns([
                 SubjectFields::gradeColumn()->hiddenOn(ExamsRelationManager::class),
                 TextColumn::make('subject.name')->sortable()->searchable()->hiddenOn(ExamsRelationManager::class),
-                TextColumn::make('year')->sortable(),
-                TextColumn::make('paper')->sortable()->formatStateUsing(fn ($state) => "Paper $state")
+                TextColumn::make('year')->sortable()
                     ->description(fn (Exam $record) => $record->is_demo ? 'Sample' : null),
                 IconColumn::make('is_premium')->label('Premium')->boolean()
                     ->trueIcon('heroicon-o-lock-closed')->falseIcon('heroicon-o-lock-open'),
@@ -46,7 +45,6 @@ class ExamsTable
             ->filters([
                 ...SubjectFields::filters(hiddenOn: ExamsRelationManager::class),
                 SelectFilter::make('year')->options(fn () => Exam::query()->distinct()->orderByDesc('year')->pluck('year', 'year')->all()),
-                SelectFilter::make('paper')->options([1 => 'Paper 1', 2 => 'Paper 2']),
                 TernaryFilter::make('is_premium')->label('Premium'),
                 TernaryFilter::make('solution_path')->label('Solutions')->nullable()
                     ->trueLabel('With solutions')->falseLabel('Without solutions'),

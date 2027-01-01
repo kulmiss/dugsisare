@@ -60,11 +60,11 @@ class CatalogController extends Controller
     public function subject(Request $request, Subject $subject, Features $features): Response
     {
         $on = $features->all();
-        $exams = ! $on['exams'] ? collect() : $subject->exams()->orderByDesc('year')->orderBy('paper')->get()->map(fn (Exam $e) => [
+        $exams = ! $on['exams'] ? collect() : $subject->exams()->orderByDesc('year')->orderBy('id')->get()->map(fn (Exam $e) => [
             'id' => $e->id,
             'title' => $e->setRelation('subject', $subject)->title(),
             'year' => $e->year,
-            'paper' => $e->paper,
+            'paper' => 1, // gone, but app versions from before that print this number
             'is_premium' => $e->is_premium,
             'is_new' => $e->isNew(),
             'size' => $e->file_size,

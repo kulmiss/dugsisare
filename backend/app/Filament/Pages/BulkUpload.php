@@ -27,8 +27,8 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Upload many PDFs at once.
- * Exams: year and paper come from the file name, e.g. "Mathematics 2023 Paper 1.pdf".
- * Solutions: named the same way, and added to the exam paper of that year and paper.
+ * Exams: the year comes from the file name, e.g. "Mathematics 2025.pdf".
+ * Solutions: named the same way, e.g. "Mathematics 2025 - Solutions.pdf", and added to the exam of that year.
  * Textbooks: the title comes from the file name.
  */
 class BulkUpload extends Page
@@ -65,7 +65,7 @@ class BulkUpload extends Page
                     ->visible(fn (Get $get) => $get('kind') === 'textbook'),
                 PdfUpload::make('uploads', 'files')
                     ->multiple()->maxParallelUploads(3)->required()->storeFileNamesIn('file_names')
-                    ->helperText('PDF only, up to 50 MB each. Exam and solution file names must include the year and paper, like "Biology 2022 Paper 2.pdf". Upload an exam before its solutions.')
+                    ->helperText('PDF only, up to 50 MB each. Exam and solution file names must include the year, like "Biology 2022.pdf" and "Biology 2022 - Solutions.pdf". Upload an exam before its solutions.')
                     ->columnSpanFull(),
             ]),
         ]);
@@ -96,18 +96,26 @@ class BulkUpload extends Page
             $original = $names[$path] ?? basename($path);
 
             if (in_array($state['kind'], ['exam', 'solution'], true)) {
-                $parsed = FileNameParser::examYearAndPaper($original);
-                if (! $parsed) {
+                $year = FileNameParser::examYear($original);
+                if (! $year) {
                     $disk->delete($path);
-                    $this->skipped[] = "$original: year or paper number not found in the file name";
+                    $this->skipped[] = "$original: no year in the file name";
 
                     continue;
                 }
-                $exam = Exam::where(['subject_id' => $state['subject_id'], 'year' => $parsed['year'], 'paper' => $parsed['paper'], 'is_demo' => false])->first();
+                $exams = Exam::where(['subject_id' => $state['subject_id'], 'year' => $year, 'is_demo' => false])->get();
+                $exam = $exams->first();
                 if ($state['kind'] === 'solution') {
-                    if (! $exam || $exam->hasSolution()) {
+                    $problem = match (true) {
+                        ! $exam => 'no exam for this year, upload the exam first',
+                        // Old exams, from when a year could have Paper 1 and Paper 2.
+                        $exams->count() > 1 => 'there are two exams for this year, add the solutions on the page of the right one',
+                        $exam->hasSolution() => 'this exam already has solutions',
+                        default => null,
+                    };
+                    if ($problem) {
                         $disk->delete($path);
-                        $this->skipped[] = "$original: ".($exam ? 'this exam already has solutions' : 'no exam paper with this year and paper, upload the exam first');
+                        $this->skipped[] = "$original: $problem";
 
                         continue;
                     }
@@ -120,14 +128,14 @@ class BulkUpload extends Page
                 }
                 if ($exam) {
                     $disk->delete($path);
-                    $this->skipped[] = "$original: this year and paper already exist";
+                    $this->skipped[] = "$original: this subject already has an exam for this year";
 
                     continue;
                 }
                 $final = 'exams/'.basename($path);
                 $disk->move($path, $final);
                 Exam::create([
-                    'subject_id' => $state['subject_id'], 'year' => $parsed['year'], 'paper' => $parsed['paper'],
+                    'subject_id' => $state['subject_id'], 'year' => $year,
                     'is_premium' => (bool) ($state['is_premium'] ?? false), 'file_path' => $final,
                 ]);
             } else {

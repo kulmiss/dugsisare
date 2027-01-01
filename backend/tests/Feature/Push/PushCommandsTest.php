@@ -209,7 +209,7 @@ class PushCommandsTest extends PushTestCase
 
         $a->update(['solution_path' => 'solutions/a.pdf']);
         $run('10:25');
-        $this->assertSame(['New solved exam: Biology 2022 Paper 1'], $titles());
+        $this->assertSame(['New solved exam: Biology 2022'], $titles());
 
         $a->update(['solution_path' => 'solutions/a-corrected.pdf']);
         $run('10:40');
@@ -218,7 +218,7 @@ class PushCommandsTest extends PushTestCase
         // Together with its paper: one new paper, not two pieces of news.
         Exam::factory()->create(['subject_id' => $bio->id, 'year' => 2024, 'solution_path' => 'solutions/c.pdf']);
         $run('10:55');
-        $this->assertSame('New exam paper: Biology 2024 Paper 1', $titles()[1]);
+        $this->assertSame('New exam paper: Biology 2024', $titles()[1]);
 
         $b->update(['solution_path' => 'solutions/b.pdf']);
         Textbook::factory()->create(['subject_id' => $bio->id]);

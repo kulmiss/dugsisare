@@ -78,9 +78,9 @@ class DemoDataTest extends PushTestCase
     {
         $math = Subject::where('name', 'Mathematics')->firstOrFail();
         Storage::disk('content')->put('exams/real.pdf', '%PDF-real');
-        $exam = Exam::create(['subject_id' => $math->id, 'year' => now()->year - 1, 'paper' => 1, 'file_path' => 'exams/real.pdf']);
+        $exam = Exam::create(['subject_id' => $math->id, 'year' => now()->year - 1, 'file_path' => 'exams/real.pdf']);
         $this->add();
-        $this->assertFalse($exam->refresh()->is_demo); // add left the real paper alone
+        $this->assertFalse($exam->refresh()->is_demo); // add left the real exam alone
 
         // Real things made while the demo data is there, some of them on top of it.
         Storage::disk('content')->put('textbooks/real.pdf', '%PDF-real');
@@ -144,16 +144,16 @@ class DemoDataTest extends PushTestCase
         $pdf = fn (string $name) => UploadedFile::fake()->createWithContent($name, "%PDF-1.4\nreal\n%%EOF");
 
         Livewire::test(CreateExam::class)
-            ->fillForm(['subject_id' => $one->subject_id, 'year' => $one->year, 'paper' => $one->paper, 'file_path' => $pdf('a.pdf')])
+            ->fillForm(['subject_id' => $one->subject_id, 'year' => $one->year, 'file_path' => $pdf('a.pdf')])
             ->call('create')->assertHasNoFormErrors();
         Livewire::test(BulkUpload::class)
-            ->fillForm(['kind' => 'exam', 'subject_id' => $two->subject_id, 'files' => [$pdf("Maths {$two->year} Paper {$two->paper}.pdf")]])
+            ->fillForm(['kind' => 'exam', 'subject_id' => $two->subject_id, 'files' => [$pdf("Maths {$two->year}.pdf")]])
             ->call('addFiles')->assertHasNoFormErrors();
 
         foreach ([$one, $two] as $old) {
             $this->assertModelMissing($old);
             Storage::disk('content')->assertMissing($old->file_path);
-            $this->assertFalse(Exam::where($old->only('subject_id', 'year', 'paper'))->sole()->is_demo);
+            $this->assertFalse(Exam::where($old->only('subject_id', 'year'))->sole()->is_demo);
         }
     }
 

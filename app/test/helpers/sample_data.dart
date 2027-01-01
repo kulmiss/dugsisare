@@ -60,16 +60,14 @@ const catalogJson = {
 
 Map<String, Object?> exam(
   int id,
-  int year,
-  int paper, {
+  int year, {
   bool premium = false,
   bool isNew = false,
   int size = 2400000,
 }) => {
   'id': id,
-  'title': 'Mathematics $year Paper $paper',
+  'title': 'Mathematics $year',
   'year': year,
-  'paper': paper,
   'is_premium': premium,
   'is_new': isNew,
   'size': size,
@@ -81,11 +79,11 @@ final subjectJson = {
   'name': 'Mathematics',
   'icon': 'math',
   'exams': [
-    exam(11, 2024, 1, isNew: true),
-    exam(12, 2024, 2, isNew: true),
-    exam(13, 2023, 1),
-    exam(14, 2023, 2, premium: true),
-    exam(15, 2022, 1, premium: true),
+    exam(11, 2024, isNew: true),
+    exam(12, 2023, isNew: true),
+    exam(13, 2022),
+    exam(14, 2021, premium: true),
+    exam(15, 2020, premium: true),
   ],
   'textbooks': [
     {
@@ -408,7 +406,7 @@ const notificationHistoryJson = {
     {
       'id': 2,
       'title': 'New exam paper',
-      'body': 'Mathematics 2024 Paper 1',
+      'body': 'Mathematics 2024',
       'data': {'type': 'new_content_grade_1', 'subject_id': 1},
       'sent_at': '2026-12-13T09:30:00Z',
     },

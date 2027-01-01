@@ -45,8 +45,7 @@ FakeApi api() => FakeApi()
 
 ContentItem it(
   int id,
-  int year,
-  int paper, {
+  int year, {
   bool premium = false,
   ContentKind kind = ContentKind.exam,
   String? title,
@@ -55,9 +54,8 @@ ContentItem it(
   id: id,
   subjectId: 1,
   subjectName: 'Mathematics',
-  title: title ?? 'Mathematics $year Paper $paper',
+  title: title ?? 'Mathematics $year',
   year: kind == ContentKind.exam ? year : null,
-  paper: kind == ContentKind.exam ? paper : null,
   isPremium: premium,
   isNew: false,
   size: 2400000,
@@ -68,9 +66,9 @@ final presetStates = {
     DownloadStatus.downloading,
     received: 1540000,
     total: 2400000,
-    item: it(11, 2024, 1),
+    item: it(11, 2024),
   ),
-  'exam:13': DownloadState(DownloadStatus.done, item: it(13, 2023, 1)),
+  'exam:13': DownloadState(DownloadStatus.done, item: it(13, 2022)),
 };
 
 Future<void> shot(WidgetTester t, String name) => expectLater(

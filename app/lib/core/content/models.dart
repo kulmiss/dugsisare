@@ -148,7 +148,6 @@ class ContentItem {
     required this.size,
     this.sha256,
     this.year,
-    this.paper,
     this.solution,
   });
 
@@ -162,14 +161,13 @@ class ContentItem {
   final int size;
   final String? sha256;
   final int? year;
-  final int? paper;
 
-  /// The same paper with the answers worked out. Null until the admin adds one.
+  /// The same exam with the answers worked out. Null until the admin adds one.
   /// It has the id of its exam, and its own free or Premium.
   final ContentItem? solution;
 
-  /// True for an exam and its solutions: these have a year and a paper number.
-  bool get isPaper => kind != ContentKind.textbook;
+  /// True for an exam and its solutions.
+  bool get isExam => kind != ContentKind.textbook;
 
   String get key => '${kind.name}:$id';
 
@@ -189,10 +187,9 @@ class ContentItem {
     size: (j['size'] as int?) ?? 0,
     sha256: j['sha256'] as String?,
     year: j['year'] as int?,
-    paper: j['paper'] as int?,
     solution: switch (j['solution']) {
       final Map<String, dynamic> s => ContentItem.fromJson(
-        {...s, 'id': j['id'], 'year': j['year'], 'paper': j['paper']},
+        {...s, 'id': j['id'], 'year': j['year']},
         ContentKind.solution,
         subjectId,
         subjectName,
@@ -212,7 +209,6 @@ class ContentItem {
     'size': size,
     'sha256': sha256,
     'year': year,
-    'paper': paper,
   };
 
   /// A copy saved on the phone. "New" is only true for a week, so it is not taken from it.
