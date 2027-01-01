@@ -11,6 +11,7 @@ use App\Models\QuizAttempt;
 use App\Models\QuizQuestion;
 use App\Models\Subject;
 use App\Models\User;
+use App\Services\Exams\ExamSource;
 use App\Support\UploadLimit;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -117,6 +118,50 @@ class SeedExamsTest extends TestCase
         $this->assertSame([1, 3], QuizQuestion::orderBy('number')->pluck('number')->all());
         $this->assertSame($exam->quiz->id, QuizAttempt::sole()->quiz_id);
         $this->assertCount(3, Storage::disk('content')->allFiles()); // the old picture is gone
+    }
+
+    /** Many servers give PHP 128 MB, and the app itself needs about 50 of them. */
+    public function test_the_biggest_files_need_little_memory(): void
+    {
+        $data = $this->data();
+        $pictures = [];
+        foreach (range(1, 12) as $n) {
+            $data['questions'][$n - 1] = ['number' => $n, 'image' => "images/q$n.png"] + $data['questions'][1];
+            $pictures["images/q$n.png"] = $this->png(40 + $n).str_repeat("\0", 4 * 1024 * 1024);
+        }
+        $pdf = fn (string $start) => str_pad($start, ExamSource::MAX_PDF, "\0");
+        $this->zip('big.zip', $data, $pictures + ['exam.pdf' => $pdf('%PDF-1.4 exam'), 'solutions.pdf' => $pdf('%PDF-1.4 solved')]);
+        unset($pictures);
+
+        $before = memory_get_usage();
+        memory_reset_peak_usage();
+        $this->assertStringContainsString('created. 12 questions, exam PDF, solutions PDF.', $this->seedExams());
+        $this->assertStringContainsString('unchanged', $this->seedExams());
+        $this->assertLessThan(25, (memory_get_peak_usage() - $before) / 1048576);
+        $this->assertSame(ExamSource::MAX_PDF, Exam::sole()->file_size);
+        $this->assertSame(52, QuizQuestion::firstWhere('number', 12)->image_width);
+    }
+
+    public function test_a_pdf_over_the_limit_is_refused(): void
+    {
+        $this->zip('big.zip', $this->data(), ['exam.pdf' => str_pad('%PDF-1.4', ExamSource::MAX_PDF + 1, "\0")]);
+        $this->assertStringContainsString('exam.pdf is too big: 50 MB. The most is 50 MB.', $this->seedExams(exit: 1));
+        $this->assertSame(0, Exam::count());
+    }
+
+    /** A load that stops half way must not take away what was there. */
+    public function test_when_saving_fails_the_old_exam_keeps_its_files(): void
+    {
+        $this->zip('x.zip', $this->data(), ['exam.pdf' => '%PDF-1.4 one']);
+        $this->seedExams();
+        $files = Storage::disk('content')->allFiles();
+        $this->zip('x.zip', $this->data(), ['exam.pdf' => '%PDF-1.4 two', 'images/q1.png' => $this->png(50)]);
+        Exam::saved(fn () => throw new \RuntimeException('Stopped.'));
+        $this->assertStringContainsString('Stopped.', $this->seedExams(exit: 1));
+
+        $this->assertSame($files, Storage::disk('content')->allFiles());
+        $this->assertContains(Exam::sole()->file_path, $files);
+        $this->assertContains(QuizQuestion::firstWhere('number', 1)->image_path, $files);
     }
 
     public function test_a_bad_zip_is_explained_and_the_others_are_loaded(): void

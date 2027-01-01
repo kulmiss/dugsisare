@@ -2,6 +2,7 @@
 
 namespace App\Services\Exams;
 
+use RuntimeException;
 use ZipArchive;
 
 /**
@@ -77,34 +78,72 @@ class ExamSource
         return (string) $this->read('quiz.json', self::MAX_JSON);
     }
 
-    /** Null when it is not there. */
+    /** A small file, whole. Null when it is not there. */
     public function read(string $name, int $max): ?string
+    {
+        $size = $this->size($name, $max);
+        if ($size === null) {
+            return null;
+        }
+        // The size in a zip is only what the zip says: never read more than that.
+        $data = $this->zip ? $this->zip->getFromName($this->base.$name, $size + 1) : file_get_contents($this->base.$name);
+        if ($data === false || strlen($data) !== $size) {
+            throw $this->unreadable($name);
+        }
+
+        return $data;
+    }
+
+    /**
+     * A big file, as a stream: a PDF can be 50 MB, and many servers give PHP only 128 MB of memory.
+     *
+     * @return ?resource null when it is not there
+     */
+    public function stream(string $name, int $max)
+    {
+        $size = $this->size($name, $max);
+        if ($size === null) {
+            return null;
+        }
+        if (! $this->zip) {
+            return fopen($this->base.$name, 'rb') ?: throw $this->unreadable($name);
+        }
+        // Out of the zip into a file without a name. PHP deletes it when it is closed.
+        $in = $this->zip->getStream($this->base.$name) ?: throw $this->unreadable($name);
+        $out = tmpfile() ?: throw new RuntimeException('The server could not make a temporary file.');
+        $copied = stream_copy_to_stream($in, $out, $size + 1);
+        fclose($in);
+        if ($copied !== $size) {
+            throw $this->unreadable($name);
+        }
+        rewind($out);
+
+        return $out;
+    }
+
+    /** Null when it is not there. */
+    private function size(string $name, int $max): ?int
     {
         // A name from quiz.json must stay inside the folder.
         if (str_starts_with($this->base, "\0") || str_contains($name, '..') || str_starts_with($name, '/') || str_contains($name, "\0")) {
             return null;
         }
-        if ($this->zip) {
-            $stat = $this->zip->statName($this->base.$name);
-            if ($stat === false) {
-                return null;
-            }
-            $this->checkSize($name, $stat['size'], $max);
-            // The size in a zip is only what the zip says: never read more than that.
-            $data = $this->zip->getFromName($this->base.$name, $max + 1);
-            if ($data === false || strlen($data) !== $stat['size']) {
-                throw new InvalidExamFile(["$name could not be read. Make the zip again."]);
-            }
-
-            return $data;
-        }
         $path = $this->base.$name;
-        if (! is_file($path) || is_link($path)) {
-            return null;
+        if ($this->zip) {
+            $size = $this->zip->statName($path)['size'] ?? null;
+        } else {
+            $size = is_file($path) && ! is_link($path) ? filesize($path) : null;
         }
-        $this->checkSize($name, filesize($path), $max);
+        if ($size !== null) {
+            $this->checkSize($name, $size, $max);
+        }
 
-        return file_get_contents($path);
+        return $size;
+    }
+
+    private function unreadable(string $name): InvalidExamFile
+    {
+        return new InvalidExamFile(["$name could not be read. Make the zip again."]);
     }
 
     private function checkSize(string $name, int $size, int $max): void

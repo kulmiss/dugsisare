@@ -41,8 +41,8 @@ class ExamImporter
         }
         $pdfs = [];
         foreach (['exam.pdf' => 'file_path', 'solutions.pdf' => 'solution_path'] as $name => $column) {
-            $pdf = $source->read($name, ExamSource::MAX_PDF);
-            if ($pdf !== null && ! str_contains(substr($pdf, 0, 1024), '%PDF-')) {
+            $pdf = $source->stream($name, ExamSource::MAX_PDF);
+            if ($pdf !== null && ! str_contains((string) fread($pdf, 1024), '%PDF-')) {
                 $problems[] = "$name is not a PDF.";
             } elseif ($pdf !== null) {
                 $pdfs[$column] = $pdf;
@@ -58,15 +58,14 @@ class ExamImporter
         $exam = $this->exam($data, $into);
         $written = [];
         try {
-            return DB::transaction(function () use ($exam, $questions, $minutes, $pdfs, $premium, &$written) {
+            return DB::transaction(function () use ($source, $exam, $questions, $minutes, $pdfs, $premium, &$written) {
                 $result = new ImportResult($exam);
                 $result->newExam = ! $exam->exists;
-                // The questions first: a new PDF deletes the old file, so that comes after all that can fail.
                 if (! $exam->exists) {
                     $exam->save();
                 }
                 if ($questions !== []) {
-                    $this->saveQuestions($exam, $questions, $minutes, $premium, $result, $written);
+                    $this->saveQuestions($source, $exam, $questions, $minutes, $premium, $result, $written);
                 }
                 $this->savePdfs($exam, $pdfs, $result, $written);
 
@@ -175,7 +174,8 @@ class ExamImporter
                 } elseif (! isset(self::IMAGES[$type])) {
                     $wrong('its picture must be a PNG, JPG or WebP.');
                 } else {
-                    $image = ['data' => $image, 'ext' => self::IMAGES[$type]];
+                    // Not the picture itself: all of them together can be too much for the memory.
+                    $image = ['name' => $q['image'], 'ext' => self::IMAGES[$type], 'sha256' => hash('sha256', $image)];
                 }
             }
             $out[] = ['number' => $n, 'topic' => $text($q['topic'] ?? null) ?: null, 'prompt' => $prompt, 'options' => $options, 'correct_index' => $correct,
@@ -186,7 +186,7 @@ class ExamImporter
     }
 
     /** @param list<string> $written files to delete again if this fails */
-    private function saveQuestions(Exam $exam, array $questions, ?int $minutes, bool $premium, ImportResult $result, array &$written): void
+    private function saveQuestions(ExamSource $source, Exam $exam, array $questions, ?int $minutes, bool $premium, ImportResult $result, array &$written): void
     {
         $quiz = $exam->quiz()->first() ?? new Quiz(['exam_id' => $exam->id, 'is_premium' => $premium]);
         $quiz->fill(['subject_id' => $exam->subject_id, 'title' => $exam->title()]);
@@ -203,9 +203,11 @@ class ExamImporter
         foreach ($questions as $q) {
             $row = $old->pull($q['number']) ?? new QuizQuestion(['quiz_id' => $quiz->id]);
             $row->fill(['explanation' => null] + array_diff_key($q, ['image' => 1]));
-            $sha = $q['image'] ? hash('sha256', $q['image']['data']) : null;
-            if ($sha !== $row->image_sha256) {
-                $row->image_path = $q['image'] ? $this->write("questions/{$quiz->id}", $q['image']['ext'], $q['image']['data'], $written) : null;
+            $image = $q['image'];
+            if (($image['sha256'] ?? null) !== $row->image_sha256) {
+                $row->image_path = $image
+                    ? $this->write("questions/{$quiz->id}", $image['ext'], $source->read($image['name'], ExamSource::MAX_IMAGE), $written)
+                    : null;
             }
             if (! $row->exists) {
                 $result->added++;
@@ -218,21 +220,26 @@ class ExamImporter
         $old->each->delete();
     }
 
-    /** @param array<string,string> $pdfs */
+    /** @param array<string,resource> $pdfs */
     private function savePdfs(Exam $exam, array $pdfs, ImportResult $result, array &$written): void
     {
         foreach ($pdfs as $column => $pdf) {
             [$sha, $folder, $label] = $column === 'file_path' ? ['file_sha256', 'exams', 'exam PDF'] : ['solution_sha256', 'solutions', 'solutions PDF'];
-            if (hash('sha256', $pdf) === $exam->{$sha}) {
+            rewind($pdf);
+            $hash = hash_init('sha256');
+            hash_update_stream($hash, $pdf);
+            if (hash_final($hash) === $exam->{$sha}) {
                 continue;
             }
+            rewind($pdf);
             $exam->{$column} = $this->write($folder, 'pdf', $pdf, $written);
             $result->newPdfs[] = $label;
         }
         $exam->save();
     }
 
-    private function write(string $folder, string $ext, string $data, array &$written): string
+    /** @param string|resource $data */
+    private function write(string $folder, string $ext, $data, array &$written): string
     {
         $path = "$folder/".Str::random(40).".$ext";
         $written[] = $path;

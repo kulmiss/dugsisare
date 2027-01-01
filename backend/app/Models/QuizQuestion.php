@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /** One question of an exam. Text between $ signs is a formula (LaTeX), in the prompt, the options and the steps. */
@@ -24,13 +25,15 @@ class QuizQuestion extends Model
         });
         static::saved(function (QuizQuestion $question) {
             if ($question->replacedImage) {
-                Storage::disk('content')->delete($question->replacedImage);
+                // Only when the change is final: if saving fails, the old picture is still needed.
+                $old = $question->replacedImage;
+                DB::afterCommit(fn () => Storage::disk('content')->delete($old));
                 $question->replacedImage = null;
             }
         });
         static::deleted(function (QuizQuestion $question) {
-            if ($question->image_path) {
-                Storage::disk('content')->delete($question->image_path);
+            if ($old = $question->image_path) {
+                DB::afterCommit(fn () => Storage::disk('content')->delete($old));
             }
         });
     }

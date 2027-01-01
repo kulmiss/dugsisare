@@ -12,6 +12,7 @@ use App\Models\QuizQuestion;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -133,5 +134,22 @@ class QuizAdminTest extends AdminTestCase
 
         QuestionReport::add($q, 'answer', $u); // reported again after the correction
         $this->assertSame([1, null], [$first->refresh()->students, $first->fixed_at]);
+    }
+
+    /** "php artisan optimize" on the live server caches the routes, and a function as a route can break there. */
+    public function test_our_own_routes_are_controllers(): void
+    {
+        $functions = collect(Route::getRoutes()->getRoutes())
+            ->filter(fn ($route) => $route->getActionName() === 'Closure' && ! str_starts_with($route->uri(), 'livewire-'))
+            ->map->uri()->values()->all();
+        $this->assertSame([], array_values(array_diff($functions, ['up', 'storage/{path}'])));
+    }
+
+    public function test_the_logo_and_styles_have_an_address_that_changes_with_the_file(): void
+    {
+        $page = $this->get('/admin')->assertOk();
+        foreach (['images/wordmark-light.svg', 'images/wordmark-dark.svg', 'images/app-icon.svg', 'css/admin-extra.css', 'js/admin-math.js'] as $file) {
+            $page->assertSee("$file?v=".filemtime(public_path($file)), false);
+        }
     }
 }
