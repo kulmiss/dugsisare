@@ -40,7 +40,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogo(asset('images/wordmark-light.svg'))
             ->darkModeBrandLogo(asset('images/wordmark-dark.svg'))
             ->brandLogoHeight('1.6rem')
-            ->favicon(asset('images/mark-teal.svg'))
+            ->favicon(asset('images/app-icon.svg'))
             ->colors([
                 'primary' => Color::generateV3Palette('#0B5F59'), // 500 is the brand teal, buttons a shade darker
                 'gray' => Color::Stone,

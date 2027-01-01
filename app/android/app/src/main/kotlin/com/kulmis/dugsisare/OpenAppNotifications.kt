@@ -54,7 +54,7 @@ class OpenAppNotifications(private val context: Context) {
         manager.notify(
             id,
             Notification.Builder(context, channelId)
-                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setSmallIcon(R.drawable.ic_notification)
                 .setColor(context.getColor(R.color.ic_launcher_background))
                 .setContentTitle(title)
                 .setContentText(body)

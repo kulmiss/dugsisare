@@ -35,27 +35,25 @@ class FillOrScroll extends StatelessWidget {
   );
 }
 
-/// The "ds" lettermark on a teal rounded square.
+/// The app icon: folded pages rising into an arrow, on brand teal.
+/// The same in light and dark, like the icon on the phone.
 class LogoMark extends StatelessWidget {
   const LogoMark({super.key, this.size = 64});
   final double size;
 
+  /// Same teal as `ic_launcher_background` on Android.
+  static const background = Color(0xFF0B5F59);
+
   @override
-  Widget build(BuildContext context) {
-    final c = context.ds;
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: c.accent,
-        borderRadius: BorderRadius.circular(size * 0.24),
-      ),
-      child: SvgPicture.asset(
-        'assets/logo/mark-white.svg',
-        colorFilter: ColorFilter.mode(c.onAccent, BlendMode.srcIn),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: background,
+      borderRadius: BorderRadius.circular(size * 0.24),
+    ),
+    child: SvgPicture.asset('assets/logo/mark.svg'),
+  );
 }
 
 /// Small uppercase section label, like "SUBJECTS".

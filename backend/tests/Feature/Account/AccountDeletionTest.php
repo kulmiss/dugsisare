@@ -80,6 +80,13 @@ class AccountDeletionTest extends TestCase
         $this->get('/')->assertOk()->assertSee('Dugsi Sare')->assertSee(url('/privacy'))->assertDontSee('Laravel');
     }
 
+    public function test_pages_and_admin_show_the_app_icon(): void
+    {
+        $this->get('/privacy')->assertSee('images/app-icon.svg');
+        $this->get('/admin/login')->assertOk()->assertSee('images/app-icon.svg');
+        $this->assertFileExists(public_path('images/app-icon.svg'));
+    }
+
     public function test_privacy_page_says_what_is_really_collected(): void
     {
         $this->get('/privacy')
