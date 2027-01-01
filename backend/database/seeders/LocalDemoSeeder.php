@@ -33,7 +33,7 @@ class LocalDemoSeeder extends Seeder
             return;
         }
 
-        $this->call([DatabaseSeeder::class, SampleQuizSeeder::class]);
+        $this->call(DatabaseSeeder::class);
         app(DemoData::class)->add();
 
         // Grades 8 and 12 have a national exam.

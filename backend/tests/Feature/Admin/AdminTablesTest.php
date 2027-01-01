@@ -49,7 +49,7 @@ class AdminTablesTest extends AdminTestCase
         Quiz::factory()->count(3)->create(['subject_id' => $full->id]);
         $empty = Subject::factory()->create();
 
-        $text = 'This also deletes 2 exams, 1 book and 3 quizzes of this subject, for good.';
+        $text = 'This also deletes 5 exams, 1 book and 3 quizzes of this subject, for good.';
         Livewire::test(ListSubjects::class)->mountTableAction('delete', $full)->assertMountedActionModalSee($text);
         Livewire::test(ListSubjects::class)->mountTableAction('delete', $empty)->assertMountedActionModalSee('This subject is empty.');
         Livewire::test(EditSubject::class, ['record' => $full->id])->mountAction('delete')->assertMountedActionModalSee($text)
@@ -96,7 +96,7 @@ class AdminTablesTest extends AdminTestCase
         $this->get('/admin')->assertOk();
         Livewire::test(StatsOverview::class)->assertSee('Revenue this month')->assertSee('$8.00')
             ->assertSee('Students with a streak');
-        Livewire::test(ContentOverview::class)->assertSee('Quizzes waiting for you');
+        Livewire::test(ContentOverview::class)->assertSee('Reported mistakes');
     }
 
     public function test_dashboard_with_no_data(): void
@@ -117,7 +117,7 @@ class AdminTablesTest extends AdminTestCase
 
         Livewire::test(ListQuizzes::class)
             ->callTableBulkAction('approveSelected', [...$withQs, $empty])
-            ->assertNotified('2 approved, 1 skipped (no questions)');
+            ->assertNotified('2 shown, 1 skipped');
         $this->assertSame([Quiz::APPROVED, Quiz::APPROVED], $withQs->map(fn ($q) => $q->fresh()->status)->all());
         $this->assertNotNull($withQs[0]->fresh()->approved_at);
         $this->assertSame(Quiz::NEEDS_REVIEW, $empty->fresh()->status);

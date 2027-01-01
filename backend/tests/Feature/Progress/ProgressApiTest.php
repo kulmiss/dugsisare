@@ -149,7 +149,8 @@ class ProgressApiTest extends ProgressTestCase
             ->assertJsonPath('week.4.date', '2026-12-16')
             ->assertJsonPath('week.4.goal_met', true)
             ->assertJsonPath('focus.0.topic', 'Algebra');
-        $this->assertSame($quiz->id, $plan->json('next_quiz.id'));
+        $this->assertSame($quiz->id, $plan->json('next_exam.quiz_id'));
+        $this->assertNull($plan->json('next_quiz')); // app versions from before exam quizzes cannot draw formulas
 
         $this->putJson('/api/v1/study-plan', ['daily_goal' => null])->assertOk()->assertJsonPath('goal_is_custom', false);
     }
@@ -160,17 +161,17 @@ class ProgressApiTest extends ProgressTestCase
         $done = $this->quiz(['A', 'A', 'A', 'A', 'A']);
         $new = $this->quiz(['B'], ['subject_id' => $done->subject_id]);
         $this->answer($done, 0);
-        $this->assertSame($new->id, $this->getJson('/api/v1/study-plan')->json('next_quiz.id'));
+        $this->assertSame($new->id, $this->getJson('/api/v1/study-plan')->json('next_exam.quiz_id'));
     }
 
     public function test_study_plan_offers_no_quiz_while_quizzes_are_switched_off(): void
     {
         Sanctum::actingAs(User::factory()->student()->create(['premium_until' => now()->addMonth()]));
         $this->quiz();
-        $this->assertNotNull($this->getJson('/api/v1/study-plan')->assertOk()->json('next_quiz'));
+        $this->assertNotNull($this->getJson('/api/v1/study-plan')->assertOk()->json('next_exam'));
 
         app(Features::class)->set(['quizzes' => false]);
 
-        $this->assertNull($this->getJson('/api/v1/study-plan')->assertOk()->json('next_quiz'));
+        $this->assertNull($this->getJson('/api/v1/study-plan')->assertOk()->json('next_exam'));
     }
 }

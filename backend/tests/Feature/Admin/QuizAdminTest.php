@@ -2,113 +2,136 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Filament\Resources\Quizzes\Pages\CreateQuiz;
 use App\Filament\Resources\Quizzes\Pages\EditQuiz;
 use App\Filament\Resources\Quizzes\Pages\ListQuizzes;
+use App\Filament\Resources\Quizzes\RelationManagers\QuestionsRelationManager;
+use App\Filament\Resources\Reports\Pages\ListReports;
+use App\Models\QuestionReport;
 use App\Models\Quiz;
-use App\Models\Subject;
+use App\Models\QuizQuestion;
+use App\Models\User;
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 
 class QuizAdminTest extends AdminTestCase
 {
-    public function test_new_quiz_needs_review_and_is_hidden_until_approved(): void
+    private function question(array $with = []): QuizQuestion
     {
-        $subject = Subject::factory()->create();
-        Livewire::test(CreateQuiz::class)
-            ->fillForm([
-                'subject_id' => $subject->id,
-                'title' => 'Algebra quick check',
-                'time_limit_minutes' => 5,
-                'questions' => [[
-                    'prompt' => 'Solve for x: 2x + 3 = 11',
-                    'options' => [['text' => 'x = 3'], ['text' => 'x = 4'], ['text' => 'x = 7'], ['text' => 'x = 8']],
-                    'correct_index' => 1,
-                    'explanation' => 'Take 3 from both sides: 2x = 8, so x = 4.',
-                    'source' => 'Worked by hand',
-                ]],
-            ])
-            ->call('create')
-            ->assertHasNoFormErrors();
+        return Quiz::factory()->approved()->create()->questions()->create($with + [
+            'number' => 1, 'prompt' => 'Solve $2x + 3 = 11$.', 'options' => ['$3$', '$4$', '$7$'], 'correct_index' => 1, 'steps' => ['Take 3 from both sides.'],
+        ]);
+    }
 
-        $quiz = Quiz::sole();
-        $this->assertSame(Quiz::NEEDS_REVIEW, $quiz->status);
-        $this->assertSame(1, $quiz->questions()->count());
-        // The form state is items; the database keeps a plain list of strings.
-        $this->assertSame(['x = 3', 'x = 4', 'x = 7', 'x = 8'], $quiz->questions()->first()->options);
+    private function questions(Quiz $quiz): Testable
+    {
+        return Livewire::test(QuestionsRelationManager::class, ['ownerRecord' => $quiz, 'pageClass' => EditQuiz::class]);
+    }
+
+    public function test_a_quiz_is_hidden_and_shown_again_from_the_list(): void
+    {
+        $quiz = Quiz::factory()->approved()->create();
+        $old = Quiz::factory()->approved()->create(['exam_id' => null]);
+        Livewire::test(ListQuizzes::class)->callTableAction('unapprove', $quiz)
+            ->assertTableActionHidden('approve', $old)->assertSee('Old quiz, not an exam');
         $this->assertFalse(Quiz::visible()->exists());
-    }
-
-    public function test_approve_action_makes_the_quiz_visible(): void
-    {
-        $quiz = Quiz::factory()->create(['status' => Quiz::NEEDS_REVIEW]);
         Livewire::test(ListQuizzes::class)->callTableAction('approve', $quiz);
-        $this->assertSame(Quiz::APPROVED, $quiz->refresh()->status);
         $this->assertTrue(Quiz::visible()->whereKey($quiz->id)->exists());
+        $this->get('/admin/quizzes/create')->assertNotFound(); // quizzes come from exams
     }
 
-    public function test_question_needs_at_least_two_options_and_a_valid_answer(): void
+    public function test_a_teacher_corrects_a_question_and_adds_a_picture(): void
     {
-        $subject = Subject::factory()->create();
-        Livewire::test(CreateQuiz::class)
-            ->fillForm([
-                'subject_id' => $subject->id,
-                'title' => 'Bad',
-                'questions' => [['prompt' => 'Q?', 'options' => [['text' => 'only one']], 'correct_index' => 3]],
-            ])
-            ->call('create')
-            ->assertHasFormErrors();
-        $this->assertSame(0, Quiz::count());
+        $q = $this->question();
+        $this->questions($q->quiz)->assertCanSeeTableRecords([$q])
+            ->callTableAction('edit', $q, ['prompt' => 'Solve $2x + 5 = 11$.', 'correct_index' => 0, 'topic' => 'Equations',
+                'image_path' => UploadedFile::fake()->image('q.png', 300, 200)])
+            ->assertHasNoTableActionErrors();
+
+        $q->refresh();
+        $this->assertSame(['Solve $2x + 5 = 11$.', 0, 'Equations'], [$q->prompt, $q->correct_index, $q->topic]);
+        $this->assertSame(['$3$', '$4$', '$7$'], $q->options); // a plain list of strings
+        $this->assertSame(['Take 3 from both sides.'], $q->steps);
+        $this->assertSame([300, 200], [$q->image_width, $q->image_height]);
+        $this->get("/admin/question-image/$q->id")->assertOk();
+        $this->actingAs(User::factory()->student()->create())->get("/admin/question-image/$q->id")->assertForbidden();
+
+        $file = $q->image_path;
+        $q->update(['image_path' => null]);
+        Storage::disk('content')->assertMissing($file);
+        $this->assertNull($q->image_sha256);
     }
 
-    /** Opens a saved question (B is right) and returns the page, the question path and its options. */
-    private function editQuestion(): array
+    public function test_a_question_is_added_with_a_number_of_its_own(): void
     {
-        $quiz = Quiz::factory()->create();
-        $quiz->questions()->delete();
-        $quiz->questions()->create(['prompt' => '2x + 3 = 11', 'options' => ['x = 3', 'x = 4', 'x = 7'], 'correct_index' => 1, 'sort_order' => 1]);
-        $page = Livewire::test(EditQuiz::class, ['record' => $quiz->id]);
-        $item = array_key_first($page->get('data.questions'));
+        $q = $this->question();
+        $data = ['number' => 1, 'prompt' => 'Q', 'options' => [['text' => 'a'], ['text' => 'b']], 'correct_index' => 1];
+        $this->questions($q->quiz)->callTableAction('create', data: $data)->assertHasTableActionErrors(['number']);
+        $this->questions($q->quiz)->callTableAction('create', data: ['number' => 2, 'correct_index' => 3] + $data)->assertHasTableActionErrors(['correct_index']);
+        $this->questions($q->quiz)->callTableAction('create', data: ['number' => 2, 'prompt' => 'It costs $5'] + $data)->assertHasTableActionErrors(['prompt']);
+        $this->questions($q->quiz)->callTableAction('create', data: ['number' => 2] + $data)->assertHasNoTableActionErrors();
+        $this->assertSame([1, 2], $q->quiz->questions()->pluck('number')->all());
+    }
 
-        return [$quiz, $page, "questions.$item.options", array_keys($page->get("data.questions.$item.options"))];
+    /** Opens the question (B is right) and returns the page, the path of its options and their keys. */
+    private function open(QuizQuestion $q): array
+    {
+        $page = $this->questions($q->quiz)->mountTableAction('edit', $q);
+
+        return [$page, array_keys($page->get('mountedActions.0.data.options'))];
     }
 
     public function test_arabic_questions_are_typed_from_right_to_left(): void
     {
-        [, $page] = $this->editQuestion();
-        // The question, its explanation and the three options. "auto" follows the letters typed.
-        $this->assertSame(5, substr_count($page->html(), 'dir="auto"'));
+        [$page] = $this->open($this->question());
+        // "auto" follows the letters typed: in the preview, the question, the options and the steps.
+        $page->assertMountedActionModalSeeHtml('dir="auto"')->assertMountedActionModalSee('As students see it now');
     }
 
-    public function test_moving_an_option_keeps_the_same_correct_answer(): void
+    public function test_moving_or_deleting_an_option_keeps_the_same_correct_answer(): void
     {
-        [$quiz, $page, $path, $keys] = $this->editQuestion();
-        $page->callAction(TestAction::make('reorder')->schemaComponent($path)->arguments(['items' => [$keys[1], $keys[0], $keys[2]]]))
-            ->call('save')->assertHasNoFormErrors();
-
-        $q = $quiz->questions()->sole();
-        $this->assertSame(['x = 4', 'x = 3', 'x = 7'], $q->options);
-        $this->assertSame(0, $q->correct_index);
+        foreach ([
+            ['reorder', fn ($k) => ['items' => [$k[1], $k[0], $k[2]]], ['$4$', '$3$', '$7$'], 0],
+            ['delete', fn ($k) => ['item' => $k[0]], ['$4$', '$7$'], 0],
+            ['delete', fn ($k) => ['item' => $k[1]], null, null], // the right one is gone: the teacher must pick again
+        ] as [$action, $arguments, $options, $correct]) {
+            $q = $this->question();
+            [$page, $keys] = $this->open($q);
+            $page->callAction(TestAction::make($action)->schemaComponent('options')->arguments($arguments($keys)))->callMountedTableAction();
+            $q->refresh();
+            if ($options === null) {
+                $page->assertHasTableActionErrors(['correct_index']);
+                $this->assertCount(3, $q->options); // nothing was saved
+            } else {
+                $page->assertHasNoTableActionErrors();
+                $this->assertSame([$options, $correct], [$q->options, $q->correct_index]);
+            }
+        }
     }
 
-    public function test_deleting_an_option_keeps_the_same_correct_answer(): void
+    public function test_reports_are_checked_corrected_and_marked_as_fixed(): void
     {
-        [$quiz, $page, $path, $keys] = $this->editQuestion();
-        $page->callAction(TestAction::make('delete')->schemaComponent($path)->arguments(['item' => $keys[0]]))
-            ->call('save')->assertHasNoFormErrors();
+        $q = $this->question();
+        $other = $this->question();
+        foreach (User::factory()->student()->count(2)->create() as $u) {
+            QuestionReport::add($q, 'answer', $u);
+            QuestionReport::add($q, 'answer', $u); // the same student counts once
+        }
+        QuestionReport::add($other, 'unclear', $u);
+        [$first, $second] = [QuestionReport::where('question_id', $q->id)->sole(), QuestionReport::where('question_id', $other->id)->sole()];
+        $this->assertSame(2, $first->students);
+        $this->get('/admin/reports')->assertOk()->assertSee('The answer is wrong');
 
-        $q = $quiz->questions()->sole();
-        $this->assertSame(['x = 4', 'x = 7'], $q->options);
-        $this->assertSame(0, $q->correct_index);
-    }
+        Livewire::test(ListReports::class)->assertCanSeeTableRecords([$first, $second], inOrder: true)
+            ->callTableAction('correct', $first, ['correct_index' => 2])->assertHasNoTableActionErrors()
+            ->assertCanNotSeeTableRecords([$first])
+            ->callTableAction('fixed', $second)->assertCanNotSeeTableRecords([$second])
+            ->set('activeTab', 'fixed')->assertCanSeeTableRecords([$first, $second]);
+        $this->assertSame([2, ['$3$', '$4$', '$7$']], [$q->refresh()->correct_index, $q->options]);
 
-    public function test_deleting_the_correct_option_asks_for_the_answer_again(): void
-    {
-        [$quiz, $page, $path, $keys] = $this->editQuestion();
-        $page->callAction(TestAction::make('delete')->schemaComponent($path)->arguments(['item' => $keys[1]]))
-            ->call('save')->assertHasFormErrors();
-
-        $this->assertSame(1, $quiz->questions()->sole()->correct_index); // nothing was saved
-        $this->assertCount(3, $quiz->questions()->sole()->options);
+        QuestionReport::add($q, 'answer', $u); // reported again after the correction
+        $this->assertSame([1, null], [$first->refresh()->students, $first->fixed_at]);
     }
 }

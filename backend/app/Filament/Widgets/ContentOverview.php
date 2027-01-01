@@ -2,7 +2,7 @@
 
 namespace App\Filament\Widgets;
 
-use App\Filament\Resources\Quizzes\QuizResource;
+use App\Filament\Resources\Reports\ReportResource;
 use App\Support\Stats;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -24,10 +24,10 @@ class ContentOverview extends StatsOverviewWidget
         return [
             Stat::make('Exam papers', number_format($s['exams'])),
             Stat::make('Textbooks', number_format($s['textbooks'])),
-            Stat::make('Live quizzes', number_format($s['quizzes'])),
-            Stat::make('Quizzes waiting for you', number_format($s['quizzes_waiting']))
-                ->color($s['quizzes_waiting'] > 0 ? 'warning' : 'gray')
-                ->url(QuizResource::getUrl('index')),
+            Stat::make('Live exam quizzes', number_format($s['quizzes'])),
+            Stat::make('Reported mistakes', number_format($s['open_reports']))
+                ->color($s['open_reports'] > 0 ? 'warning' : 'gray')
+                ->url(ReportResource::getUrl('index')),
         ];
     }
 }

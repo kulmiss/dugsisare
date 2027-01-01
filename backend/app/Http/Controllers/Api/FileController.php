@@ -6,6 +6,7 @@ use App\Exceptions\ApiError;
 use App\Http\Controllers\Controller;
 use App\Models\Exam;
 use App\Models\Textbook;
+use App\Support\Access;
 use App\Support\Features;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -22,13 +23,12 @@ class FileController extends Controller
 
     public function show(Request $request, string $type, int $id): Response
     {
-        // Solutions belong to an exam: switching exams off hides them too.
-        $switches = ['exam' => ['exams'], 'textbook' => ['textbooks'], 'solution' => ['exams', 'solutions']][$type] ?? abort(404);
-        if (in_array(false, array_map(app(Features::class)->on(...), $switches), true)) {
+        $section = ['exam' => 'exams', 'textbook' => 'textbooks', 'solution' => 'solutions'][$type] ?? abort(404);
+        if (! app(Features::class)->on($section)) {
             throw new ApiError('feature_off', 'This is turned off for now.', 403);
         }
         $model = match ($type) {
-            'exam' => Exam::findOrFail($id),
+            'exam' => Exam::withPaper()->findOrFail($id),
             'solution' => Exam::withSolution()->findOrFail($id),
             'textbook' => Textbook::findOrFail($id),
         };
@@ -36,7 +36,7 @@ class FileController extends Controller
             ? [$model->solution_path, $model->solution_sha256, $model->solution_is_premium, 'solution_download_count']
             : [$model->file_path, $model->file_sha256, $model->is_premium, 'download_count'];
 
-        if ($isPremium && ! $request->user()->hasPremium()) {
+        if (! app(Access::class)->allows($request->user(), $section, $isPremium)) {
             throw new ApiError('premium_required', 'This file is for Premium members.', 402);
         }
 

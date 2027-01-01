@@ -73,7 +73,11 @@ class PremiumService
 
     private static function extend(CarbonImmutable $start, string $plan): CarbonImmutable
     {
-        return $plan === 'yearly' ? $start->addYearNoOverflow() : $start->addMonthNoOverflow();
+        return match ($plan) {
+            'yearly' => $start->addYearNoOverflow(),
+            'season' => $start->addMonthsNoOverflow(3),
+            default => $start->addMonthNoOverflow(),
+        };
     }
 
     /**

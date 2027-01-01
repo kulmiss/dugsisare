@@ -7,6 +7,9 @@ return [
     // Where the daily sales email goes (8 AM Somalia time, only when there were sales).
     'sales_email' => env('SALES_EMAIL'),
 
+    // Where "php artisan dugsi:seed-exams" looks for exam zips. Empty: /exams in the repository.
+    'exams_folder' => env('EXAMS_FOLDER') ?: dirname(base_path()).'/exams',
+
     // Database backups kept on the server disk.
     'backup_days' => 7,
 

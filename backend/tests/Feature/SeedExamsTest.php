@@ -1,0 +1,197 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Resources\Exams\Pages\EditExam;
+use App\Filament\Resources\Exams\Pages\ListExams;
+use App\Models\Exam;
+use App\Models\Grade;
+use App\Models\Quiz;
+use App\Models\QuizAttempt;
+use App\Models\QuizQuestion;
+use App\Models\Subject;
+use App\Models\User;
+use App\Support\UploadLimit;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
+use Tests\TestCase;
+use ZipArchive;
+
+/** Exam zips: "php artisan dugsi:seed-exams" and the same in the admin. All questions here are made up. */
+class SeedExamsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private string $dir;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('content');
+        $this->dir = sys_get_temp_dir().'/exams-'.bin2hex(random_bytes(6));
+        mkdir($this->dir);
+        config(['dugsi.exams_folder' => $this->dir]);
+        Subject::factory()->for(Grade::factory()->create(['name' => 'Grade 12']))->create(['name' => 'Physics']);
+    }
+
+    protected function tearDown(): void
+    {
+        File::deleteDirectory($this->dir);
+        parent::tearDown();
+    }
+
+    private function data(array $with = []): array
+    {
+        return $with + ['grade' => 'Grade 12', 'subject' => 'Physics', 'year' => 2024, 'time_limit_minutes' => 90, 'questions' => [
+            ['number' => 1, 'topic' => 'Motion', 'prompt' => 'Find $v$.', 'image' => 'images/q1.png', 'options' => ['$1$', '$2$', '$3$', '$4$'], 'correct' => 2, 'steps' => ['$v = 3$.']],
+            ['number' => 2, 'topic' => 'Force', 'prompt' => 'Find $F$.', 'image' => null, 'options' => ['$1$', '$2$', '$3$', '$4$'], 'correct' => 0, 'steps' => []],
+        ]];
+    }
+
+    private function png(int $width = 40): string
+    {
+        ob_start();
+        imagepng(imagecreatetruecolor($width, 20));
+
+        return (string) ob_get_clean();
+    }
+
+    private function zip(string $name, array $data, array $files = [], string $inside = ''): string
+    {
+        $zip = new ZipArchive;
+        $zip->open("$this->dir/$name", ZipArchive::CREATE | ZipArchive::OVERWRITE);
+        foreach ($files + ['quiz.json' => json_encode($data), 'images/q1.png' => $this->png()] as $path => $content) {
+            $zip->addFromString($inside.$path, $content);
+        }
+        $zip->close();
+
+        return "$this->dir/$name";
+    }
+
+    private function seedExams(array $args = [], int $exit = 0): string
+    {
+        $this->assertSame($exit, $this->withoutMockingConsoleOutput()->artisan('dugsi:seed-exams', $args));
+
+        return \Artisan::output();
+    }
+
+    public function test_one_command_loads_questions_pictures_and_both_pdfs_and_can_run_again(): void
+    {
+        $pdfs = ['exam.pdf' => '%PDF-1.4 exam', 'solutions.pdf' => '%PDF-1.4 solved'];
+        $this->zip('physics-2024.zip', $this->data(), $pdfs);
+        $this->assertSame("Physics 2024 (Grade 12): created. 2 questions, exam PDF, solutions PDF.\n", $this->seedExams());
+
+        $exam = Exam::sole();
+        $this->assertSame('%PDF-1.4 exam', Storage::disk('content')->get($exam->file_path));
+        $this->assertFalse($exam->is_premium);
+        $this->assertTrue($exam->solution_is_premium);
+        $this->assertTrue($exam->quiz->isLive()); // at once, no review
+        $this->assertSame([90, false], [$exam->quiz->time_limit_minutes, $exam->quiz->is_premium]);
+        [$one, $two] = $exam->quiz->questions()->get()->all();
+        $this->assertSame([1, 'Motion', 2, ['$v = 3$.'], 40], [$one->number, $one->topic, $one->correct_index, $one->steps, $one->image_width]);
+        $this->assertNull($two->image_path);
+
+        $files = Storage::disk('content')->allFiles();
+        $this->assertSame("Physics 2024 (Grade 12): unchanged. 2 questions, exam PDF, solutions PDF.\n", $this->seedExams());
+        $this->assertSame($files, Storage::disk('content')->allFiles());
+
+        // What the admin chose and what students did stays. A zip without PDFs keeps the PDFs.
+        $exam->update(['is_premium' => true, 'solution_is_premium' => false]);
+        $exam->quiz->update(['is_premium' => true, 'status' => Quiz::NEEDS_REVIEW]);
+        $user = User::factory()->student()->create();
+        QuizAttempt::create(['user_id' => $user->id, 'quiz_id' => $exam->quiz->id, 'subject_id' => $exam->subject_id, 'client_id' => fake()->uuid(),
+            'quiz_title' => 'Physics 2024', 'mode' => 'exam', 'correct' => 1, 'total' => 2, 'completed_at' => now()]);
+        $data = $this->data();
+        $data['questions'][0]['correct'] = 1;
+        $data['questions'][1]['number'] = 3;
+        $this->zip('physics-2024.zip', $data, ['images/q1.png' => $this->png(50)]);
+        $this->assertSame("Physics 2024 (Grade 12): updated (1 added, 1 corrected, 1 removed). 2 questions, exam PDF, solutions PDF.\n", $this->seedExams());
+
+        $exam = Exam::sole();
+        $this->assertSame([true, false, true, false], [$exam->is_premium, $exam->solution_is_premium, $exam->quiz->is_premium, $exam->quiz->isLive()]);
+        $this->assertSame([$one->id, 1, 50], [$one->refresh()->id, $one->correct_index, $one->image_width]);
+        $this->assertSame([1, 3], QuizQuestion::orderBy('number')->pluck('number')->all());
+        $this->assertSame($exam->quiz->id, QuizAttempt::sole()->quiz_id);
+        $this->assertCount(3, Storage::disk('content')->allFiles()); // the old picture is gone
+    }
+
+    public function test_a_bad_zip_is_explained_and_the_others_are_loaded(): void
+    {
+        $bad = $this->data(['year' => 2023]);
+        $bad['questions'][0]['correct'] = 9;
+        $bad['questions'][1]['prompt'] = 'Find $F.';
+        $this->zip('a-bad.zip', $bad);
+        file_put_contents("$this->dir/b-broken.zip", 'not a zip');
+        $this->zip('c-nowhere.zip', $this->data(['subject' => 'Magic']));
+        $this->zip('d-good.zip', $this->data(), inside: 'physics-2024/'); // the folder itself was zipped
+        $out = $this->seedExams(exit: 1);
+
+        $this->assertStringContainsString("a-bad.zip: not loaded.\n  - Question 1: \"correct\" must be", $out);
+        $this->assertStringContainsString('  - Question 2: a formula has only one $ sign.', $out);
+        $this->assertStringContainsString("b-broken.zip: not loaded.\n  - This is not a zip", $out);
+        $this->assertStringContainsString('Grade 12 has no subject named "Magic". Its subjects are: Physics.', $out);
+        $this->assertStringContainsString('Physics 2024 (Grade 12): created. 2 questions, no PDF.', $out);
+        $this->assertStringContainsString('3 files were not loaded.', $out);
+        $this->assertSame([2024], Exam::pluck('year')->all());
+    }
+
+    public function test_a_missing_or_empty_folder_and_another_path_are_clear(): void
+    {
+        $this->assertStringContainsString("There are no exam zips in $this->dir.", $this->seedExams(exit: 1));
+        config(['dugsi.exams_folder' => "$this->dir/none"]);
+        $this->assertStringContainsString("$this->dir/none was not found.", $this->seedExams(exit: 1));
+        $zip = $this->zip('one.zip', $this->data());
+        $this->assertStringContainsString('created', $this->seedExams(['path' => $zip, '--premium' => true]));
+        $this->assertTrue(Quiz::sole()->is_premium);
+    }
+
+    public function test_without_a_path_it_reads_the_exams_folder_of_the_repository(): void
+    {
+        $this->assertSame(dirname(base_path()).'/exams', (require config_path('dugsi.php'))['exams_folder']);
+    }
+
+    public function test_a_real_exam_takes_the_place_of_the_sample(): void
+    {
+        $sample = Exam::factory()->create(['subject_id' => Subject::sole()->id, 'year' => 2024]);
+        $sample->forceFill(['is_demo' => true])->save();
+        $this->zip('x.zip', $this->data());
+        $this->seedExams();
+        $this->assertModelMissing($sample);
+        $this->assertFalse(Exam::sole()->is_demo);
+    }
+
+    public function test_the_admin_loads_the_same_file(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $file = fn (array $data) => UploadedFile::fake()->createWithContent('physics.zip', file_get_contents($this->zip('p.zip', $data, ['exam.pdf' => '%PDF-1.4 exam'])));
+
+        Livewire::test(ListExams::class)->callAction('loadExamFile', ['file' => $file($this->data()), 'premium' => true])
+            ->assertHasNoActionErrors()->assertNotified('Physics 2024: created');
+        $exam = Exam::sole();
+        $this->assertTrue($exam->quiz->is_premium);
+        $this->get("/admin/exams/$exam->id/edit")->assertOk()->assertSee('Open quiz');
+
+        $data = $this->data();
+        $data['questions'][0]['prompt'] = 'Find $u$.';
+        Livewire::test(EditExam::class, ['record' => $exam->id])->callAction('loadExamFile', ['file' => $file($data)])
+            ->assertNotified('Physics 2024: updated (1 corrected)');
+        Livewire::test(EditExam::class, ['record' => $exam->id])->callAction('loadExamFile', ['file' => $file($this->data(['year' => 2020]))])
+            ->assertNotified('The file was not loaded. Nothing has changed.');
+        $this->assertSame(1, Exam::count());
+
+        // Free or Premium of the quiz is also on the exam's page.
+        Livewire::test(EditExam::class, ['record' => $exam->id])->fillForm(['quiz.is_premium' => false])->call('save')->assertHasNoFormErrors();
+        $this->assertFalse(Quiz::sole()->is_premium);
+    }
+
+    public function test_the_upload_limit_is_the_smallest_of_ours_and_the_servers(): void
+    {
+        $this->assertSame(2048, UploadLimit::smallest(120 * 1024, '2M', '8M'));
+        $this->assertSame(120 * 1024, UploadLimit::smallest(120 * 1024, '1G', '0'));
+    }
+}

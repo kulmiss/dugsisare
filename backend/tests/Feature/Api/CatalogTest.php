@@ -7,6 +7,7 @@ use App\Models\Grade;
 use App\Models\Quiz;
 use App\Models\Subject;
 use App\Models\Textbook;
+use App\Support\Access;
 use App\Support\Features;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -78,14 +79,51 @@ class CatalogTest extends TestCase
         $this->assertArrayNotHasKey('file_path', $exams[0]);
     }
 
-    public function test_subject_detail_shows_only_approved_quizzes(): void
+    public function test_an_exam_carries_its_quiz_and_older_apps_see_no_quizzes(): void
+    {
+        $s = Subject::factory()->create(['name' => 'Physics']);
+        $paper = Exam::factory()->for($s)->create(['year' => 2024]);
+        $live = Quiz::factory()->for($s)->approved()->create(['exam_id' => $paper->id, 'time_limit_minutes' => 90]);
+        $live->questions()->create(['number' => 1, 'prompt' => 'Q', 'topic' => 'Waves', 'options' => ['a', 'b'], 'correct_index' => 0]);
+        $hidden = Exam::factory()->for($s)->create(['year' => 2023]);
+        Quiz::factory()->for($s)->create(['exam_id' => $hidden->id]);
+        $noPdf = Exam::factory()->for($s)->create(['year' => 2022, 'file_path' => null]);
+        Quiz::factory()->for($s)->approved()->create(['exam_id' => $noPdf->id]);
+        Exam::factory()->for($s)->create(['year' => 2021, 'file_path' => null]); // nothing to open
+        Quiz::factory()->for($s)->approved()->create(['exam_id' => null]); // from before quizzes were exams
+
+        $data = $this->getJson("/api/v1/subjects/{$s->id}")->assertOk()->json();
+        $this->assertSame([], $data['quizzes']);
+        $this->assertSame([2024, 2023], array_column($data['exams'], 'year'));
+        $this->assertSame(['id' => $live->id, 'is_premium' => false, 'question_count' => 1, 'time_limit_minutes' => 90, 'size' => 1024], $data['exams'][0]['quiz']);
+        $this->assertNull($data['exams'][1]['quiz']);
+        $this->assertSame([2022], array_column($data['quiz_only_exams'], 'year'));
+        $this->assertSame([['name' => 'Waves', 'question_count' => 1]], $data['topics']);
+        $this->getJson('/api/v1/catalog')->assertJsonPath('grades.0.subjects.0.exam_count', 2)
+            ->assertJsonPath('grades.0.subjects.0.all_exam_count', 3)->assertJsonPath('grades.0.subjects.0.quiz_count', 2);
+
+        // Papers off: the quizzes stay.
+        app(Features::class)->set(['exams' => false, 'topics' => false]);
+        $data = $this->getJson("/api/v1/subjects/{$s->id}")->json();
+        $this->assertSame([], $data['exams']);
+        $this->assertSame([2024, 2022], array_column($data['quiz_only_exams'], 'year'));
+        $this->assertSame([], $data['topics']);
+        $this->getJson('/api/v1/catalog')->assertJsonPath('grades.0.subjects.0.all_exam_count', 2);
+    }
+
+    public function test_lists_say_free_or_premium_as_the_features_page_decides(): void
     {
         $s = Subject::factory()->create();
-        Quiz::factory()->for($s)->approved()->create(['title' => 'Live']);
-        Quiz::factory()->for($s)->create(['title' => 'Draft']);
+        Exam::factory()->for($s)->create(['is_premium' => true, 'solution_path' => 'solutions/x.pdf']);
+        Textbook::factory()->for($s)->create(['is_premium' => false]);
+        $get = fn () => $this->getJson("/api/v1/subjects/{$s->id}")->json();
+        $this->assertSame([true, true, false], [$get()['exams'][0]['is_premium'], $get()['exams'][0]['solution']['is_premium'], $get()['textbooks'][0]['is_premium']]);
 
-        $quizzes = $this->getJson("/api/v1/subjects/{$s->id}")->json('quizzes');
-        $this->assertSame(['Live'], array_column($quizzes, 'title'));
+        app(Access::class)->set(['exams' => 'free', 'solutions' => 'free', 'textbooks' => 'premium', 'topics' => 'choose', 'hack' => 'free']);
+        $this->assertSame([false, false, true], [$get()['exams'][0]['is_premium'], $get()['exams'][0]['solution']['is_premium'], $get()['textbooks'][0]['is_premium']]);
+        $access = $this->getJson('/api/v1/config')->json('access');
+        $this->assertSame('premium', $access['topics']); // topics cannot be set one by one
+        $this->assertArrayNotHasKey('hack', $access);
     }
 
     public function test_app_config_has_prices_switches_and_support(): void
@@ -97,6 +135,7 @@ class CatalogTest extends TestCase
             ->assertJsonPath('min_app_version', '1.1.0')
             ->assertJsonPath('maintenance', false)
             ->assertJsonPath('prices.monthly', '1.00')
+            ->assertJsonPath('prices.season', '2.50')->assertJsonPath('free_questions', 10)
             ->assertJsonPath('prices.yearly', '9.00')
             ->assertJsonPath('prices.currency', 'USD');
     }
@@ -126,7 +165,7 @@ class CatalogTest extends TestCase
         // The exam itself: same keys, same free/Premium, and no extra exam in the list.
         $this->assertCount(2, $exams);
         $this->assertFalse($exams[0]['is_premium']);
-        $this->assertSame(['id', 'title', 'year', 'paper', 'is_premium', 'is_new', 'size', 'sha256', 'updated_at', 'solution'], array_keys($exams[0]));
+        $this->assertSame(['id', 'title', 'year', 'paper', 'is_premium', 'is_new', 'size', 'sha256', 'updated_at', 'solution', 'quiz'], array_keys($exams[0]));
 
         app(Features::class)->set(['solutions' => false]);
         $this->assertNull($this->getJson("/api/v1/subjects/{$s->id}")->json('exams.0.solution'));

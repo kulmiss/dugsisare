@@ -73,11 +73,12 @@ class RelatedRecordsTest extends AdminTestCase
             [QuizzesRelationManager::class, Quiz::class, 'quizzes'],
         ] as [$manager, $model, $path]) {
             [$mine, $other] = [$model::factory()->create(['subject_id' => $a->id]), $model::factory()->create(['subject_id' => $b->id])];
-            $this->related($manager, $a, EditSubject::class)
+            $list = $this->related($manager, $a, EditSubject::class)
                 ->assertCanSeeTableRecords([$mine])->assertCanNotSeeTableRecords([$other])
                 ->assertSee("/admin/$path/{$mine->id}/edit")
-                ->assertSee("/admin/$path/create?subject_id={$a->id}")
                 ->assertTableColumnHidden('subject.name')->assertTableColumnHidden('subject.grade.name');
+            $link = "/admin/$path/create?subject_id={$a->id}";
+            $model === Quiz::class ? $list->assertDontSee($link) : $list->assertSee($link); // a quiz comes with its exam
         }
         $this->get("/admin/subjects/{$a->id}/edit")->assertOk()->assertSee('Exam papers')->assertSee('Textbooks')->assertSee('Quizzes');
     }

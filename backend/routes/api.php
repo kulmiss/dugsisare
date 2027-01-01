@@ -53,7 +53,17 @@ Route::prefix('v1')->group(function () {
 
         Route::middleware([BlockDuringMaintenance::class, 'throttle:120,1,content'])->group(function () {
             Route::get('files/{type}/{id}', [FileController::class, 'show'])->where('id', '[0-9]{1,18}')->middleware(RequireFeature::class.':downloads');
-            Route::get('quizzes/{id}', [QuizController::class, 'show'])->where('id', '[0-9]{1,18}')->middleware(RequireFeature::class.':quizzes');
+            Route::middleware(RequireFeature::class.':quizzes')->group(function () {
+                Route::get('quizzes/{id}', [QuizController::class, 'show'])->where('id', '[0-9]{1,18}');
+                Route::get('quizzes/{id}/trial', [QuizController::class, 'trial'])->where('id', '[0-9]{1,18}');
+                Route::get('subjects/{subject}/mistakes', [QuizController::class, 'mistakes']);
+                Route::get('subjects/{subject}/offline', [QuizController::class, 'offline']);
+            });
         });
+        // Its own limit: one exam can have a dozen pictures, and a whole subject many more.
+        Route::get('quizzes/{id}/questions/{question}/image', [QuizController::class, 'image'])
+            ->where(['id' => '[0-9]{1,18}', 'question' => '[0-9]{1,18}'])
+            ->middleware([BlockDuringMaintenance::class, RequireFeature::class.':quizzes', 'throttle:600,1,quiz-images']);
+        Route::post('questions/{question}/reports', [QuizController::class, 'report'])->where('question', '[0-9]{1,18}')->middleware('throttle:30,1,reports');
     });
 });

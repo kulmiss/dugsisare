@@ -9,8 +9,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** Quizzes are hidden from students until the owner approves them. */
-#[Fillable(['subject_id', 'title', 'status', 'time_limit_minutes', 'is_premium', 'review_note', 'approved_at'])]
+/** The questions of one exam. Every quiz is a real exam; one without an exam is from before that and stays hidden. */
+#[Fillable(['exam_id', 'subject_id', 'title', 'status', 'time_limit_minutes', 'is_premium', 'review_note', 'approved_at'])]
 class Quiz extends Model
 {
     use HasFactory;
@@ -34,17 +34,18 @@ class Quiz extends Model
                 $quiz->approved_at = now();
             }
         });
-        // Demo data the admin rewrote is theirs now: removing the demo data must not delete it.
-        static::updating(function (Quiz $quiz) {
-            if ($quiz->isDirty('title')) {
-                $quiz->is_demo = false;
-            }
-        });
+        // One by one, so the pictures go too (the database cascade would leave them on the disk).
+        static::deleting(fn (Quiz $quiz) => $quiz->questions()->whereNotNull('image_path')->get()->each->delete());
     }
 
     public function subject(): BelongsTo
     {
         return $this->belongsTo(Subject::class);
+    }
+
+    public function exam(): BelongsTo
+    {
+        return $this->belongsTo(Exam::class);
     }
 
     public function questions(): HasMany
@@ -58,8 +59,13 @@ class Quiz extends Model
         return $this->hasMany(QuizAttempt::class);
     }
 
+    public function isLive(): bool
+    {
+        return $this->status === self::APPROVED && $this->exam_id !== null;
+    }
+
     public function scopeVisible(Builder $q): Builder
     {
-        return $q->where('status', self::APPROVED);
+        return $q->where('status', self::APPROVED)->whereNotNull('exam_id');
     }
 }

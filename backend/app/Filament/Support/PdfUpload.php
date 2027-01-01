@@ -2,6 +2,7 @@
 
 namespace App\Filament\Support;
 
+use App\Support\UploadLimit;
 use Filament\Forms\Components\FileUpload;
 
 /** PDF picker used for exams and textbooks: private disk, PDF only, max 50 MB. */
@@ -17,7 +18,7 @@ class PdfUpload
             ->directory($directory)
             ->visibility('private')
             ->acceptedFileTypes(['application/pdf'])
-            ->maxSize(self::MAX_KB)
-            ->helperText('PDF only, up to 50 MB. Goes live as soon as you save.');
+            ->maxSize(fn () => UploadLimit::kb(self::MAX_KB))
+            ->helperText(fn () => 'PDF only, up to '.UploadLimit::mb(self::MAX_KB).'. Goes live as soon as you save.');
     }
 }

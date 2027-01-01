@@ -39,35 +39,35 @@ class QuizzesTable
                 IconColumn::make('is_premium')->label('Premium')->boolean()
                     ->trueIcon('heroicon-o-lock-closed')->falseIcon('heroicon-o-lock-open'),
                 TextColumn::make('time_limit_minutes')->label('Time')->suffix(' min')->placeholder('No limit')->sortable()->toggleable(),
-                TextColumn::make('status')->badge()
-                    ->formatStateUsing(fn ($state) => $state === Quiz::APPROVED ? 'Approved' : 'Needs my review')
-                    ->color(fn ($state) => $state === Quiz::APPROVED ? 'success' : 'warning'),
+                TextColumn::make('status')->label('In the app')->badge()
+                    ->formatStateUsing(fn (Quiz $record) => $record->isLive() ? 'Live' : 'Hidden')
+                    ->color(fn (Quiz $record) => $record->isLive() ? 'success' : 'gray')
+                    // From before every quiz was an exam. Kept for the scores of the students who did it.
+                    ->description(fn (Quiz $record) => $record->exam_id === null ? 'Old quiz, not an exam' : null),
                 TextColumn::make('approved_at')->label('Live since')->dateTime('d M Y')->placeholder('-')->sortable()->toggleable(),
                 TextColumn::make('created_at')->label('Added')->since()->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                SelectFilter::make('status')->options([Quiz::NEEDS_REVIEW => 'Needs my review', Quiz::APPROVED => 'Approved']),
+                SelectFilter::make('status')->label('In the app')->options([Quiz::APPROVED => 'Live', Quiz::NEEDS_REVIEW => 'Hidden']),
                 ...SubjectFields::filters(hiddenOn: QuizzesRelationManager::class),
                 TernaryFilter::make('is_premium')->label('Premium'),
                 DateRangeFilter::make('created_at', 'Added'),
             ])
             ->recordActions([
-                Action::make('approve')->label('Approve')->icon('heroicon-o-check')
-                    ->visible(fn (Quiz $r) => $r->status !== Quiz::APPROVED)
-                    ->requiresConfirmation()
-                    ->modalDescription('Students will see this quiz. Check every answer and source first.')
+                Action::make('approve')->label('Show')->icon('heroicon-o-eye')->color('gray')
+                    ->visible(fn (Quiz $r) => $r->exam_id !== null && ! $r->isLive())
                     ->action(fn (Quiz $r) => $r->update(['status' => Quiz::APPROVED])),
                 Action::make('unapprove')->label('Hide')->icon('heroicon-o-eye-slash')->color('gray')
-                    ->visible(fn (Quiz $r) => $r->status === Quiz::APPROVED)
+                    ->visible(fn (Quiz $r) => $r->isLive())
                     ->action(fn (Quiz $r) => $r->update(['status' => Quiz::NEEDS_REVIEW])),
                 EditAction::make(),
                 DeleteAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    BulkAction::make('approveSelected')->label('Approve')->icon('heroicon-o-check')
+                    BulkAction::make('approveSelected')->label('Show')->icon('heroicon-o-eye')
                         ->requiresConfirmation()
-                        ->modalDescription('Students will see these quizzes. Quizzes with no questions are skipped.')
+                        ->modalDescription('Students will see these quizzes. Those with no questions or no exam are skipped.')
                         ->action(function (Collection $records) {
                             $done = 0;
                             $skipped = 0;
@@ -75,7 +75,7 @@ class QuizzesTable
                                 if ($quiz->status === Quiz::APPROVED) {
                                     continue;
                                 }
-                                if (! $quiz->questions()->exists()) {
+                                if ($quiz->exam_id === null || ! $quiz->questions()->exists()) {
                                     $skipped++;
 
                                     continue;
@@ -84,7 +84,7 @@ class QuizzesTable
                                 $done++;
                             }
                             Notification::make()->success()
-                                ->title($done.' approved'.($skipped ? ", $skipped skipped (no questions)" : ''))->send();
+                                ->title($done.' shown'.($skipped ? ", $skipped skipped" : ''))->send();
                         })
                         ->deselectRecordsAfterCompletion(),
                     BulkAction::make('hideSelected')->label('Hide')->icon('heroicon-o-eye-slash')->color('gray')

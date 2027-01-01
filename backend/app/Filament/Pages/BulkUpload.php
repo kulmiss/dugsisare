@@ -126,6 +126,14 @@ class BulkUpload extends Page
 
                     continue;
                 }
+                if ($exam && $exam->file_path === null && $exams->count() === 1) { // its questions came first
+                    $final = 'exams/'.basename($path);
+                    $disk->move($path, $final);
+                    $exam->update(['file_path' => $final, 'is_premium' => (bool) ($state['is_premium'] ?? false)]);
+                    $added++;
+
+                    continue;
+                }
                 if ($exam) {
                     $disk->delete($path);
                     $this->skipped[] = "$original: this subject already has an exam for this year";

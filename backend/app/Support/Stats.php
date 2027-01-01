@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Exam;
 use App\Models\Payment;
+use App\Models\QuestionReport;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\Textbook;
@@ -48,7 +49,7 @@ class Stats
             'exams' => Exam::count(),
             'textbooks' => Textbook::count(),
             'quizzes' => Quiz::visible()->count(),
-            'quizzes_waiting' => Quiz::where('status', Quiz::NEEDS_REVIEW)->count(),
+            'open_reports' => QuestionReport::open()->count(),
         ];
     }
 

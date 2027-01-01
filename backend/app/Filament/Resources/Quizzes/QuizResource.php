@@ -2,10 +2,10 @@
 
 namespace App\Filament\Resources\Quizzes;
 
-use App\Filament\Resources\Quizzes\Pages\CreateQuiz;
 use App\Filament\Resources\Quizzes\Pages\EditQuiz;
 use App\Filament\Resources\Quizzes\Pages\ListQuizzes;
 use App\Filament\Resources\Quizzes\RelationManagers\AttemptsRelationManager;
+use App\Filament\Resources\Quizzes\RelationManagers\QuestionsRelationManager;
 use App\Filament\Resources\Quizzes\Schemas\QuizForm;
 use App\Filament\Resources\Quizzes\Tables\QuizzesTable;
 use App\Models\Quiz;
@@ -25,6 +25,18 @@ class QuizResource extends Resource
 
     protected static ?int $navigationSort = 4;
 
+    protected static ?string $navigationLabel = 'Exam quizzes';
+
+    protected static ?string $modelLabel = 'exam quiz';
+
+    protected static ?string $pluralModelLabel = 'exam quizzes';
+
+    /** A quiz comes from an exam: load the exam's file on the Exams page. */
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
     public static function form(Schema $schema): Schema
     {
         return QuizForm::configure($schema);
@@ -37,14 +49,13 @@ class QuizResource extends Resource
 
     public static function getRelations(): array
     {
-        return [AttemptsRelationManager::class];
+        return [QuestionsRelationManager::class, AttemptsRelationManager::class];
     }
 
     public static function getPages(): array
     {
         return [
             'index' => ListQuizzes::route('/'),
-            'create' => CreateQuiz::route('/create'),
             'edit' => EditQuiz::route('/{record}/edit'),
         ];
     }

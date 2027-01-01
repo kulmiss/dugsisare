@@ -15,6 +15,7 @@ services:
       - "${APP_PORT:-8000}:8000"
     volumes:
       - ./backend:/var/www/html
+      - ./exams:/var/www/exams:ro
     environment:
       HOME: /tmp
       COMPOSER_HOME: /tmp/composer

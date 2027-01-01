@@ -43,7 +43,6 @@ Edit `.env` in the cPanel File Manager and fill in:
 ```bash
 php artisan migrate --force
 php artisan db:seed --force          # grades 8 to 12 and their subject lists (check the lists first)
-php artisan db:seed --class=SampleQuizSeeder --force   # optional: 2 sample quizzes, hidden until you approve them
 php artisan filament:assets
 php artisan storage:link
 php artisan dugsi:create-admin you@yourdomain.com --name="Your name"   # asks for a password (12+ characters)
@@ -53,7 +52,22 @@ Make sure `storage/` and `bootstrap/cache/` are writable (755 folders is usually
 
 Open `https://api.yourdomain.com/admin` and sign in. 2FA is optional, but strongly recommended on the live server: click your initials (top right) > **Profile** > **Authenticator app** > **Set up**. **Save the recovery codes.**
 
-**Upload size.** PDFs can be up to 50 MB. `public/.user.ini` in the code already asks PHP for that. Check it in cPanel → *MultiPHP INI Editor* (choose the domain): `upload_max_filesize` must be 50M or more and `post_max_size` a little higher. Some hosts ignore `.user.ini`; then set the two values there.
+**Upload size.** PDFs can be up to 50 MB and exam zips up to 120 MB. `public/.user.ini` in the code already asks PHP for that. Check it in cPanel → *MultiPHP INI Editor* (choose the domain): `upload_max_filesize` must be 120M or more and `post_max_size` a little higher. With less, the admin says how big a file can be. Some hosts ignore `.user.ini`; then set the two values there.
+
+### Load the exams
+Each exam is one zip with its questions, pictures, exam PDF and solutions PDF. The zips are in the `exams` folder of
+the repository ([what is in a zip](../exams/README.md)), so they come to the server with each update. One command loads them all:
+```bash
+cd ~/dugsisare/backend && php artisan dugsi:seed-exams
+```
+On hosts where `php` is an older version, give the full path: `/opt/alt/php84/usr/bin/php artisan dugsi:seed-exams`.
+
+- It prints one line for each exam: created, updated or unchanged, and what the exam has now. It is live at once.
+- Run it again after a correction. It makes no copies, and students keep their scores.
+- Free or Premium stays as you set it in the admin. New solutions start as Premium, new quizzes as free (add `--premium` for Premium).
+- A zip without a PDF keeps the PDF that is there.
+- One exam, or another folder: `php artisan dugsi:seed-exams ~/uploads/maths-2025.zip`.
+- Without the Terminal: admin, **Exams**, **Load exam file**.
 
 ### Demo data (optional)
 To see the app and the admin full before you have real content:
@@ -64,7 +78,7 @@ php artisan dugsi:demo-data remove    # deletes all of it
 - `remove` deletes only demo rows and their files. Your own content, students, payments, settings and admin stay.
 - Every sample exam, book and quiz says "(sample)". Nobody gets a notification, email or payment request.
 - Upload a real exam for the same subject and year and it takes the place of the sample one.
-- A demo quiz whose title or questions you edit, or a demo file you replace, becomes yours and is not removed.
+- A demo file you replace becomes yours and is not removed. The sample quiz of an exam goes with its exam.
 - Scores that real students got in demo quizzes stay in their history.
 - The dashboard counts demo students and demo payments until you remove them. **Remove the demo data before launch.**
 

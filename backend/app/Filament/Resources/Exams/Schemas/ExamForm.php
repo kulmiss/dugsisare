@@ -3,11 +3,11 @@
 namespace App\Filament\Resources\Exams\Schemas;
 
 use App\Filament\Support\PdfUpload;
+use App\Filament\Support\PremiumToggle;
 use App\Filament\Support\SubjectFields;
 use App\Models\Exam;
 use Closure;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
@@ -34,17 +34,23 @@ class ExamForm
                                 $fail('This subject already has an exam for this year.');
                             }
                         }),
-                    Toggle::make('is_premium')->label('Premium')->helperText('Off = free for everyone.')->columnSpanFull(),
-                    PdfUpload::make('exams')->required()->columnSpanFull(),
+                    PremiumToggle::make('is_premium', 'exams')->columnSpanFull(),
+                    // Not needed when the questions are there: the exam opens as a quiz.
+                    PdfUpload::make('exams')->required(fn (?Exam $record) => $record?->quiz === null)->columnSpanFull(),
                 ]),
+            Section::make('Quiz')
+                ->description('The questions of this exam, for Practice and Exam mode. "Load exam file" adds or corrects them, "Open quiz" shows them one by one.')
+                ->columnSpanFull()
+                ->visible(fn (?Exam $record) => $record?->quiz !== null)
+                ->relationship('quiz')
+                ->schema([PremiumToggle::make('is_premium', 'quizzes')]),
             Section::make('Solutions (optional)')
                 ->description('The same exam with the answers worked out. Students see a Solutions button only when there is a file here. Have a teacher check it first.')
                 ->columnSpanFull()
                 // Removing the sample data removes sample exams, and a real solution would go with them.
                 ->visible(fn (?Exam $record) => ! $record?->is_demo)
                 ->schema([
-                    Toggle::make('solution_is_premium')->label('Premium solutions')->default(true)
-                        ->helperText('Separate from the exam: the exam can be free and its solutions Premium.'),
+                    PremiumToggle::make('solution_is_premium', 'solutions')->label('Premium solutions')->default(true),
                     PdfUpload::make('solutions', 'solution_path')->label('Solutions PDF')->validationAttribute('solutions PDF')
                         // Dropping a new file on top of the old one can leave the field empty (the picker removes
                         // the old one last). Saving that must not take the solutions away without a word.

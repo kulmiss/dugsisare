@@ -22,7 +22,7 @@ class AdminPagesRenderTest extends AdminTestCase
             '/admin/subjects', '/admin/subjects/create',
             '/admin/exams', '/admin/exams/create', "/admin/exams/{$exam->id}/edit",
             '/admin/textbooks', '/admin/textbooks/create', "/admin/textbooks/{$book->id}/edit",
-            '/admin/quizzes', '/admin/quizzes/create', "/admin/quizzes/{$quiz->id}/edit",
+            '/admin/quizzes', '/admin/reports', "/admin/quizzes/{$quiz->id}/edit",
             '/admin/users', "/admin/users/{$student->id}/edit",
             '/admin/bulk-upload', '/admin/app-settings', '/admin/send-notification', '/admin/features', '/admin/update',
         ] as $url) {
