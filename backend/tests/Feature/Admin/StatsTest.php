@@ -16,7 +16,7 @@ class StatsTest extends AdminTestCase
     {
         $s = Subject::factory()->create(['name' => 'Physics']);
         foreach (range(1, 8) as $i) {
-            Exam::factory()->for($s)->create(['year' => 2010 + $i, 'paper' => 1, 'download_count' => $i * 10]);
+            Exam::factory()->for($s)->create(['year' => 2010 + $i, 'download_count' => $i * 10]);
         }
         foreach (range(1, 5) as $i) {
             Textbook::factory()->for($s)->create(['title' => "Book $i", 'download_count' => $i * 15]);
@@ -26,7 +26,7 @@ class StatsTest extends AdminTestCase
 
         $this->assertCount(10, $top);
         $this->assertSame(80, $top[0]['downloads']);
-        $this->assertSame('Physics 2018 Paper 1 · Grade 12', $top[0]['title']);
+        $this->assertSame('Physics 2018 · Grade 12', $top[0]['title']);
         $this->assertSame(75, $top[1]['downloads']);
         $this->assertSame('Book 5 · Grade 12', $top[1]['title']);
     }

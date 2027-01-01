@@ -59,7 +59,7 @@ class _GatedFile extends FakeApi {
 void main() {
   testWidgets('a saved file that is being updated is listed once', (t) async {
     final saved = {
-      ...exam(11, 2024, 1),
+      ...exam(11, 2024),
       'kind': ContentKind.exam.name,
       'subject_id': 1,
       'subject_name': 'Mathematics',
@@ -77,7 +77,7 @@ void main() {
       location: '/downloads',
       overrides: [downloadManagerProvider.overrideWith(_Updating.new)],
     );
-    expect(find.text('Mathematics 2024 Paper 1'), findsOneWidget);
+    expect(find.text('Mathematics 2024'), findsOneWidget);
   });
 
   testWidgets(
@@ -86,13 +86,13 @@ void main() {
       final fresh = {
         ...subjectJson,
         'exams': [
-          {...exam(11, 2024, 1), 'sha256': 'new-sha'},
+          {...exam(11, 2024), 'sha256': 'new-sha'},
         ],
       };
       final api = apiWithContent()
         ..on('GET', '/subjects/1', (_) => (200, fresh));
       final saved = {
-        ...exam(11, 2024, 1),
+        ...exam(11, 2024),
         'sha256': 'old-sha',
         'kind': 'exam',
         'subject_id': 1,
@@ -105,7 +105,7 @@ void main() {
         }),
       };
       await pumpApp(t, prefs: prefs, api: api, location: '/subject/1');
-      await t.tap(find.text('Mathematics 2024 Paper 1'));
+      await t.tap(find.text('Mathematics 2024'));
       await settle(t);
       expect(
         api.requests.where((r) => r.path == '/files/exam/11'),
@@ -126,7 +126,7 @@ void main() {
     final (_, c) = await pumpApp(t, prefs: signedInPrefs, api: api);
     c.read(routerProvider).push('/subject/1');
     await settle(t);
-    await t.tap(find.text('Mathematics 2024 Paper 1'));
+    await t.tap(find.text('Mathematics 2024'));
     await settle(t);
     c.read(routerProvider).pop();
     await settle(t);
@@ -141,7 +141,7 @@ void main() {
 
   testWidgets('a file saved while new does not say "New" for ever', (t) async {
     final saved = {
-      ...exam(11, 2024, 1),
+      ...exam(11, 2024),
       'is_new': true,
       'kind': 'exam',
       'subject_id': 1,
@@ -158,7 +158,7 @@ void main() {
       api: apiWithContent(),
       location: '/downloads',
     );
-    expect(find.text('Mathematics 2024 Paper 1'), findsOneWidget);
+    expect(find.text('Mathematics 2024'), findsOneWidget);
     expect(find.text(l.newTag), findsNothing);
   });
 
@@ -196,7 +196,7 @@ void main() {
       api: apiWithContent(),
       location: '/subject/1',
     );
-    expect(find.text('Mathematics 2024 Paper 1'), findsOneWidget);
+    expect(find.text('Mathematics 2024'), findsOneWidget);
     expect(find.text(l.newTag), findsWidgets);
     expect(find.text(l.premium), findsWidgets);
   });
@@ -208,7 +208,7 @@ void main() {
       api: apiWithContent(),
       location: '/subject/1',
     );
-    await t.tap(find.text('Mathematics 2024 Paper 1'));
+    await t.tap(find.text('Mathematics 2024'));
     await settle(t);
     expect(find.text(l.continueWithGoogle), findsOneWidget);
   });
@@ -222,7 +222,7 @@ void main() {
         api: apiWithContent(),
         location: '/subject/1',
       );
-      await t.tap(find.text('Mathematics 2023 Paper 2'));
+      await t.tap(find.text('Mathematics 2021'));
       await settle(t);
       expect(find.byKey(const Key('premium-screen')), findsOneWidget);
     },
@@ -240,7 +240,7 @@ void main() {
       location: '/subject/1',
       overrides: [premiumActiveProvider.overrideWithValue(true)],
     );
-    await t.tap(find.text('Mathematics 2023 Paper 2'));
+    await t.tap(find.text('Mathematics 2021'));
     await settle(t, rounds: 40);
     expect(api.requests.any((r) => r.path == '/files/exam/14'), isTrue);
     expect(find.byKey(const Key('status-done-exam:14')), findsOneWidget);

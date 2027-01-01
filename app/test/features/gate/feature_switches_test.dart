@@ -151,7 +151,7 @@ void main() {
     );
     expect(find.text(l.tabExams), findsNothing);
     expect(find.text(l.tabTextbooks), findsNothing);
-    expect(find.text('Mathematics 2024 Paper 1'), findsNothing);
+    expect(find.text('Mathematics 2024'), findsNothing);
     expect(find.text('Algebra quick check'), findsOneWidget);
   });
 
@@ -179,7 +179,7 @@ void main() {
       overrides: [premiumActiveProvider.overrideWithValue(true)],
     );
     expect(find.textContaining('Download all'), findsNothing);
-    await t.tap(find.text('Mathematics 2023 Paper 2'));
+    await t.tap(find.text('Mathematics 2021'));
     await t.pump();
     expect(find.text(l.downloadsPaused), findsOneWidget);
     expect(a.requests.any((r) => r.path.startsWith('/files/')), isFalse);

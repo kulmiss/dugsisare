@@ -59,20 +59,20 @@ class CatalogTest extends TestCase
             ->assertJsonPath('grades.0.subjects.0.exam_count', 2);
     }
 
-    public function test_subject_detail_lists_exams_newest_first_with_paper_order(): void
+    public function test_subject_detail_lists_exams_newest_first(): void
     {
         $s = Subject::factory()->create(['name' => 'Physics']);
-        Exam::factory()->for($s)->create(['year' => 2021, 'paper' => 1]);
-        Exam::factory()->for($s)->create(['year' => 2023, 'paper' => 2, 'is_premium' => true]);
-        Exam::factory()->for($s)->create(['year' => 2023, 'paper' => 1, 'created_at' => now()->subDays(10)]);
+        Exam::factory()->for($s)->create(['year' => 2021]);
+        Exam::factory()->for($s)->create(['year' => 2023, 'is_premium' => true]);
+        Exam::factory()->for($s)->create(['year' => 2024, 'created_at' => now()->subDays(10)]);
 
         $exams = $this->getJson("/api/v1/subjects/{$s->id}")->assertOk()->json('exams');
 
-        $this->assertSame([[2023, 1], [2023, 2], [2021, 1]], array_map(fn ($e) => [$e['year'], $e['paper']], $exams));
+        $this->assertSame([2024, 2023, 2021], array_column($exams, 'year'));
         $this->assertTrue($exams[1]['is_premium']);
         $this->assertFalse($exams[0]['is_new']);
         $this->assertTrue($exams[1]['is_new']);
-        $this->assertSame('Physics 2023 Paper 1', $exams[0]['title']);
+        $this->assertSame('Physics 2024', $exams[0]['title']);
         $this->assertArrayHasKey('size', $exams[0]);
         $this->assertArrayHasKey('sha256', $exams[0]);
         $this->assertArrayNotHasKey('file_path', $exams[0]);
@@ -117,10 +117,12 @@ class CatalogTest extends TestCase
 
         $exams = $this->getJson("/api/v1/subjects/{$s->id}")->assertOk()->json('exams');
         $this->assertSame(
-            ['title' => 'Physics 2023 Paper 1 solutions', 'is_premium' => true, 'is_new' => true, 'size' => 15, 'sha256' => hash('sha256', '%PDF-1.4 solved')],
+            ['title' => 'Physics 2023 solutions', 'is_premium' => true, 'is_new' => true, 'size' => 15, 'sha256' => hash('sha256', '%PDF-1.4 solved')],
             $exams[0]['solution'],
         );
         $this->assertNull($exams[1]['solution']);
+        // Older apps print the paper number, so they still get one.
+        $this->assertSame([1, 1], array_column($exams, 'paper'));
         // The exam itself: same keys, same free/Premium, and no extra exam in the list.
         $this->assertCount(2, $exams);
         $this->assertFalse($exams[0]['is_premium']);

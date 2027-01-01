@@ -46,8 +46,8 @@ FakeApi api({bool premium = true, Map<String, bool> features = const {}}) =>
           {
             ...subjectJson,
             'exams': [
-              solved(exam(11, 2024, 1, size: 4), premium: premium),
-              {...exam(12, 2024, 2, size: 4), 'solution': null},
+              solved(exam(11, 2024, size: 4), premium: premium),
+              {...exam(12, 2023, size: 4), 'solution': null},
             ],
           },
         ),
@@ -64,7 +64,7 @@ List<String> fileRequests(FakeApi a) => [
 void main() {
   test('a solution has its own key, Premium and place among the switches', () {
     final e = ContentItem.fromJson(
-      solved(exam(11, 2024, 1)),
+      solved(exam(11, 2024)),
       ContentKind.exam,
       1,
       'Mathematics',
@@ -72,9 +72,9 @@ void main() {
     final s = e.solution!;
     expect((e.key, s.key), ('exam:11', 'solution:11'));
     expect((e.isPremium, s.isPremium), (false, true));
-    expect((s.year, s.paper, s.subjectId), (2024, 1, 1));
+    expect((s.year, s.subjectId), (2024, 1));
     expect(
-      ContentItem.fromJson(exam(1, 2020, 1), ContentKind.exam, 1, 'M').solution,
+      ContentItem.fromJson(exam(1, 2020), ContentKind.exam, 1, 'M').solution,
       isNull,
     );
     final stored = ContentItem.fromStored(s.toJson());
@@ -136,14 +136,14 @@ void main() {
     await t.tap(find.text(l.solutions));
     await settle(t);
     expect(find.byType(ReaderScreen), findsOneWidget);
-    expect(find.text('Mathematics 2024 Paper 1 solutions'), findsOneWidget);
-    expect(find.text('Mathematics · Paper 1'), findsOneWidget);
+    expect(find.text('Mathematics 2024 solutions'), findsOneWidget);
+    expect(find.text('Mathematics'), findsOneWidget);
   });
 
   testWidgets('a saved solution is in Downloads, under Exams', (t) async {
     final item = {
-      ...exam(11, 2024, 1),
-      'title': 'Mathematics 2024 Paper 1 solutions',
+      ...exam(11, 2024),
+      'title': 'Mathematics 2024 solutions',
       'kind': 'solution',
       'subject_id': 1,
       'subject_name': 'Mathematics',
@@ -162,10 +162,10 @@ void main() {
     expect(find.text(l.solvedYearLabel), findsOneWidget);
     await t.tap(find.text(l.tabExams));
     await t.pump();
-    expect(find.text('Mathematics 2024 Paper 1 solutions'), findsOneWidget);
+    expect(find.text('Mathematics 2024 solutions'), findsOneWidget);
     await t.tap(find.text(l.tabTextbooks));
     await t.pump();
-    expect(find.text('Mathematics 2024 Paper 1 solutions'), findsNothing);
+    expect(find.text('Mathematics 2024 solutions'), findsNothing);
   });
 
   testWidgets('download all takes the solutions the student may open', (
@@ -197,7 +197,7 @@ void main() {
       api: api(features: const {'solutions': false}),
       location: '/subject/1',
     );
-    expect(find.text('Mathematics 2024 Paper 1'), findsOneWidget);
+    expect(find.text('Mathematics 2024'), findsOneWidget);
     expect(find.byType(SolutionButton), findsNothing);
   });
 

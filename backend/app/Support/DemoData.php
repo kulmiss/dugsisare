@@ -84,14 +84,12 @@ class DemoData
         // Grades 8 and 12 have a national exam, so they get more years.
         $years = in_array($subject->grade->name, ['Grade 8', 'Grade 12'], true) ? 4 : 2;
         foreach (range($lastYear, $lastYear - $years + 1) as $year) {
-            foreach ([1, 2] as $paper) {
-                if (Exam::where(['subject_id' => $subject->id, 'year' => $year, 'paper' => $paper])->exists()) {
-                    continue; // a real paper
-                }
-                $path = self::DIR."/exam-{$subject->id}-{$year}-{$paper}.pdf";
-                Storage::disk('content')->put($path, $this->examPdf($subject, $year, $paper));
-                $this->save(new Exam(['subject_id' => $subject->id, 'year' => $year, 'paper' => $paper, 'file_path' => $path, 'is_premium' => $year <= $lastYear - 2]), 420);
+            if (Exam::where(['subject_id' => $subject->id, 'year' => $year])->exists()) {
+                continue; // a real exam
             }
+            $path = self::DIR."/exam-{$subject->id}-{$year}.pdf";
+            Storage::disk('content')->put($path, $this->examPdf($subject, $year));
+            $this->save(new Exam(['subject_id' => $subject->id, 'year' => $year, 'file_path' => $path, 'is_premium' => $year <= $lastYear - 2]), 420);
         }
         foreach (['Student Book', 'Revision Guide'] as $i => $kind) {
             $path = self::DIR."/book-{$subject->id}-{$i}.pdf";
@@ -106,10 +104,10 @@ class DemoData
         $item->forceFill(['is_demo' => true, 'download_count' => mt_rand(5, $maxDownloads), 'created_at' => $at, 'updated_at' => $at])->save();
     }
 
-    private function examPdf(Subject $subject, int $year, int $paper): string
+    private function examPdf(Subject $subject, int $year): string
     {
         $pdf = (new DemoPdf("SAMPLE, not a real exam paper  -  {$subject->name} {$subject->grade->name}"))->page()
-            ->heading("{$subject->name} $year, Paper $paper", 22)
+            ->heading("{$subject->name} $year", 22)
             ->heading("{$subject->grade->name}  -  SAMPLE, NOT A REAL EXAM PAPER", 12)
             ->paragraph('This file only shows how a paper looks in the app. Answer all the questions. Time: 2 hours.');
         foreach ($this->questions($subject, 16) as $i => $q) {

@@ -10,9 +10,9 @@ import 'phase3_golden_test.dart' show api;
 
 void main() {
   final exams = [
-    solved(exam(11, 2024, 1, isNew: true)),
-    exam(12, 2024, 2, isNew: true),
-    solved(exam(13, 2023, 1), premium: false),
+    solved(exam(11, 2024, isNew: true)),
+    exam(12, 2023, isNew: true),
+    solved(exam(13, 2022), premium: false),
   ];
   final saved = ContentItem.fromJson(
     exams.last,

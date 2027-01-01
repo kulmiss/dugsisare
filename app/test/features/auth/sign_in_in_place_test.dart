@@ -62,7 +62,7 @@ void main() {
 
   testWidgets('signing in on a saved file keeps the reader open', (t) async {
     final saved = {
-      ...exam(11, 2024, 1),
+      ...exam(11, 2024),
       'kind': 'exam',
       'subject_id': 1,
       'subject_name': 'Mathematics',

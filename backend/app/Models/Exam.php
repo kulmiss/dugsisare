@@ -9,8 +9,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** One national exam question paper (Paper 1 or Paper 2) for one year, with its solutions when there are any. */
-#[Fillable(['subject_id', 'year', 'paper', 'file_path', 'is_premium', 'solution_path', 'solution_is_premium'])]
+/** One national exam question paper: one subject, one year, with its solutions when there are any. */
+#[Fillable(['subject_id', 'year', 'file_path', 'is_premium', 'solution_path', 'solution_is_premium'])]
 class Exam extends Model
 {
     use HasContentFile, HasFactory;
@@ -24,17 +24,17 @@ class Exam extends Model
             }
         });
 
-        // A sample paper makes way for whatever the admin puts in its subject, year and paper.
+        // A sample paper makes way for whatever the admin puts in its subject and year.
         static::saving(function (Exam $exam) {
             self::where('is_demo', true)->whereKeyNot($exam->id)
-                ->where(['subject_id' => $exam->subject_id, 'year' => $exam->year, 'paper' => $exam->paper])
+                ->where(['subject_id' => $exam->subject_id, 'year' => $exam->year])
                 ->get()->each->delete();
         });
     }
 
     protected function casts(): array
     {
-        return ['is_demo' => 'boolean', 'is_premium' => 'boolean', 'year' => 'integer', 'paper' => 'integer', 'file_size' => 'integer', 'download_count' => 'integer',
+        return ['is_demo' => 'boolean', 'is_premium' => 'boolean', 'year' => 'integer', 'file_size' => 'integer', 'download_count' => 'integer',
             'solution_is_premium' => 'boolean', 'solution_size' => 'integer', 'solution_download_count' => 'integer', 'solution_added_at' => 'datetime'];
     }
 
@@ -70,6 +70,6 @@ class Exam extends Model
 
     public function title(): string
     {
-        return "{$this->subject->name} {$this->year} Paper {$this->paper}".($this->is_demo ? ' (sample)' : '');
+        return "{$this->subject->name} {$this->year}".($this->is_demo ? ' (sample)' : '');
     }
 }

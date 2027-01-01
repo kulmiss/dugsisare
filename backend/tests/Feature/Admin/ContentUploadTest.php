@@ -38,9 +38,8 @@ class ContentUploadTest extends AdminTestCase
             ->fillForm([
                 'subject_id' => $this->math->id,
                 'year' => 2023,
-                'paper' => 1,
                 'is_premium' => true,
-                'file_path' => $this->pdf('maths-2023-p1.pdf'),
+                'file_path' => $this->pdf('maths-2023.pdf'),
             ])
             ->call('create')
             ->assertHasNoFormErrors();
@@ -56,7 +55,7 @@ class ContentUploadTest extends AdminTestCase
     {
         Livewire::test(CreateExam::class)
             ->fillForm([
-                'subject_id' => $this->math->id, 'year' => 2023, 'paper' => 1,
+                'subject_id' => $this->math->id, 'year' => 2023,
                 'file_path' => UploadedFile::fake()->create('notes.docx', 10, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
             ])
             ->call('create')
@@ -68,7 +67,7 @@ class ContentUploadTest extends AdminTestCase
     {
         Livewire::test(CreateExam::class)
             ->fillForm([
-                'subject_id' => $this->math->id, 'year' => 2023, 'paper' => 1,
+                'subject_id' => $this->math->id, 'year' => 2023,
                 'file_path' => UploadedFile::fake()->create('big.pdf', 51 * 1024, 'application/pdf'),
             ])
             ->call('create')
@@ -76,13 +75,39 @@ class ContentUploadTest extends AdminTestCase
         $this->assertSame(0, Exam::count());
     }
 
-    public function test_the_same_subject_year_and_paper_cannot_be_uploaded_twice(): void
+    public function test_the_same_subject_and_year_cannot_be_uploaded_twice(): void
     {
-        Exam::factory()->for($this->math)->create(['year' => 2023, 'paper' => 1]);
+        Exam::factory()->for($this->math)->create(['year' => 2023]);
         Livewire::test(CreateExam::class)
-            ->fillForm(['subject_id' => $this->math->id, 'year' => 2023, 'paper' => 1, 'file_path' => $this->pdf('a.pdf')])
+            ->assertFormFieldDoesNotExist('paper')
+            ->fillForm(['subject_id' => $this->math->id, 'year' => 2023, 'file_path' => $this->pdf('a.pdf')])
             ->call('create')
-            ->assertHasFormErrors(['paper']);
+            ->assertHasFormErrors(['year'])
+            ->assertSee('This subject already has an exam for this year.');
+
+        $other = Exam::factory()->for($this->math)->create(['year' => 2022, 'file_path' => 'exams/other.pdf']);
+        Storage::disk('content')->put('exams/other.pdf', '%PDF-1.4');
+        Livewire::test(EditExam::class, ['record' => $other->id])
+            ->fillForm(['year' => 2023])->call('save')->assertHasFormErrors(['year']);
+    }
+
+    /** From when a year could have Paper 1 and Paper 2. */
+    public function test_two_old_exams_of_the_same_year_can_still_be_edited(): void
+    {
+        Storage::disk('content')->put('exams/b.pdf', '%PDF-1.4');
+        Exam::factory()->for($this->math)->create(['year' => 2023]);
+        $second = Exam::factory()->for($this->math)->create(['year' => 2023, 'file_path' => 'exams/b.pdf']);
+
+        Livewire::test(EditExam::class, ['record' => $second->id])
+            ->fillForm(['is_premium' => true])->call('save')->assertHasNoFormErrors();
+        $this->assertTrue($second->refresh()->is_premium);
+
+        // Which of the two the solutions belong to, only the admin knows.
+        Livewire::test(BulkUpload::class)
+            ->fillForm(['kind' => 'solution', 'subject_id' => $this->math->id, 'files' => [$this->pdf('Mathematics 2023 - Solutions.pdf')]])
+            ->call('addFiles')
+            ->assertSet('skipped', ['Mathematics 2023 - Solutions.pdf: there are two exams for this year, add the solutions on the page of the right one']);
+        $this->assertSame(0, Exam::withSolution()->count());
     }
 
     public function test_admin_uploads_a_textbook_with_a_source_link(): void
@@ -126,7 +151,7 @@ class ContentUploadTest extends AdminTestCase
             ->assertSee('The PDF file field is required.');
     }
 
-    public function test_bulk_upload_exams_reads_year_and_paper_from_file_names(): void
+    public function test_bulk_upload_exams_reads_the_year_from_file_names(): void
     {
         Livewire::test(BulkUpload::class)
             ->fillForm([
@@ -134,7 +159,7 @@ class ContentUploadTest extends AdminTestCase
                 'subject_id' => $this->math->id,
                 'is_premium' => true,
                 'files' => [
-                    $this->pdf('Mathematics 2023 Paper 1.pdf'),
+                    $this->pdf('Mathematics 2025.pdf'),
                     $this->pdf('maths_2023_p2.pdf'),
                     $this->pdf('2019-paper-1.pdf'),
                 ],
@@ -143,23 +168,23 @@ class ContentUploadTest extends AdminTestCase
             ->assertHasNoFormErrors();
 
         $this->assertSame(3, Exam::count());
-        $this->assertEqualsCanonicalizing(
-            ['2023-1', '2023-2', '2019-1'],
-            Exam::all()->map(fn ($e) => $e->year.'-'.$e->paper)->all(),
-        );
+        $this->assertEqualsCanonicalizing([2025, 2023, 2019], Exam::pluck('year')->all());
         $this->assertTrue(Exam::all()->every->is_premium);
     }
 
-    public function test_bulk_upload_skips_files_without_year_or_paper_and_reports_them(): void
+    public function test_bulk_upload_skips_files_without_a_year_or_with_a_year_that_exists(): void
     {
         Livewire::test(BulkUpload::class)
             ->fillForm([
                 'kind' => 'exam',
                 'subject_id' => $this->math->id,
-                'files' => [$this->pdf('2022 paper 1.pdf'), $this->pdf('random scan.pdf')],
+                'files' => [$this->pdf('Mathematics 2022.pdf'), $this->pdf('random scan.pdf'), $this->pdf('Maths 2022 copy.pdf')],
             ])
             ->call('addFiles')
-            ->assertSet('skipped', ['random scan.pdf: year or paper number not found in the file name']);
+            ->assertSet('skipped', [
+                'random scan.pdf: no year in the file name',
+                'Maths 2022 copy.pdf: this subject already has an exam for this year',
+            ]);
 
         $this->assertSame(1, Exam::count());
     }
@@ -231,18 +256,6 @@ class ContentUploadTest extends AdminTestCase
         $this->assertGreaterThan(ini_parse_quantity($ini['upload_max_filesize']), ini_parse_quantity($ini['post_max_size']));
     }
 
-    public function test_bulk_upload_does_not_read_a_paper_number_out_of_another_word(): void
-    {
-        Livewire::test(BulkUpload::class)
-            ->fillForm([
-                'kind' => 'exam', 'subject_id' => $this->math->id,
-                'files' => [$this->pdf('Mathematics 2023 Group 1 Paper 2.pdf'), $this->pdf('Map 1 2022.pdf')],
-            ])
-            ->call('addFiles')
-            ->assertSet('skipped', ['Map 1 2022.pdf: year or paper number not found in the file name']);
-        $this->assertSame(['2023-2'], Exam::all()->map(fn ($e) => $e->year.'-'.$e->paper)->all());
-    }
-
     public function test_admin_adds_replaces_and_removes_the_solutions_of_an_exam(): void
     {
         $disk = Storage::disk('content');
@@ -301,12 +314,12 @@ class ContentUploadTest extends AdminTestCase
 
     public function test_bulk_upload_adds_solutions_to_their_exams_and_names_the_ones_without(): void
     {
-        $p1 = Exam::factory()->for($this->math)->create(['year' => 2023, 'paper' => 1]);
-        $p2 = Exam::factory()->for($this->math)->create(['year' => 2023, 'paper' => 2, 'solution_path' => 'solutions/old.pdf']);
-        $sample = Exam::factory()->for($this->math)->create(['year' => 2021, 'paper' => 1]);
+        $p1 = Exam::factory()->for($this->math)->create(['year' => 2025]);
+        $p2 = Exam::factory()->for($this->math)->create(['year' => 2023, 'solution_path' => 'solutions/old.pdf']);
+        $sample = Exam::factory()->for($this->math)->create(['year' => 2021]);
         $sample->forceFill(['is_demo' => true])->save();
-        // Another subject with the same year and paper stays as it is.
-        $other = Exam::factory()->create(['year' => 2023, 'paper' => 1]);
+        // Another subject with the same year stays as it is.
+        $other = Exam::factory()->create(['year' => 2025]);
 
         Livewire::test(BulkUpload::class)
             ->fillForm(['kind' => 'solution'])
@@ -314,16 +327,16 @@ class ContentUploadTest extends AdminTestCase
             ->fillForm([
                 'subject_id' => $this->math->id,
                 'files' => [
-                    $this->pdf('Mathematics 2023 Paper 1 solutions.pdf'),
-                    $this->pdf('Mathematics 2023 Paper 2 solutions.pdf'),
-                    $this->pdf('Mathematics 2021 Paper 1 solutions.pdf'),
+                    $this->pdf('Mathematics 2025 - Solutions.pdf'),
+                    $this->pdf('Mathematics 2023 - Solutions.pdf'),
+                    $this->pdf('Mathematics 2021 - Solutions.pdf'),
                 ],
             ])
             ->call('addFiles')
             ->assertHasNoFormErrors()
             ->assertSet('skipped', [
-                'Mathematics 2023 Paper 2 solutions.pdf: this exam already has solutions',
-                'Mathematics 2021 Paper 1 solutions.pdf: no exam paper with this year and paper, upload the exam first',
+                'Mathematics 2023 - Solutions.pdf: this exam already has solutions',
+                'Mathematics 2021 - Solutions.pdf: no exam for this year, upload the exam first',
             ]);
 
         $p1->refresh();
