@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title }} · Dugsi Sare</title>
-    <link rel="stylesheet" href="{{ asset('css/admin-font.css') }}">
+    <link rel="stylesheet" href="{{ \App\Support\PublicFile::url('css/admin-font.css') }}">
     <style>
         :root { --accent:#0B5F59; --text:#121514; --muted:#6B716F; --line:#E4E5E1; --bg:#F7F7F4; }
         @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --accent:#63B9AE; --text:#EDEFEE; --muted:#9BA19F; --line:#262A28; --bg:#0C0E0D; } }
@@ -26,7 +26,7 @@
 </head>
 <body>
 <main>
-    <div class="brand"><img src="{{ asset('images/app-icon.svg') }}" alt=""> Dugsi Sare</div>
+    <div class="brand"><img src="{{ \App\Support\PublicFile::url('images/app-icon.svg') }}" alt=""> Dugsi Sare</div>
     @if (config('dugsi.legal_draft'))
         <div class="draft">Draft. The owner has not approved this text yet.</div>
     @endif
