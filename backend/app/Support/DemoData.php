@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Made-up exams, books, quizzes, students, scores and payments, to see the app and the admin full.
+ * Made-up exams with their quizzes, books, students, scores and payments, to see the app and the admin full.
  * Safe on the live server: every row has is_demo = true and every file is in the "demo" folder, and
  * remove() deletes only those. No admin login is made, no setting is changed, nobody gets a message.
  * A demo item the admin puts real content in stops being demo (see the models), so it stays.
@@ -49,7 +49,6 @@ class DemoData
                 $subjects = Subject::with('grade')->orderBy('sort_order')->get();
                 foreach ($subjects as $subject) {
                     $this->files($subject);
-                    $this->quizzes($subject);
                 }
                 $this->students();
             });
@@ -89,7 +88,9 @@ class DemoData
             }
             $path = self::DIR."/exam-{$subject->id}-{$year}.pdf";
             Storage::disk('content')->put($path, $this->examPdf($subject, $year));
-            $this->save(new Exam(['subject_id' => $subject->id, 'year' => $year, 'file_path' => $path, 'is_premium' => $year <= $lastYear - 2]), 420);
+            $exam = new Exam(['subject_id' => $subject->id, 'year' => $year, 'file_path' => $path, 'is_premium' => $year <= $lastYear - 2]);
+            $this->save($exam, 420);
+            $this->quiz($exam->setRelation('subject', $subject), $year < $lastYear);
         }
         foreach (['Student Book', 'Revision Guide'] as $i => $kind) {
             $path = self::DIR."/book-{$subject->id}-{$i}.pdf";
@@ -145,29 +146,50 @@ class DemoData
         return array_slice(array_merge(...array_map(fn ($t) => DemoQuestions::make($t, $each), $topics)), 0, $count);
     }
 
-    private function quizzes(Subject $subject): void
+    /** The quiz of a sample exam, with a formula and a picture so they can be seen in the app. */
+    private function quiz(Exam $exam, bool $premium): void
     {
-        $topics = DemoQuestions::topics($subject->name, $subject->icon);
-        foreach (range(0, 2) as $k) {
-            $topic = $topics[$k % count($topics)];
-            $part = intdiv($k, count($topics)) + 1;
-            $at = now()->subDays(mt_rand(31, 90));
-            // One in every few waits for review, like in real life.
-            $waiting = $k === 2 && $subject->id % 4 === 0;
-            $quiz = (new Quiz)->forceFill([
-                'subject_id' => $subject->id, 'title' => $topic.($part > 1 ? " $part" : '').' (sample)',
-                'status' => $waiting ? Quiz::NEEDS_REVIEW : Quiz::APPROVED, 'approved_at' => $waiting ? null : $at,
-                'time_limit_minutes' => [null, 10, 15][$k], 'is_premium' => $k === 2, 'review_note' => 'Demo data',
-                'is_demo' => true, 'created_at' => $at, 'updated_at' => $at,
-            ]);
-            $quiz->save();
-            $rows = [];
-            foreach (DemoQuestions::make($topic, 10) as $i => $q) {
-                $rows[] = ['quiz_id' => $quiz->id, 'options' => json_encode($q['options'], JSON_UNESCAPED_UNICODE), 'source' => 'Demo data',
-                    'sort_order' => $i + 1, 'created_at' => $at, 'updated_at' => $at] + $q;
-            }
-            DB::table('quiz_questions')->insert($rows);
+        $at = now()->subDays(mt_rand(31, 90));
+        $quiz = (new Quiz)->forceFill([
+            'exam_id' => $exam->id, 'subject_id' => $exam->subject_id, 'title' => $exam->title(), 'status' => Quiz::APPROVED, 'approved_at' => $at,
+            'time_limit_minutes' => 20, 'is_premium' => $premium, 'review_note' => 'Demo data', 'is_demo' => true, 'created_at' => $at, 'updated_at' => $at,
+        ]);
+        $quiz->save();
+        $questions = $this->questions($exam->subject, 20);
+        if ($exam->subject->icon === 'math') {
+            array_splice($questions, 1, 0, DemoQuestions::withFormulas());
         }
+        $none = ['image_path' => null, 'image_size' => 0, 'image_sha256' => null, 'image_width' => null, 'image_height' => null];
+        $rows = [];
+        foreach ($questions as $i => $q) {
+            $picture = $q['picture'] ?? null;
+            unset($q['picture']);
+            $rows[] = ['quiz_id' => $quiz->id, 'number' => $i + 1, 'sort_order' => $i + 1, 'source' => 'Demo data', 'created_at' => $at, 'updated_at' => $at,
+                'options' => json_encode($q['options'], JSON_UNESCAPED_UNICODE),
+                'steps' => json_encode($q['steps'] ?? [$q['explanation']], JSON_UNESCAPED_UNICODE)]
+                + ($picture ? $this->picture($quiz, $picture) : $none) + $q;
+        }
+        DB::table('quiz_questions')->insert($rows);
+    }
+
+    /** A right-angled triangle with the lengths of its short sides. */
+    private function picture(Quiz $quiz, array $sides): array
+    {
+        $img = imagecreatetruecolor(600, 400);
+        $black = imagecolorallocate($img, 20, 20, 20);
+        imagefill($img, 0, 0, imagecolorallocate($img, 255, 255, 255));
+        imagesetthickness($img, 4);
+        imagepolygon($img, [120, 60, 120, 320, 480, 320], $black);
+        imagerectangle($img, 120, 290, 150, 320, $black);
+        imagestring($img, 5, 70, 185, "{$sides[0]} cm", $black);
+        imagestring($img, 5, 280, 340, "{$sides[1]} cm", $black);
+        ob_start();
+        imagepng($img);
+        $png = (string) ob_get_clean();
+        $path = self::DIR."/question-{$quiz->id}.png";
+        Storage::disk('content')->put($path, $png);
+
+        return ['image_path' => $path, 'image_size' => strlen($png), 'image_sha256' => hash('sha256', $png), 'image_width' => 600, 'image_height' => 400];
     }
 
     private function students(): void
@@ -192,9 +214,9 @@ class DemoData
             $seen = $this->between($n % 5 === 4 ? $joined : now()->subDays(6)->max($joined), now());
             $grade = $grades ? $grades[mt_rand(0, 2) === 0 ? 0 : $n % count($grades)] : null;
             $buys = $n % 4 === 0;
-            $yearly = $n % 12 === 0;
+            $plan = $n % 12 === 0 ? 'yearly' : ($n % 12 === 4 ? 'season' : 'monthly');
             $paidAt = $this->between(now()->subDays(28)->max($joined), now());
-            $until = $buys ? $paidAt->copy()->addDays($yearly ? 365 : 30) : null;
+            $until = $buys ? $paidAt->copy()->addDays(['yearly' => 365, 'season' => 91, 'monthly' => 30][$plan]) : null;
             $userId = DB::table('users')->insertGetId([
                 'name' => $name, 'email' => $email, 'grade_id' => $grade, 'region' => $n % 10 === 9 ? null : $regions[mt_rand(0, count($regions) - 1)],
                 'daily_goal' => $buys ? [10, 20, 30][mt_rand(0, 2)] : null, 'premium_until' => $until,
@@ -217,9 +239,9 @@ class DemoData
             }
 
             if ($buys) {
-                $payments[] = $this->payment($userId, $yearly, Payment::APPROVED, $paidAt, $until);
+                $payments[] = $this->payment($userId, $plan, Payment::APPROVED, $paidAt, $until);
             } elseif ($n % 7 === 3) {
-                $payments[] = $this->payment($userId, false, $n % 2 ? Payment::FAILED : Payment::EXPIRED, $paidAt);
+                $payments[] = $this->payment($userId, 'monthly', $n % 2 ? Payment::FAILED : Payment::EXPIRED, $paidAt);
             }
         }
         foreach (['devices' => $devices, 'quiz_attempts' => $attempts, 'payments' => $payments] as $table => $rows) {
@@ -229,14 +251,14 @@ class DemoData
         }
     }
 
-    private function payment(int $userId, bool $yearly, string $status, Carbon $at, ?Carbon $until = null): array
+    private function payment(int $userId, string $plan, string $status, Carbon $at, ?Carbon $until = null): array
     {
         $settings = app(Settings::class);
         $paid = $status === Payment::APPROVED;
 
         return [
-            'user_id' => $userId, 'reference_id' => 'DEMO-'.Str::upper(Str::random(16)), 'plan' => $yearly ? 'yearly' : 'monthly',
-            'amount' => $yearly ? $settings->priceYearly() : $settings->priceMonthly(), 'currency' => 'USD',
+            'user_id' => $userId, 'reference_id' => 'DEMO-'.Str::upper(Str::random(16)), 'plan' => $plan,
+            'amount' => ['yearly' => $settings->priceYearly(), 'season' => $settings->priceSeason(), 'monthly' => $settings->priceMonthly()][$plan], 'currency' => 'USD',
             'phone' => '252610000'.mt_rand(100, 999), 'status' => $status, 'transaction_id' => $paid ? 'DEMO-'.mt_rand(10000000, 99999999) : null,
             'response_msg' => $paid ? 'RCS_SUCCESS' : 'Payment cancelled by customer', 'period_start' => $paid ? $at : null, 'period_end' => $until,
             'paid_at' => $paid ? $at : null, 'note' => 'Demo data', 'is_demo' => true, 'created_at' => $at, 'updated_at' => $at,

@@ -5,6 +5,7 @@ namespace Tests\Feature\Premium;
 use App\Models\Payment;
 use App\Models\User;
 use App\Services\Premium\PremiumService;
+use App\Support\Features;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -68,6 +69,18 @@ class PaymentTest extends TestCase
         $this->assertSame('9001', $pay->transaction_id);
         $this->assertSame('2026-12-14 10:00:00', $pay->period_start->toDateTimeString());
         $this->assertSame('2027-12-14 10:00:00', $pay->period_end->toDateTimeString());
+    }
+
+    public function test_the_exam_season_plan_gives_three_months_and_can_be_switched_off(): void
+    {
+        Http::fake(['*' => Http::response($this->approved())]);
+        $this->postJson('/api/v1/payments', ['plan' => 'season', 'phone' => '615123456'])
+            ->assertOk()->assertJsonPath('payment.amount', '2.50');
+        $this->assertSame('2027-03-14 10:00:00', $this->user->refresh()->premium_until->toDateTimeString());
+
+        app(Features::class)->set(['season_plan' => false]);
+        $this->postJson('/api/v1/payments', ['plan' => 'season', 'phone' => '615123456'])->assertStatus(403)->assertJsonPath('code', 'feature_off');
+        $this->assertSame(1, Payment::count());
     }
 
     public function test_monthly_payment_uses_the_admin_price(): void

@@ -40,8 +40,9 @@ class AppSettings extends Page
     public function form(Schema $schema): Schema
     {
         return $schema->statePath('data')->components([
-            Section::make('Premium prices (USD)')->columns(2)->schema([
+            Section::make('Premium prices (USD)')->columns(3)->schema([
                 TextInput::make('price_monthly')->label('Monthly')->numeric()->prefix('$')->minValue(0.01)->maxValue(100)->required(),
+                TextInput::make('price_season')->label('Exam season (3 months)')->numeric()->prefix('$')->minValue(0.01)->maxValue(1000)->required(),
                 TextInput::make('price_yearly')->label('Yearly')->numeric()->prefix('$')->minValue(0.01)->maxValue(1000)->required(),
             ]),
             Section::make('App')->columns(2)->schema([
@@ -92,6 +93,7 @@ class AppSettings extends Page
         $data = $this->form->getState();
         $data['maintenance'] = ! empty($data['maintenance']) ? '1' : '0';
         $data['price_monthly'] = number_format((float) $data['price_monthly'], 2, '.', '');
+        $data['price_season'] = number_format((float) $data['price_season'], 2, '.', '');
         $data['price_yearly'] = number_format((float) $data['price_yearly'], 2, '.', '');
         $settings->set($data);
         Notification::make()->title('Saved')->success()->send();

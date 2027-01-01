@@ -162,13 +162,14 @@ class FileDownloadTest extends TestCase
         $this->getJson('/api/v1/files/solution/'.$this->exam()->id)->assertNotFound();
     }
 
-    public function test_solutions_stop_with_their_own_switch_and_with_the_exam_switch(): void
+    public function test_solutions_stop_with_their_own_switch_only(): void
     {
         $exam = $this->solved(['solution_is_premium' => false]);
         Sanctum::actingAs(User::factory()->student()->create());
-        foreach (['solutions', 'exams'] as $switch) {
-            app(Features::class)->set(['solutions' => true, 'exams' => true, $switch => false]);
-            $this->getJson('/api/v1/files/solution/'.$exam->id)->assertStatus(403)->assertJsonPath('code', 'feature_off');
-        }
+        // The papers can be off while the quizzes and their solutions stay.
+        app(Features::class)->set(['exams' => false]);
+        $this->get('/api/v1/files/solution/'.$exam->id)->assertOk();
+        app(Features::class)->set(['solutions' => false]);
+        $this->getJson('/api/v1/files/solution/'.$exam->id)->assertStatus(403)->assertJsonPath('code', 'feature_off');
     }
 }

@@ -184,9 +184,11 @@ class PushCommandsTest extends PushTestCase
         $quizzes = "new_quizzes_grade_{$bio->grade_id}";
         $this->assertSame('3 new papers and books', $sent[$files]['notification']['title']);
         $this->assertSame('Biology', $sent[$files]['notification']['body']);
-        $this->assertSame('New quiz', $sent[$quizzes]['notification']['title']);
-        $this->assertSame('Cells · Biology', $sent[$quizzes]['notification']['body']);
-        $this->assertSame((string) $quiz->id, $sent[$quizzes]['data']['quiz_id']);
+        $this->assertSame('New exam quiz', $sent[$quizzes]['notification']['title']);
+        $this->assertSame('Cells', $sent[$quizzes]['notification']['body']);
+        // The subject and the exam, not the quiz: app versions from before would open it and show raw formulas.
+        $this->assertSame((string) $quiz->exam_id, $sent[$quizzes]['data']['exam_id']);
+        $this->assertArrayNotHasKey('quiz_id', $sent[$quizzes]['data']);
 
         $this->travelTo($this->at('2026-12-16 10:45'));
         $this->artisan('dugsi:push-new-content');

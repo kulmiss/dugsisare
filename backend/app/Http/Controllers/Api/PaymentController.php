@@ -9,6 +9,7 @@ use App\Services\Premium\PhoneNumber;
 use App\Services\Premium\PremiumService;
 use App\Services\Premium\PurchaseResult;
 use App\Services\Premium\WaafiPayGateway;
+use App\Support\Features;
 use App\Support\Settings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,10 +23,13 @@ class PaymentController extends Controller
     public function store(Request $request, Settings $settings, WaafiPayGateway $gateway, PremiumService $premium): JsonResponse
     {
         $data = $request->validate([
-            'plan' => ['required', 'in:monthly,yearly'],
+            'plan' => ['required', 'in:monthly,season,yearly'],
             'phone' => ['required', 'string', 'max:20'],
             'shown_price' => ['nullable', 'numeric'], // what the app's button said; older apps do not send it
         ]);
+        if ($data['plan'] === 'season' && ! app(Features::class)->on('season_plan')) {
+            throw new ApiError('feature_off', 'This plan is turned off for now.', 403);
+        }
         $phone = PhoneNumber::normalize($data['phone']);
         if (! $phone) {
             throw ValidationException::withMessages(['phone' => 'Enter a 9-digit wallet number, like 61 234 5678.']);
@@ -35,7 +39,11 @@ class PaymentController extends Controller
             throw new ApiError('premium_full', 'You already have Premium for many years. You do not need to pay again.', 422);
         }
 
-        $amount = $data['plan'] === 'yearly' ? $settings->priceYearly() : $settings->priceMonthly();
+        $amount = match ($data['plan']) {
+            'yearly' => $settings->priceYearly(),
+            'season' => $settings->priceSeason(),
+            default => $settings->priceMonthly(),
+        };
         if (isset($data['shown_price']) && (int) round($data['shown_price'] * 100) !== (int) round((float) $amount * 100)) {
             throw new ApiError('price_changed', 'The price has changed. Nothing was paid. Check the new price, then pay again.', 409);
         }

@@ -132,19 +132,19 @@ class GradeTest extends ProgressTestCase
         ]), [$eight, $twelve]);
 
         Sanctum::actingAs($user = $this->premium());
-        $this->getJson('/api/v1/study-plan')->assertJsonPath('next_quiz.id', $quiz12->id)->assertJsonPath('exam.days_left', 35);
+        $this->getJson('/api/v1/study-plan')->assertJsonPath('next_exam.quiz_id', $quiz12->id)->assertJsonPath('exam.days_left', 35);
 
         $this->attempt($user, $this->at('2026-12-15 10:00'), 0, 10, $quiz12->subject);
         $user->update(['grade_id' => $eight->id]);
         Sanctum::actingAs($user->fresh());
-        $this->getJson('/api/v1/study-plan')->assertJsonPath('next_quiz.id', $quiz8->id)->assertJsonPath('exam.date', null);
+        $this->getJson('/api/v1/study-plan')->assertJsonPath('next_exam.quiz_id', $quiz8->id)->assertJsonPath('exam.date', null);
         $this->getJson('/api/v1/progress')->assertJsonPath('exam.date', null)
             ->assertJsonPath('quizzes_done', 0)->assertJsonPath('history', [])->assertJsonPath('subjects', [])
             ->assertJsonPath('streak.current', 1); // a streak is about studying every week, in any grade
 
         // Back to Grade 12 on the phone, before the account knows: its scores are there again.
         $this->getJson("/api/v1/progress?grade_id={$twelve->id}")->assertJsonPath('quizzes_done', 1)->assertJsonCount(1, 'subjects');
-        $this->getJson("/api/v1/study-plan?grade_id={$twelve->id}")->assertJsonPath('next_quiz.id', $quiz12->id)->assertJsonPath('week.3.answered', 10);
+        $this->getJson("/api/v1/study-plan?grade_id={$twelve->id}")->assertJsonPath('next_exam.quiz_id', $quiz12->id)->assertJsonPath('week.3.answered', 10);
         $this->getJson('/api/v1/study-plan')->assertJsonPath('week.3.answered', 0);
         $this->getJson('/api/v1/progress?grade_id=9999')->assertJsonPath('quizzes_done', 0);
         $this->assertSame(2, Quiz::visible()->count());

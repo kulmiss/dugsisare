@@ -96,7 +96,7 @@ class DemoDataTest extends PushTestCase
 
         $this->remove();
 
-        $this->assertSame([$exam->id], Exam::pluck('id')->all());
+        $this->assertSame([$exam->id, $quiz->exam_id], Exam::pluck('id')->all());
         $this->assertSame([$book->id], Textbook::pluck('id')->all());
         $this->assertSame([$quiz->id], Quiz::pluck('id')->all());
         $this->assertSame([$student->id], User::pluck('id')->all());
@@ -118,22 +118,20 @@ class DemoDataTest extends PushTestCase
         Storage::disk('content')->put('exams/new.pdf', '%PDF-real');
         $exam = $this->demoExam();
         $exam->update(['file_path' => 'exams/new.pdf']);
-        [$approved, $renamed, $edited] = Quiz::where('is_demo', true)->take(3)->get()->all();
-        // Saving the form with no real change does not claim the quiz.
-        Livewire::test(EditQuiz::class, ['record' => $approved->id])->fillForm(['is_premium' => true])->call('save')->assertHasNoFormErrors();
-        $renamed->update(['title' => 'My quiz']);
-        $edited->questions()->first()->update(['prompt' => 'My question?']);
+        $this->assertNull($exam->refresh()->quiz); // made-up questions do not belong to a real paper
+        $this->assertStringEndsNotWith('(sample)', $exam->title());
+        $quiz = Quiz::where('is_demo', true)->firstOrFail();
+        Livewire::test(EditQuiz::class, ['record' => $quiz->id])->fillForm(['is_premium' => true])->call('save')->assertHasNoFormErrors();
         $admin = User::where('is_demo', true)->firstOrFail();
         $admin->update(['is_admin' => true]);
 
         $this->remove();
 
-        $this->assertModelMissing($approved);
-        foreach ([$exam, $renamed, $edited, $admin] as $kept) {
+        $this->assertModelMissing($quiz);
+        foreach ([$exam, $admin] as $kept) {
             $this->assertModelExists($kept);
         }
         Storage::disk('content')->assertExists('exams/new.pdf');
-        $this->assertSame(10, $edited->questions()->count());
     }
 
     public function test_a_real_exam_takes_the_place_of_the_sample_in_both_upload_pages(): void
@@ -162,7 +160,9 @@ class DemoDataTest extends PushTestCase
         $this->add();
         $exam = Exam::where('is_demo', true)->where('is_premium', false)->firstOrFail();
         $data = $this->getJson("/api/v1/subjects/{$exam->subject_id}")->assertOk()->json();
-        foreach (['exams', 'textbooks', 'quizzes'] as $kind) {
+        $this->assertNotNull($data['exams'][0]['quiz']);
+        $this->assertNotEmpty($data['topics']);
+        foreach (['exams', 'textbooks'] as $kind) {
             $this->assertNotEmpty($data[$kind]);
             foreach ($data[$kind] as $item) {
                 $this->assertStringEndsWith('(sample)', $item['title']);

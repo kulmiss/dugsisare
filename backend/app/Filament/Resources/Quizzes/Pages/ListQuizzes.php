@@ -3,7 +3,7 @@
 namespace App\Filament\Resources\Quizzes\Pages;
 
 use App\Filament\Resources\Quizzes\QuizResource;
-use Filament\Actions\CreateAction;
+use App\Filament\Support\LoadExamFile;
 use Filament\Resources\Pages\ListRecords;
 
 class ListQuizzes extends ListRecords
@@ -13,7 +13,7 @@ class ListQuizzes extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make(),
+            LoadExamFile::action(),
         ];
     }
 }

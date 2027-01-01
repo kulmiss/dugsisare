@@ -9,7 +9,9 @@ class Settings
 {
     public const DEFAULTS = [
         'price_monthly' => '1.00',
+        'price_season' => '2.50',
         'price_yearly' => '8.00',
+        'free_questions' => '10', // to try in each Premium exam quiz; 0 = none
         'maintenance' => '0',
         'announcement' => null,
         'min_app_version' => '1.0.0',
@@ -50,6 +52,18 @@ class Settings
     public function priceMonthly(): string
     {
         return number_format((float) $this->get('price_monthly'), 2, '.', '');
+    }
+
+    /** The exam season plan: 3 months. */
+    public function priceSeason(): string
+    {
+        return number_format((float) $this->get('price_season'), 2, '.', '');
+    }
+
+    /** How many questions of a Premium exam quiz a student can try before buying. */
+    public function freeQuestions(): int
+    {
+        return max(0, (int) $this->get('free_questions'));
     }
 
     public function priceYearly(): string

@@ -55,7 +55,7 @@ class PaymentsTable
             ])
             ->filters([
                 SelectFilter::make('status')->options(self::STATUSES)->multiple(),
-                SelectFilter::make('plan')->options(['monthly' => 'Monthly', 'yearly' => 'Yearly', 'manual' => 'Given by admin']),
+                SelectFilter::make('plan')->options(['monthly' => 'Monthly', 'season' => 'Exam season', 'yearly' => 'Yearly', 'manual' => 'Given by admin']),
                 DateRangeFilter::make('created_at', 'Date'),
             ])
             ->headerActions([

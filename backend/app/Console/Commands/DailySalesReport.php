@@ -26,6 +26,7 @@ class DailySalesReport extends Command
             number_format((float) $sales->sum('amount'), 2, '.', ''),
             $sales->count(),
             $sales->where('plan', 'monthly')->count(),
+            $sales->where('plan', 'season')->count(),
             $sales->where('plan', 'yearly')->count(),
         ));
         $this->info('Sales email sent.');

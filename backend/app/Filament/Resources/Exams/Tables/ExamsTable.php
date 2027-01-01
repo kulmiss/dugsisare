@@ -27,7 +27,7 @@ class ExamsTable
             ->striped()
             ->paginated([25, 50, 100])
             ->persistFiltersInSession()
-            ->modifyQueryUsing(fn ($query) => $query->with('subject.grade'))
+            ->modifyQueryUsing(fn ($query) => $query->with(['subject.grade', 'quiz' => fn ($q) => $q->withCount('questions')]))
             ->columns([
                 SubjectFields::gradeColumn()->hiddenOn(ExamsRelationManager::class),
                 TextColumn::make('subject.name')->sortable()->searchable()->hiddenOn(ExamsRelationManager::class),
@@ -35,10 +35,13 @@ class ExamsTable
                     ->description(fn (Exam $record) => $record->is_demo ? 'Sample' : null),
                 IconColumn::make('is_premium')->label('Premium')->boolean()
                     ->trueIcon('heroicon-o-lock-closed')->falseIcon('heroicon-o-lock-open'),
+                TextColumn::make('quiz.questions_count')->label('Quiz')->badge()->placeholder('None')
+                    ->formatStateUsing(fn (Exam $record, $state) => "$state questions, ".($record->quiz->isLive() ? ($record->quiz->is_premium ? 'Premium' : 'free') : 'hidden'))
+                    ->color(fn (Exam $record) => ! $record->quiz->isLive() ? 'gray' : ($record->quiz->is_premium ? 'warning' : 'success')),
                 TextColumn::make('solution_path')->label('Solutions')->badge()->placeholder('None')
                     ->formatStateUsing(fn (Exam $record) => $record->solution_is_premium ? 'Premium' : 'Free')
                     ->color(fn (Exam $record) => $record->solution_is_premium ? 'warning' : 'success'),
-                TextColumn::make('file_size')->label('Size')->sortable()->formatStateUsing(fn ($state) => Number::fileSize((int) $state, 1)),
+                TextColumn::make('file_size')->label('Size')->sortable()->formatStateUsing(fn (Exam $record, $state) => $record->file_path ? Number::fileSize((int) $state, 1) : 'No PDF'),
                 TextColumn::make('download_count')->label('Downloads')->sortable()->numeric(),
                 TextColumn::make('created_at')->label('Uploaded')->since()->sortable(),
             ])
@@ -48,6 +51,8 @@ class ExamsTable
                 TernaryFilter::make('is_premium')->label('Premium'),
                 TernaryFilter::make('solution_path')->label('Solutions')->nullable()
                     ->trueLabel('With solutions')->falseLabel('Without solutions'),
+                TernaryFilter::make('quiz')->label('Quiz')->trueLabel('With a quiz')->falseLabel('Without a quiz')
+                    ->queries(true: fn ($query) => $query->has('quiz'), false: fn ($query) => $query->doesntHave('quiz')),
                 DateRangeFilter::make('created_at', 'Uploaded'),
             ])
             ->recordActions([EditAction::make(), DeleteAction::make()])

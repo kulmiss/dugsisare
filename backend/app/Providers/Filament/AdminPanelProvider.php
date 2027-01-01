@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Pages\Dashboard;
 use App\Filament\Support\InitialsAvatarProvider;
+use App\Models\QuizQuestion;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
@@ -20,6 +21,8 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 /**
@@ -57,10 +60,21 @@ class AdminPanelProvider extends PanelProvider
             ->navigationGroups(['Content', 'Students', 'App'])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
+            // Pictures of exam questions are on the private disk.
+            ->authenticatedRoutes(fn () => Route::get('question-image/{question}', function (QuizQuestion $question) {
+                $disk = Storage::disk('content');
+                abort_unless($question->image_path && $disk->exists($question->image_path), 404);
+
+                return response()->file($disk->path($question->image_path), ['Cache-Control' => 'private, max-age=86400']);
+            })->name('question-image'))
             ->pages([Dashboard::class])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([])
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => '<link rel="stylesheet" href="'.e(asset('css/admin-extra.css')).'">')
+            // Formulas in exam questions.
+            ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => '<link rel="stylesheet" href="'.e(asset('vendor/katex/katex.min.css')).'">'
+                .'<script src="'.e(asset('vendor/katex/katex.min.js')).'"></script><script src="'.e(asset('vendor/katex/auto-render.min.js')).'"></script>'
+                .'<script src="'.e(asset('js/admin-math.js')).'"></script>')
             ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn (): string => view('filament.theme-toggle')->render())
             ->middleware([
                 DisableBladeIconComponents::class,

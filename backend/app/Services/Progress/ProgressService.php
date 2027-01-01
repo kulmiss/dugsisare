@@ -7,6 +7,7 @@ use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\Subject;
 use App\Models\User;
+use App\Support\Access;
 use App\Support\Features;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -136,7 +137,7 @@ class ProgressService
     {
         $grade ??= $this->gradeOf($user);
         $inGrade = $this->subjectIds($grade);
-        $attempts = fn () => $user->quizAttempts()->when($grade, fn ($q) => $q->whereIn('subject_id', $inGrade));
+        $attempts = fn () => $user->quizAttempts()->wholeExams()->when($grade, fn ($q) => $q->whereIn('subject_id', $inGrade));
         $totals = $attempts()->selectRaw('count(*) as n, coalesce(sum(correct),0) as c, coalesce(sum(total),0) as t')->first();
 
         $history = $attempts()->latest('completed_at')->latest('id')->limit(30)->get()->reverse()->values()
@@ -166,7 +167,7 @@ class ProgressService
     {
         $bySubject = QuizAttempt::where('user_id', $user->id)->whereNotNull('subject_id')
             ->groupBy('subject_id')
-            ->selectRaw('subject_id, count(*) as n, sum(correct) as c, sum(total) as t')
+            ->selectRaw("subject_id, sum(case when mode in ('topic', 'mistakes') then 0 else 1 end) as n, sum(correct) as c, sum(total) as t")
             ->get()->keyBy('subject_id');
         if ($bySubject->isEmpty()) {
             return [];
@@ -281,23 +282,26 @@ class ProgressService
                 'goal_met' => $perDay[$i] >= $goal,
             ], range(0, 6)),
             'focus' => $focus,
-            'next_quiz' => $this->nextQuiz($user, $inGrade, $focus[0]['subject_id'] ?? ($subjects[0]['id'] ?? null)),
+            'next_quiz' => null, // app versions from before exam quizzes would show its formulas as raw text
+            'next_exam' => $this->nextExam($user, $inGrade, $focus[0]['subject_id'] ?? ($subjects[0]['id'] ?? null)),
         ];
     }
 
     /**
-     * A quiz to do today: one not tried yet, else the one with the lowest score. Prefers [subjectId].
+     * An exam to practise today: one not tried yet, else the one with the lowest score. Prefers [subjectId].
      *
      * @param  list<int>  $inGrade  the subjects of the student's grade
      */
-    private function nextQuiz(User $user, array $inGrade, ?int $subjectId): ?array
+    private function nextExam(User $user, array $inGrade, ?int $subjectId): ?array
     {
         if (! app(Features::class)->on('quizzes')) {
             return null; // switched off by the admin: its button would only open "turned off for now"
         }
         $quizzes = Quiz::visible()->with('subject:id,name')->whereIn('subject_id', $inGrade)
             ->when($subjectId, fn ($q) => $q->orderByRaw('case when subject_id = ? then 0 else 1 end', [$subjectId]))
-            ->orderBy('id')->limit(200)->get(['id', 'subject_id', 'title']);
+            ->orderBy('id')->limit(200)->get(['id', 'exam_id', 'subject_id', 'title', 'is_premium'])
+            // Free study plan: not an exam the student has to buy first.
+            ->filter(fn (Quiz $q) => app(Access::class)->allows($user, 'quizzes', $q->is_premium))->values();
         if ($quizzes->isEmpty()) {
             return null;
         }
@@ -310,7 +314,8 @@ class ProgressService
             ?? $quizzes->sortBy(fn (Quiz $q) => (float) $scores[$q->id])->first();
 
         return [
-            'id' => $pick->id,
+            'exam_id' => $pick->exam_id,
+            'quiz_id' => $pick->id,
             'title' => $pick->title,
             'subject_id' => $pick->subject_id,
             'subject_name' => $pick->subject?->name,

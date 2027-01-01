@@ -43,6 +43,20 @@ class DemoQuestions
         return array_values($out);
     }
 
+    /** Two questions like those of a real maths paper: one with formulas and steps, one with a picture. */
+    public static function withFormulas(): array
+    {
+        return [
+            ['topic' => 'Quadratic equations', 'prompt' => 'What are the solutions of $x^2 - 5x + 6 = 0$?',
+                'options' => ['$x = 1$ or $x = 6$', '$x = 2$ or $x = 3$', '$x = -2$ or $x = -3$', '$x = \\frac{5}{2}$'], 'correct_index' => 1,
+                'explanation' => 'x = 2 or x = 3.',
+                'steps' => ['Find two numbers with the product $6$ and the sum $5$: $2$ and $3$.', 'So $(x - 2)(x - 3) = 0$.', 'That gives $x = 2$ or $x = 3$.']],
+            ['topic' => 'Triangles', 'prompt' => 'How long is the longest side of this triangle?',
+                'options' => ['$7$ cm', '$10$ cm', '$14$ cm', '$\\sqrt{28}$ cm'], 'correct_index' => 1, 'explanation' => '10 cm.',
+                'steps' => ['The triangle has a right angle, so $c^2 = a^2 + b^2$.', '$c^2 = 6^2 + 8^2 = 100$.', '$c = \\sqrt{100} = 10$ cm.'], 'picture' => [6, 8]],
+        ];
+    }
+
     /** @return array{string, string, list<string>, string} prompt, answer, three wrong answers, explanation */
     private static function question(string $topic, int $n): array
     {

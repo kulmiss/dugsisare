@@ -2,13 +2,15 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Concerns\AnswersWithEtag;
 use App\Http\Controllers\Controller;
 use App\Models\Exam;
 use App\Models\Grade;
-use App\Models\Quiz;
+use App\Models\QuizQuestion;
 use App\Models\Subject;
 use App\Models\Textbook;
 use App\Services\Progress\ProgressService;
+use App\Support\Access;
 use App\Support\Features;
 use App\Support\Settings;
 use Illuminate\Http\Request;
@@ -17,15 +19,20 @@ use Symfony\Component\HttpFoundation\Response;
 /** Public lists. The app caches them so it works offline. */
 class CatalogController extends Controller
 {
-    public function config(Request $request, Settings $s, ProgressService $progress, Features $features): Response
+    use AnswersWithEtag;
+
+    public function config(Request $request, Settings $s, ProgressService $progress, Features $features, Access $access): Response
     {
         return $this->etagged($request, [
             'maintenance' => $s->maintenance(),
             'announcement' => $s->announcement(),
             'min_app_version' => $s->minAppVersion(),
-            'prices' => ['monthly' => $s->priceMonthly(), 'yearly' => $s->priceYearly(), 'currency' => 'USD'],
+            'prices' => ['monthly' => $s->priceMonthly(), 'season' => $s->priceSeason(), 'yearly' => $s->priceYearly(), 'currency' => 'USD'],
             'exam' => $features->on('exam_countdown') ? $progress->exam(Grade::default()) : ['date' => null, 'days_left' => null],
             'features' => $features->all(),
+            // free, premium, or choose: then each exam and book in the lists says it for itself.
+            'access' => $access->all(),
+            'free_questions' => $s->freeQuestions(),
             'support' => ['whatsapp' => $s->get('support_whatsapp'), 'email' => $s->get('support_email')],
         ]);
     }
@@ -42,13 +49,18 @@ class CatalogController extends Controller
             // The date only: the phone counts the days, so this list stays the same (304) from day to day.
             'exam_date' => $features->on('exam_countdown') ? $progress->exam($g)['date'] : null,
             'subjects' => Subject::where('grade_id', $g->id)->withContent($on)
-                ->withCount(['exams', 'textbooks', 'quizzes' => fn ($q) => $q->visible()])
+                ->withCount(['exams' => fn ($q) => $q->withPaper(), 'textbooks', 'quizzes' => fn ($q) => $q->visible(),
+                    // Every exam with something to open: its paper, its quiz or both.
+                    'exams as all_exams_count' => fn ($q) => $q->where(fn ($w) => $w->whereRaw('1 = 0')
+                        ->when($on['exams'], fn ($x) => $x->orWhereNotNull('file_path'))
+                        ->when($on['quizzes'], fn ($x) => $x->orWhereHas('quiz', fn ($z) => $z->visible())))])
                 ->orderBy('sort_order')->orderBy('name')->get()
                 ->map(fn (Subject $s) => [
                     'id' => $s->id,
                     'name' => $s->name,
                     'icon' => $s->icon,
                     'exam_count' => $on['exams'] ? $s->exams_count : 0,
+                    'all_exam_count' => $s->all_exams_count,
                     'book_count' => $on['textbooks'] ? $s->textbooks_count : 0,
                     'quiz_count' => $on['quizzes'] ? $s->quizzes_count : 0,
                 ])->values(),
@@ -57,43 +69,50 @@ class CatalogController extends Controller
         return $this->etagged($request, ['grades' => $grades]);
     }
 
-    public function subject(Request $request, Subject $subject, Features $features): Response
+    public function subject(Request $request, Subject $subject, Features $features, Access $access): Response
     {
         $on = $features->all();
-        $exams = ! $on['exams'] ? collect() : $subject->exams()->orderByDesc('year')->orderBy('id')->get()->map(fn (Exam $e) => [
+        $all = $subject->exams()->with(['quiz' => fn ($q) => $q->visible()->withCount('questions')->withSum('questions', 'image_size')])
+            ->orderByDesc('year')->orderBy('id')->get()->each->setRelation('subject', $subject);
+        $paper = fn (Exam $e) => $on['exams'] && $e->file_path !== null;
+        $exam = fn (Exam $e) => [
             'id' => $e->id,
-            'title' => $e->setRelation('subject', $subject)->title(),
+            'title' => $e->title(),
             'year' => $e->year,
             'paper' => 1, // gone, but app versions from before that print this number
-            'is_premium' => $e->is_premium,
+            'is_premium' => $access->isPremium('exams', $e->is_premium),
             'is_new' => $e->isNew(),
             'size' => $e->file_size,
             'sha256' => $e->file_sha256,
             'updated_at' => $e->updated_at?->toIso8601String(),
             // Its own key, not a new list: app versions from before solutions skip it.
-            'solution' => $on['solutions'] && $e->hasSolution() ? [
+            'solution' => $on['solutions'] && ($on['exams'] || $e->quiz) && $e->hasSolution() ? [
                 'title' => $e->solutionTitle(),
-                'is_premium' => $e->solution_is_premium,
+                'is_premium' => $access->isPremium('solutions', $e->solution_is_premium),
                 'is_new' => $e->isSolutionNew(),
                 'size' => $e->solution_size,
                 'sha256' => $e->solution_sha256,
             ] : null,
-        ]);
+            'quiz' => $on['quizzes'] && $e->quiz ? [
+                'id' => $e->quiz->id,
+                'is_premium' => $access->isPremium('quizzes', $e->quiz->is_premium),
+                'question_count' => $e->quiz->questions_count,
+                'time_limit_minutes' => $e->quiz->time_limit_minutes,
+                // About 1 KB of text for each question, and its pictures.
+                'size' => $e->quiz->questions_count * 1024 + (int) $e->quiz->questions_sum_image_size,
+            ] : null,
+        ];
+        $exams = $all->filter($paper)->map($exam)->values();
+        // Kept apart from "exams": app versions from before quizzes would show a paper that cannot be opened.
+        $quizOnly = ! $on['quizzes'] ? collect() : $all->reject($paper)->filter(fn (Exam $e) => $e->quiz !== null)->map($exam)->values();
         $books = ! $on['textbooks'] ? collect() : $subject->textbooks()->orderBy('sort_order')->orderBy('title')->get()->map(fn (Textbook $b) => [
             'id' => $b->id,
             'title' => $b->title,
-            'is_premium' => $b->is_premium,
+            'is_premium' => $access->isPremium('textbooks', $b->is_premium),
             'is_new' => $b->isNew(),
             'size' => $b->file_size,
             'sha256' => $b->file_sha256,
             'updated_at' => $b->updated_at?->toIso8601String(),
-        ]);
-        $quizzes = ! $on['quizzes'] ? collect() : $subject->quizzes()->visible()->withCount('questions')->orderBy('title')->get()->map(fn (Quiz $q) => [
-            'id' => $q->id,
-            'title' => $q->title,
-            'is_premium' => $q->is_premium,
-            'question_count' => $q->questions_count,
-            'time_limit_minutes' => $q->time_limit_minutes,
         ]);
 
         return $this->etagged($request, [
@@ -102,26 +121,18 @@ class CatalogController extends Controller
             'icon' => $subject->icon,
             'exams' => $exams,
             'textbooks' => $books,
-            'quizzes' => $quizzes,
+            'quizzes' => [], // the quizzes that were not exams: gone, but app versions from before that read this list
+            'quiz_only_exams' => $quizOnly,
+            'topics' => $on['quizzes'] && $on['topics'] ? $this->topics($subject) : [],
         ]);
     }
 
-    /**
-     * JSON with an ETag. The app sends back the ETag it has; when nothing changed the answer
-     * is an empty 304, so a background check costs almost no mobile data.
-     */
-    private function etagged(Request $request, array $data): Response
+    /** @return list<array{name:string,question_count:int}> the topics of all exam questions of the subject, most questions first */
+    private function topics(Subject $subject): array
     {
-        $response = response()->json($data);
-        $response->setEtag(sha1($response->getContent()));
-        $response->headers->set('Cache-Control', 'no-cache, private');
-        // Apache's mod_deflate (public/.htaccess) renames "abc" to "abc-gzip" when it compresses.
-        // Read both names as the same, or a phone would never get its 304.
-        if ($sent = $request->headers->get('If-None-Match')) {
-            $request->headers->set('If-None-Match', str_replace('-gzip"', '"', $sent));
-        }
-        $response->isNotModified($request);
-
-        return $response;
+        return QuizQuestion::whereIn('quiz_id', $subject->quizzes()->visible()->select('id'))
+            ->whereNotNull('topic')->where('topic', '!=', '')
+            ->groupBy('topic')->selectRaw('topic, count(*) as n')->orderByDesc('n')->orderBy('topic')->get()
+            ->map(fn ($t) => ['name' => $t->topic, 'question_count' => (int) $t->n])->all();
     }
 }

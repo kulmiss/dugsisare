@@ -23,6 +23,7 @@ class SettingsTest extends AdminTestCase
         Livewire::test(AppSettings::class)
             ->fillForm([
                 'price_monthly' => '1.50',
+                'price_season' => '3',
                 'price_yearly' => '10',
                 'maintenance' => true,
                 'announcement' => 'Exam timetable is out.',
@@ -35,6 +36,7 @@ class SettingsTest extends AdminTestCase
 
         $s = app(Settings::class)->fresh();
         $this->assertSame('1.50', $s->priceMonthly());
+        $this->assertSame('3.00', $s->priceSeason());
         $this->assertSame('10.00', $s->priceYearly());
         $this->assertTrue($s->maintenance());
         $this->assertSame('Exam timetable is out.', $s->announcement());

@@ -37,9 +37,9 @@ class PushNewContent extends Command
 
         $since = CarbonImmutable::parse($since);
         $on = $features->all();
-        $exams = ! ($on['notify_new_content'] && $on['exams']) ? collect() : Exam::with('subject.grade')->where('is_demo', false)->where('created_at', '>', $since)->where('created_at', '<=', $now)->get();
+        $exams = ! ($on['notify_new_content'] && $on['exams']) ? collect() : Exam::withPaper()->with('subject.grade')->where('is_demo', false)->where('created_at', '>', $since)->where('created_at', '<=', $now)->get();
         // Solutions that came together with their paper are part of that news, not news of their own.
-        $solutions = ! ($on['notify_new_content'] && $on['exams'] && $on['solutions']) ? collect() : Exam::withSolution()->with('subject.grade')->where('is_demo', false)
+        $solutions = ! ($on['notify_new_content'] && $on['solutions']) ? collect() : Exam::withSolution()->with('subject.grade')->where('is_demo', false)
             ->where('solution_added_at', '>', $since)->where('solution_added_at', '<=', $now)->whereKeyNot($exams->modelKeys())->get();
         $books = ! ($on['notify_new_content'] && $on['textbooks']) ? collect() : Textbook::with('subject.grade')->where('is_demo', false)->where('created_at', '>', $since)->where('created_at', '<=', $now)->get();
         $quizzes = ! ($on['notify_new_quizzes'] && $on['quizzes']) ? collect() : Quiz::visible()->where('is_demo', false)->with('subject.grade')->where('approved_at', '>', $since)->where('approved_at', '<=', $now)->get();
@@ -92,10 +92,12 @@ class PushNewContent extends Command
         $topic = Push::newQuizzesTopic($grade->id);
         if ($quizzes->count() === 1) {
             $q = $quizzes->first();
-            $sent[] = $push->toTopic($topic, 'New quiz', trim($q->title.' · '.$q->subject?->name, ' ·'),
-                ['quiz_id' => $q->id, 'subject_id' => $q->subject_id], $grade->id);
+            // No quiz_id: app versions from before exam quizzes would open it with the formulas as raw text.
+            // They open the subject, where the exam paper is.
+            $sent[] = $push->toTopic($topic, 'New exam quiz', $q->title,
+                ['exam_id' => $q->exam_id, 'subject_id' => $q->subject_id], $grade->id);
         } elseif ($quizzes->count() > 1) {
-            $sent[] = $push->toTopic($topic, "{$quizzes->count()} new quizzes",
+            $sent[] = $push->toTopic($topic, "{$quizzes->count()} new exam quizzes",
                 $quizzes->pluck('subject.name')->filter()->unique()->take(3)->implode(', '), gradeId: $grade->id);
         }
 

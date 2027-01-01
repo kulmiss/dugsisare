@@ -64,7 +64,7 @@ class Subject extends Model
         return $q->where(function ($w) use ($exams, $books, $quizzes) {
             $w->whereRaw('1 = 0');
             if ($exams) {
-                $w->orWhereHas('exams');
+                $w->orWhereHas('exams', fn ($e) => $e->withPaper());
             }
             if ($books) {
                 $w->orWhereHas('textbooks');

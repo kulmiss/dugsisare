@@ -8,7 +8,7 @@
 - [ ] Google Analytics turned on in Firebase (`analytics.md`).
 - [ ] Privacy and terms text checked, then `LEGAL_PAGES_DRAFT=false`.
 - [ ] Support WhatsApp and email set in the admin (App settings).
-- [ ] Subjects checked, real exams and textbooks uploaded, sample quizzes reviewed or left hidden.
+- [ ] Subjects checked, exams loaded (`php artisan dugsi:seed-exams`), textbooks uploaded, sample data removed.
 
 ## Build
 ```bash

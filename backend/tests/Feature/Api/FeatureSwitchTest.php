@@ -11,6 +11,7 @@ use App\Models\QuizQuestion;
 use App\Models\Subject;
 use App\Models\Textbook;
 use App\Models\User;
+use App\Support\Access;
 use App\Support\Features;
 use App\Support\Settings;
 use Filament\Facades\Filament;
@@ -164,5 +165,19 @@ class FeatureSwitchTest extends TestCase
         $this->assertFalse($all['quizzes']);
         $this->assertFalse($all['share_app']);
         $this->assertTrue($all['exams']);
+    }
+
+    public function test_admin_makes_sections_free_or_premium(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        Livewire::test(FeatureSwitches::class)
+            ->assertSchemaStateSet(['access.exams' => 'choose', 'access.topics' => 'premium', 'free_questions' => 10])
+            ->fillForm(['access.exams' => 'premium', 'access.topics' => 'free', 'free_questions' => 5, 'mistakes' => false])
+            ->call('save')->assertHasNoFormErrors();
+        $access = app(Access::class)->all();
+        $this->assertSame(['premium', 'free', 'premium'], [$access['exams'], $access['topics'], $access['mistakes']]);
+        $this->assertSame(5, app(Settings::class)->fresh()->freeQuestions());
+        $this->assertFalse(app(Features::class)->on('mistakes'));
     }
 }

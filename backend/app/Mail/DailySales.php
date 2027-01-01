@@ -8,7 +8,7 @@ use Illuminate\Mail\Mailables\Envelope;
 
 class DailySales extends Mailable
 {
-    public function __construct(public string $total, public int $count, public int $monthly, public int $yearly) {}
+    public function __construct(public string $total, public int $count, public int $monthly, public int $season, public int $yearly) {}
 
     public function envelope(): Envelope
     {
