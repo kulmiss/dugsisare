@@ -24,7 +24,7 @@ class AdminPagesRenderTest extends AdminTestCase
             '/admin/textbooks', '/admin/textbooks/create', "/admin/textbooks/{$book->id}/edit",
             '/admin/quizzes', '/admin/reports', "/admin/quizzes/{$quiz->id}/edit",
             '/admin/users', "/admin/users/{$student->id}/edit",
-            '/admin/bulk-upload', '/admin/app-settings', '/admin/send-notification', '/admin/features', '/admin/update',
+            '/admin/bulk-upload', '/admin/app-settings', '/admin/send-notification', '/admin/features', '/admin/invite-friends', '/admin/update',
         ] as $url) {
             $this->get($url)->assertOk();
         }

@@ -2,6 +2,7 @@
 
 namespace App\Services\Progress;
 
+use App\Models\Invite;
 use App\Models\Payment;
 use App\Models\QuizAttempt;
 use App\Models\SentNotification;
@@ -493,7 +494,7 @@ class Badges
             'strong_topics' => $this->strongTopics($user),
             'day_questions' => max([0, ...array_values($perDay)]),
             'week_days' => max([0, ...array_map('count', array_values($perWeek))]),
-            'premium' => $user->hasPremium() || $periods->isNotEmpty() ? 1 : 0,
+            'premium' => $periods->isNotEmpty() || ($user->hasPremium() && ! $this->hasFreeDays($user)) ? 1 : 0,
             'premium_months' => self::months($periods),
             'premium_payments' => Payment::where('user_id', $user->id)->where('status', Payment::APPROVED)->count(),
             'premium_days' => count($sets['premiumDays']),
@@ -537,6 +538,13 @@ class Badges
             });
 
         return collect($periods);
+    }
+
+    /** Free days from an invite are not Premium that was paid: they earn no Premium badges. */
+    private function hasFreeDays(User $user): bool
+    {
+        return Invite::where('status', Invite::REWARDED)
+            ->where(fn ($q) => $q->where('inviter_id', $user->id)->orWhere('friend_id', $user->id))->exists();
     }
 
     /** Whole months of Premium that have passed. Three months can be 89 days (February), so two days are forgiven. */

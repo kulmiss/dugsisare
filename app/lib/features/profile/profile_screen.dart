@@ -16,6 +16,7 @@ import '../auth/auth_controller.dart';
 import '../auth/auth_models.dart';
 import '../auth/sign_in_screen.dart';
 import '../grade/grade_picker.dart';
+import '../invite/invites.dart';
 import '../notifications/notification_settings.dart';
 import '../premium/premium_access.dart';
 import '../progress/badge_widgets.dart';
@@ -51,6 +52,14 @@ class ProfileScreen extends ConsumerWidget {
             const SizedBox(height: 16),
             RowsCard(
               rows: [
+                if (ref.watch(inviteTermsProvider) != null)
+                  SettingRow(
+                    key: const Key('invite-row'),
+                    icon: Icons.redeem,
+                    title: l.inviteTitle,
+                    value: l.inviteRowValue,
+                    onTap: () => context.open('/invite'),
+                  ),
                 if (auth is SignedIn) ...[
                   if (f.streaks && badges != null)
                     SettingRow(

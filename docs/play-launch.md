@@ -31,7 +31,7 @@ Raise `version:` in `pubspec.yaml` (for example `1.0.1+2`) for every upload.
 - [ ] **Data safety:** collects name, email, user IDs (Google), grade and region (picked by the student; declare the region as approximate location), purchase history, phone number (wallet, for payments), crash logs and device info, plus what Google Analytics collects:
   - App activity → App interactions (pages opened, papers and quizzes used), purpose Analytics.
   - App activity → Other actions (quiz answers and scores saved in the account), purpose App functionality.
-  - Device or other IDs (a random app ID, not the advertising ID), purpose Analytics.
+  - Device or other IDs (a random app ID, not the advertising ID), purpose Analytics. Also a hash of the Android ID, purpose Fraud prevention (Invite friends counts a phone once).
   - Approximate location (country or city from the internet address), purpose Analytics.
 
   Data is encrypted in transit. Users can request deletion. Not shared for ads; shared with payment processor (WaafiPay) only to process payments.
@@ -43,6 +43,7 @@ Raise `version:` in `pubspec.yaml` (for example `1.0.1+2`) for every upload.
 
 ## Before production
 - [ ] Make the GitHub repo **private** (Settings → General → Danger Zone → Change visibility).
+- [ ] Switch on Invite friends when the app is on Google Play (`invite-friends.md`).
 - [ ] Test the Google Play update popup (`in-app-updates.md`).
 - [ ] Set `min_app_version` in the admin only when you need to force an update.
 - [ ] Download a database backup and keep it off the server.

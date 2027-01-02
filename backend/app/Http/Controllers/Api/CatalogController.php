@@ -9,6 +9,7 @@ use App\Models\Grade;
 use App\Models\QuizQuestion;
 use App\Models\Subject;
 use App\Models\Textbook;
+use App\Services\Invites\Invites;
 use App\Services\Progress\ProgressService;
 use App\Support\Access;
 use App\Support\Features;
@@ -21,7 +22,7 @@ class CatalogController extends Controller
 {
     use AnswersWithEtag;
 
-    public function config(Request $request, Settings $s, ProgressService $progress, Features $features, Access $access): Response
+    public function config(Request $request, Settings $s, Invites $invites, ProgressService $progress, Features $features, Access $access): Response
     {
         return $this->etagged($request, [
             'maintenance' => $s->maintenance(),
@@ -33,6 +34,8 @@ class CatalogController extends Controller
             // free, premium, or choose: then each exam and book in the lists says it for itself.
             'access' => $access->all(),
             'free_questions' => $s->freeQuestions(),
+            // Null while it is off. App versions from before invites do not read it.
+            'invite' => $invites->on() ? $invites->terms() : null,
             'support' => ['whatsapp' => $s->get('support_whatsapp'), 'email' => $s->get('support_email')],
         ]);
     }

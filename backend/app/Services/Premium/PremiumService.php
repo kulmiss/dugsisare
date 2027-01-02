@@ -65,10 +65,9 @@ class PremiumService
     private static function nextPeriod(User $user, string $plan): array
     {
         $start = $user->premium_until && $user->premium_until->isFuture() ? CarbonImmutable::parse($user->premium_until) : CarbonImmutable::now();
-        // A payment that is already made must be saved, so it stops at the last date instead of failing.
-        $last = CarbonImmutable::parse(self::LAST_DATE, config('dugsi.timezone'))->endOfDay()->utc();
 
-        return [$start, self::extend($start, $plan)->min($last)->max($start)];
+        // A payment that is already made must be saved, so it stops at the last date instead of failing.
+        return [$start, self::extend($start, $plan)->min(self::last())->max($start)];
     }
 
     private static function extend(CarbonImmutable $start, string $plan): CarbonImmutable
@@ -107,6 +106,21 @@ class PremiumService
                 'note' => $note ?? 'Given by admin',
             ]);
         });
+    }
+
+    /**
+     * Free days for an invite, after the Premium the student already has. Not a payment: it is
+     * kept with the invite. The caller holds the lock on this student.
+     */
+    public function addDays(User $user, int $days): void
+    {
+        $start = $user->hasPremium() ? CarbonImmutable::parse($user->premium_until) : CarbonImmutable::now();
+        $user->forceFill(['premium_until' => $start->addDays($days)->min(self::last())->max($start)])->save();
+    }
+
+    private static function last(): CarbonImmutable
+    {
+        return CarbonImmutable::parse(self::LAST_DATE, config('dugsi.timezone'))->endOfDay()->utc();
     }
 
     /** Signed status. The app checks the signature, so a phone cannot fake Premium. */

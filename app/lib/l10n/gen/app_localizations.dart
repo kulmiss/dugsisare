@@ -2610,6 +2610,372 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'MIXED EXAM'**
   String get mixedLabel;
+
+  /// No description provided for @inviteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite friends'**
+  String get inviteTitle;
+
+  /// No description provided for @inviteRowValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Get free days'**
+  String get inviteRowValue;
+
+  /// No description provided for @inviteHeroSame.
+  ///
+  /// In en, this message translates to:
+  /// **'You both get {days, plural, =1{1 free Premium day} other{{days} free Premium days}}'**
+  String inviteHeroSame(int days);
+
+  /// No description provided for @inviteHeroDiffer.
+  ///
+  /// In en, this message translates to:
+  /// **'You get {days, plural, =1{1 day} other{{days} days}}, your friend gets {friendDays, plural, =1{1 day} other{{friendDays} days}}'**
+  String inviteHeroDiffer(int days, int friendDays);
+
+  /// No description provided for @inviteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your friend opens your link and signs in.'**
+  String get inviteBody;
+
+  /// No description provided for @inviteBodyQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Your friend opens your link, signs in and answers {questions, plural, =1{1 question} other{{questions} questions}}.'**
+  String inviteBodyQuestions(int questions);
+
+  /// No description provided for @inviteAllEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'You earned all {days, plural, =1{1 day} other{{days} days}}'**
+  String inviteAllEarned(int days);
+
+  /// No description provided for @inviteAllEarnedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can still share your link. Each new friend gets {days, plural, =1{1 day} other{{days} days}} of Premium free.'**
+  String inviteAllEarnedBody(int days);
+
+  /// No description provided for @inviteShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share my link'**
+  String get inviteShare;
+
+  /// No description provided for @inviteCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get inviteCopy;
+
+  /// No description provided for @inviteCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get inviteCopied;
+
+  /// No description provided for @invitePictures.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures'**
+  String get invitePictures;
+
+  /// No description provided for @inviteDaysEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'DAYS EARNED'**
+  String get inviteDaysEarned;
+
+  /// No description provided for @inviteEarnedOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{earned} of {max}'**
+  String inviteEarnedOf(int earned, int max);
+
+  /// No description provided for @inviteJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends joined'**
+  String get inviteJoined;
+
+  /// No description provided for @inviteFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered {questions, plural, =1{1 question} other{{questions} questions}}'**
+  String inviteFinished(int questions);
+
+  /// No description provided for @inviteSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in first, so the free days go to your account.'**
+  String get inviteSignIn;
+
+  /// No description provided for @inviteHow.
+  ///
+  /// In en, this message translates to:
+  /// **'How it works'**
+  String get inviteHow;
+
+  /// No description provided for @inviteHow1.
+  ///
+  /// In en, this message translates to:
+  /// **'Share your link'**
+  String get inviteHow1;
+
+  /// No description provided for @inviteHow1Body.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp, Facebook, SMS or any other app.'**
+  String get inviteHow1Body;
+
+  /// No description provided for @inviteHow2.
+  ///
+  /// In en, this message translates to:
+  /// **'Your friend joins'**
+  String get inviteHow2;
+
+  /// No description provided for @inviteHow2Body.
+  ///
+  /// In en, this message translates to:
+  /// **'They open your link, get the app and sign in with Google.'**
+  String get inviteHow2Body;
+
+  /// No description provided for @inviteHow2BodyQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'They open your link, get the app, sign in with Google and answer {questions, plural, =1{1 question} other{{questions} questions}}.'**
+  String inviteHow2BodyQuestions(int questions);
+
+  /// No description provided for @inviteHow3.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium turns on'**
+  String get inviteHow3;
+
+  /// No description provided for @inviteHow3Body.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day} other{{days} days}} for you, {friendDays, plural, =1{1 day} other{{friendDays} days}} for your friend.'**
+  String inviteHow3Body(int days, int friendDays);
+
+  /// No description provided for @inviteRules.
+  ///
+  /// In en, this message translates to:
+  /// **'For students who are new to Dugsi Sare.'**
+  String get inviteRules;
+
+  /// No description provided for @inviteRulesMax.
+  ///
+  /// In en, this message translates to:
+  /// **'For students who are new to Dugsi Sare. You can earn up to {days, plural, =1{1 day} other{{days} days}}.'**
+  String inviteRulesMax(int days);
+
+  /// No description provided for @inviteCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite a friend'**
+  String get inviteCardTitle;
+
+  /// No description provided for @inviteCardSame.
+  ///
+  /// In en, this message translates to:
+  /// **'You both get {days, plural, =1{1 day} other{{days} days}} of Premium free'**
+  String inviteCardSame(int days);
+
+  /// No description provided for @inviteCardDiffer.
+  ///
+  /// In en, this message translates to:
+  /// **'You get {days, plural, =1{1 day} other{{days} days}} of Premium free'**
+  String inviteCardDiffer(int days);
+
+  /// No description provided for @inviteWaitingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer {questions, plural, =1{1 question} other{{questions} questions}} to get {days, plural, =1{1 day} other{{days} days}} of Premium'**
+  String inviteWaitingTitle(int questions, int days);
+
+  /// No description provided for @inviteWaitingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {questions} answered'**
+  String inviteWaitingCount(int done, int questions);
+
+  /// No description provided for @inviteStatusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share a picture'**
+  String get inviteStatusTitle;
+
+  /// No description provided for @inviteStatusBody.
+  ///
+  /// In en, this message translates to:
+  /// **'For your Status or Story. Your link is added for you.'**
+  String get inviteStatusBody;
+
+  /// No description provided for @inviteNoPictures.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the pictures.'**
+  String get inviteNoPictures;
+
+  /// No description provided for @inviteSharePicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this picture'**
+  String get inviteSharePicture;
+
+  /// No description provided for @invitedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A friend invited you'**
+  String get invitedTitle;
+
+  /// No description provided for @invitedBodySame.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Google. You both get {days, plural, =1{1 day} other{{days} days}} of Premium free.'**
+  String invitedBodySame(int days);
+
+  /// No description provided for @invitedBodyDiffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Google. You get {days, plural, =1{1 day} other{{days} days}} of Premium free.'**
+  String invitedBodyDiffer(int days);
+
+  /// No description provided for @invitedBodyQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Google and answer {questions, plural, =1{1 question} other{{questions} questions}}. Then you get {days, plural, =1{1 day} other{{days} days}} of Premium free.'**
+  String invitedBodyQuestions(int questions, int days);
+
+  /// No description provided for @inviteRewardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {days, plural, =1{1 day} other{{days} days}} of Premium'**
+  String inviteRewardTitle(int days);
+
+  /// No description provided for @inviteRewardUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'It is on now, until {date}.'**
+  String inviteRewardUntil(String date);
+
+  /// No description provided for @inviteRewardNow.
+  ///
+  /// In en, this message translates to:
+  /// **'It is on now.'**
+  String get inviteRewardNow;
+
+  /// No description provided for @inviteRewardFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'Your friend got {days, plural, =1{1 day} other{{days} days}} too.'**
+  String inviteRewardFriend(int days);
+
+  /// No description provided for @inviteStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start using Premium'**
+  String get inviteStart;
+
+  /// No description provided for @inviteMyFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite my friends'**
+  String get inviteMyFriends;
+
+  /// No description provided for @inviteOldTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This invite is for new students'**
+  String get inviteOldTitle;
+
+  /// No description provided for @inviteOldBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have Dugsi Sare. You can invite your own friends and get free Premium days.'**
+  String get inviteOldBody;
+
+  /// No description provided for @inviteSamePhoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Dugsi Sare was used on this phone before. You can invite your own friends and get free Premium days.'**
+  String get inviteSamePhoneBody;
+
+  /// No description provided for @inviteOwnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This is your own link'**
+  String get inviteOwnTitle;
+
+  /// No description provided for @inviteOwnBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Send it to a friend. You both get free Premium days when they join.'**
+  String get inviteOwnBody;
+
+  /// No description provided for @inviteWhoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Did a friend invite you?'**
+  String get inviteWhoTitle;
+
+  /// No description provided for @inviteWhoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open their link again and tap \"Open the app\". Then you get {days, plural, =1{1 day} other{{days} days}} of Premium free.'**
+  String inviteWhoBody(int days);
+
+  /// No description provided for @inviteWhoNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No, go on'**
+  String get inviteWhoNo;
+
+  /// No description provided for @challengeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share my result'**
+  String get challengeTitle;
+
+  /// No description provided for @challengeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask your friends to beat it'**
+  String get challengeBody;
+
+  /// No description provided for @challengeScore.
+  ///
+  /// In en, this message translates to:
+  /// **'{correct} of {total}'**
+  String challengeScore(int correct, int total);
+
+  /// No description provided for @challengeIn.
+  ///
+  /// In en, this message translates to:
+  /// **'in {exam}'**
+  String challengeIn(String exam);
+
+  /// No description provided for @challengeAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Can you beat me?'**
+  String get challengeAsk;
+
+  /// No description provided for @shareExamText.
+  ///
+  /// In en, this message translates to:
+  /// **'{exam} on Dugsi Sare: all the questions, with the steps to every answer. {link}'**
+  String shareExamText(String exam, String link);
+
+  /// No description provided for @shareExam.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this exam'**
+  String get shareExam;
 }
 
 class _AppLocalizationsDelegate

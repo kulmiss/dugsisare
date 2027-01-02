@@ -12,6 +12,7 @@
     <li><strong>Your phones:</strong> the phone model and when it was last used, so you can see your signed-in phones and we can stop misuse.</li>
     <li><strong>Payments:</strong> the wallet number you pay with, the plan, the amount, the date and the WaafiPay reference.</li>
     <li><strong>Your quizzes:</strong> when you are signed in, the quizzes you finish, your answers, your score, the time you took and the questions you save. This is how we show your progress, streak, study plan and saved questions, also on a new phone.</li>
+    <li><strong>Invites:</strong> if you open a friend's invite link, which student invited you, and a code made from your phone's Android ID. We cannot find your phone from the code. It only shows that a phone was counted before, so nobody can invite themselves. We never show your friend your name.</li>
     <li><strong>How the app is used:</strong> Google Analytics for Firebase counts which pages are opened, which papers and quizzes are used, which Premium plan is picked, and whether a payment worked. It also gets the phone model, Android version, language, and the country or city guessed from the internet address. It uses a random number for the app on your phone. We do not send it your name, email, phone number, grade, region or quiz scores, and we do not use it for ads. The advertising ID is turned off.</li>
     <li><strong>Downloads:</strong> how many times each file is downloaded (not who downloaded it in the stats).</li>
     <li><strong>Crash reports:</strong> if the app crashes, Firebase Crashlytics sends technical details about the crash and your phone. It does not include your files.</li>
@@ -22,6 +23,7 @@
 <ul>
     <li>To sign you in and keep your account safe.</li>
     <li>To give you Premium after you pay, and to show your receipts.</li>
+    <li>To give you and your friend free Premium days for an invite, once.</li>
     <li>To show you the subjects of your grade, and to know which regions our students are from.</li>
     <li>To fix crashes, to see which papers and quizzes are most useful, and to find where the app is hard to use.</li>
 </ul>
@@ -35,7 +37,7 @@
 <p>We share data with others only if the law requires it.</p>
 
 <h2>How long we keep it</h2>
-<p>We keep your account until you delete it. Payment records are kept for our accounts, but when you delete your account we remove your name and most of your wallet number from them. The notifications we sent you are deleted after 90 days. Server backups are deleted after 7 days.</p>
+<p>We keep your account until you delete it. Payment records are kept for our accounts, but when you delete your account we remove your name and most of your wallet number from them. If you used an invite, we keep two codes, without your name or email, that show this phone and this Google account were counted before. The notifications we sent you are deleted after 90 days. Server backups are deleted after 7 days.</p>
 
 <h2>Your choices</h2>
 <ul>

@@ -1,3 +1,4 @@
+import java.net.URI
 import java.util.Base64
 import java.util.Properties
 
@@ -28,6 +29,9 @@ val dartDefines = (findProperty("dart-defines") as String?).orEmpty()
         val define = String(Base64.getDecoder().decode(it))
         define.substringBefore("=") to define.substringAfter("=")
     }
+
+// The website is where the API is, without "/api/v1": its links open the app.
+val website: URI? = dartDefines["API_BASE_URL"]?.let { runCatching { URI(it) }.getOrNull() }
 
 // A release build without these still builds and opens, but nobody can sign in, or students pay
 // and never see Premium. Stop here instead. Debug builds are not checked.
@@ -68,6 +72,8 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["linkHost"] = website?.host ?: "localhost"
+        manifestPlaceholders["linkPath"] = website?.path.orEmpty().substringBefore("/api")
     }
 
     signingConfigs {
@@ -97,4 +103,9 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // What Google Play kept of an invite link before the install.
+    implementation("com.android.installreferrer:installreferrer:2.2")
 }

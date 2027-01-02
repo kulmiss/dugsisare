@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/router/router.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../invite/invites.dart';
+import '../premium/premium_access.dart';
 import '../progress/progress_repository.dart';
 import 'notification_history.dart';
 import 'notification_settings.dart';
@@ -20,6 +22,7 @@ String? pushRoute(Map<String, dynamic> data) {
   return switch (data['type']) {
     'daily_reminder' || 'streak' => '/progress',
     'badge' => '/badges',
+    'invite' => '/invite',
     // A new exam quiz opens the page of its exam.
     _ when id('exam_id') != null && id('subject_id') != null =>
       '/subject/${id('subject_id')}/exam/${id('exam_id')}',
@@ -95,6 +98,11 @@ class _PushBridgeState extends ConsumerState<PushBridge> {
 
   Future<void> _show(PushMessage m) async {
     ref.invalidate(notificationHistoryProvider);
+    // A friend joined: the free days show at once.
+    if (m.data['type'] == 'invite') {
+      unawaited(ref.read(premiumControllerProvider.notifier).refresh());
+      ref.invalidate(inviteStatusProvider);
+    }
     if (m.data['type'] == 'streak' || m.data['type'] == 'daily_reminder') {
       ref.invalidate(progressProvider);
     }

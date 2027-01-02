@@ -1,13 +1,17 @@
 package com.kulmis.dugsisare
 
+import android.content.Intent
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var invites: InviteLinks? = null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        invites = InviteLinks(applicationContext, flutterEngine.dartExecutor.binaryMessenger, intent)
         // Screenshots are blocked only while a Premium file is open.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.kulmis.dugsisare/secure")
             .setMethodCallHandler { call, result ->
@@ -35,5 +39,10 @@ class MainActivity : FlutterActivity() {
                     result.notImplemented()
                 }
             }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        invites?.opened(intent)
     }
 }

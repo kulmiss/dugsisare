@@ -14,6 +14,7 @@ import '../../core/widgets/fade_in.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../gate/no_internet.dart';
+import '../invite/invite_cards.dart';
 import '../premium/premium_access.dart';
 import '../quiz/quiz_store.dart';
 import 'item_row.dart';
@@ -66,21 +67,26 @@ class ExamScreen extends ConsumerWidget {
     );
   }
 
-  Widget _page(BuildContext context, List<Widget> children) => ListView(
-    padding: const EdgeInsets.symmetric(horizontal: 20),
-    children: [
-      const SizedBox(height: 16),
-      Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: SquareIconButton(
-          icon: Icons.chevron_left,
-          onTap: () => context.canPop() ? context.pop() : context.go('/home'),
-        ),
-      ),
-      ...children,
-      const SizedBox(height: 24),
-    ],
-  );
+  Widget _page(BuildContext context, List<Widget> children, {Widget? share}) =>
+      ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        children: [
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              SquareIconButton(
+                icon: Icons.chevron_left,
+                onTap: () =>
+                    context.canPop() ? context.pop() : context.go('/home'),
+              ),
+              const Spacer(),
+              ?share,
+            ],
+          ),
+          ...children,
+          const SizedBox(height: 24),
+        ],
+      );
 
   Widget _body(BuildContext context, WidgetRef ref, SubjectDetail subject) {
     final l = AppLocalizations.of(context);
@@ -101,46 +107,55 @@ class ExamScreen extends ConsumerWidget {
     final locked = quiz != null && quiz.isPremium && !premium;
     final paper = f.exams && exam.hasPaper;
     final solution = f.solutions ? exam.solution : null;
-    return _page(context, [
-      const SizedBox(height: 24),
-      Text(subject.name.toUpperCase(), style: t.labelSmall),
-      const SizedBox(height: 4),
-      Text(
-        exam.year == null ? exam.title : l.nationalExam('${exam.year}'),
-        style: t.headlineMedium,
-        textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.5),
-      ),
-      if (quiz != null) ...[
-        const SizedBox(height: 6),
+    return _page(
+      context,
+      [
+        const SizedBox(height: 24),
+        Text(subject.name.toUpperCase(), style: t.labelSmall),
+        const SizedBox(height: 4),
         Text(
-          [
-            l.countQuestions(quiz.questionCount),
-            if (quiz.timeLimitMinutes case final m?) examTime(l, m),
-          ].join(' · '),
-          style: t.bodySmall,
+          exam.year == null ? exam.title : l.nationalExam('${exam.year}'),
+          style: t.headlineMedium,
+          textScaler: MediaQuery.textScalerOf(context)
+              .clamp(maxScaleFactor: 1.5),
         ),
-        SectionLabel(locked ? l.sectionQuizPremium : l.sectionQuiz),
-        ..._quiz(context, ref, quiz, locked: locked),
-      ],
-      if (paper || solution != null) ...[
-        SectionLabel(l.sectionPapers),
-        if (paper)
-          PaperRow(
-            item: exam,
-            icon: Icons.description_outlined,
-            title: l.readExam,
-            body: l.readExamBody,
+        if (quiz != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            [
+              l.countQuestions(quiz.questionCount),
+              if (quiz.timeLimitMinutes case final m?) examTime(l, m),
+            ].join(' · '),
+            style: t.bodySmall,
           ),
-        if (paper && solution != null) const Divider(),
-        if (solution != null)
-          PaperRow(
-            item: solution,
-            icon: Icons.menu_book_outlined,
-            title: l.solutions,
-            body: l.solutionsBody,
-          ),
+          SectionLabel(locked ? l.sectionQuizPremium : l.sectionQuiz),
+          ..._quiz(context, ref, quiz, locked: locked),
+        ],
+        if (paper || solution != null) ...[
+          SectionLabel(l.sectionPapers),
+          if (paper)
+            PaperRow(
+              item: exam,
+              icon: Icons.description_outlined,
+              title: l.readExam,
+              body: l.readExamBody,
+            ),
+          if (paper && solution != null) const Divider(),
+          if (solution != null)
+            PaperRow(
+              item: solution,
+              icon: Icons.menu_book_outlined,
+              title: l.solutions,
+              body: l.solutionsBody,
+            ),
+        ],
       ],
-    ]);
+      share: ShareExamButton(
+        subjectId: subjectId,
+        examId: examId,
+        name: exam.year == null ? exam.title : '${subject.name} ${exam.year}',
+      ),
+    );
   }
 
   List<Widget> _quiz(

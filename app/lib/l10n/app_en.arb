@@ -1142,5 +1142,258 @@
   },
   "mixedGateTitle": "A new exam every time",
   "mixedGateBody": "Questions from the exams of every year, mixed into one timed exam like the real one.",
-  "mixedLabel": "MIXED EXAM"
+  "mixedLabel": "MIXED EXAM",
+  "inviteTitle": "Invite friends",
+  "inviteRowValue": "Get free days",
+  "inviteHeroSame": "You both get {days, plural, =1{1 free Premium day} other{{days} free Premium days}}",
+  "@inviteHeroSame": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteHeroDiffer": "You get {days, plural, =1{1 day} other{{days} days}}, your friend gets {friendDays, plural, =1{1 day} other{{friendDays} days}}",
+  "@inviteHeroDiffer": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "friendDays": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteBody": "Your friend opens your link and signs in.",
+  "inviteBodyQuestions": "Your friend opens your link, signs in and answers {questions, plural, =1{1 question} other{{questions} questions}}.",
+  "@inviteBodyQuestions": {
+    "placeholders": {
+      "questions": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteAllEarned": "You earned all {days, plural, =1{1 day} other{{days} days}}",
+  "@inviteAllEarned": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteAllEarnedBody": "You can still share your link. Each new friend gets {days, plural, =1{1 day} other{{days} days}} of Premium free.",
+  "@inviteAllEarnedBody": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteShare": "Share my link",
+  "inviteCopy": "Copy link",
+  "inviteCopied": "Link copied",
+  "invitePictures": "Pictures",
+  "inviteDaysEarned": "DAYS EARNED",
+  "inviteEarnedOf": "{earned} of {max}",
+  "@inviteEarnedOf": {
+    "placeholders": {
+      "earned": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteJoined": "Friends joined",
+  "inviteFinished": "Answered {questions, plural, =1{1 question} other{{questions} questions}}",
+  "@inviteFinished": {
+    "placeholders": {
+      "questions": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteSignIn": "Sign in first, so the free days go to your account.",
+  "inviteHow": "How it works",
+  "inviteHow1": "Share your link",
+  "inviteHow1Body": "WhatsApp, Facebook, SMS or any other app.",
+  "inviteHow2": "Your friend joins",
+  "inviteHow2Body": "They open your link, get the app and sign in with Google.",
+  "inviteHow2BodyQuestions": "They open your link, get the app, sign in with Google and answer {questions, plural, =1{1 question} other{{questions} questions}}.",
+  "@inviteHow2BodyQuestions": {
+    "placeholders": {
+      "questions": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteHow3": "Premium turns on",
+  "inviteHow3Body": "{days, plural, =1{1 day} other{{days} days}} for you, {friendDays, plural, =1{1 day} other{{friendDays} days}} for your friend.",
+  "@inviteHow3Body": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "friendDays": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteRules": "For students who are new to Dugsi Sare.",
+  "inviteRulesMax": "For students who are new to Dugsi Sare. You can earn up to {days, plural, =1{1 day} other{{days} days}}.",
+  "@inviteRulesMax": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteCardTitle": "Invite a friend",
+  "inviteCardSame": "You both get {days, plural, =1{1 day} other{{days} days}} of Premium free",
+  "@inviteCardSame": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteCardDiffer": "You get {days, plural, =1{1 day} other{{days} days}} of Premium free",
+  "@inviteCardDiffer": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteWaitingTitle": "Answer {questions, plural, =1{1 question} other{{questions} questions}} to get {days, plural, =1{1 day} other{{days} days}} of Premium",
+  "@inviteWaitingTitle": {
+    "placeholders": {
+      "questions": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteWaitingCount": "{done} of {questions} answered",
+  "@inviteWaitingCount": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "questions": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteStatusTitle": "Share a picture",
+  "inviteStatusBody": "For your Status or Story. Your link is added for you.",
+  "inviteNoPictures": "Could not load the pictures.",
+  "inviteSharePicture": "Share this picture",
+  "invitedTitle": "A friend invited you",
+  "invitedBodySame": "Sign in with Google. You both get {days, plural, =1{1 day} other{{days} days}} of Premium free.",
+  "@invitedBodySame": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "invitedBodyDiffer": "Sign in with Google. You get {days, plural, =1{1 day} other{{days} days}} of Premium free.",
+  "@invitedBodyDiffer": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "invitedBodyQuestions": "Sign in with Google and answer {questions, plural, =1{1 question} other{{questions} questions}}. Then you get {days, plural, =1{1 day} other{{days} days}} of Premium free.",
+  "@invitedBodyQuestions": {
+    "placeholders": {
+      "questions": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteRewardTitle": "You have {days, plural, =1{1 day} other{{days} days}} of Premium",
+  "@inviteRewardTitle": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteRewardUntil": "It is on now, until {date}.",
+  "@inviteRewardUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteRewardNow": "It is on now.",
+  "inviteRewardFriend": "Your friend got {days, plural, =1{1 day} other{{days} days}} too.",
+  "@inviteRewardFriend": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteStart": "Start using Premium",
+  "inviteMyFriends": "Invite my friends",
+  "inviteOldTitle": "This invite is for new students",
+  "inviteOldBody": "You already have Dugsi Sare. You can invite your own friends and get free Premium days.",
+  "inviteSamePhoneBody": "Dugsi Sare was used on this phone before. You can invite your own friends and get free Premium days.",
+  "inviteOwnTitle": "This is your own link",
+  "inviteOwnBody": "Send it to a friend. You both get free Premium days when they join.",
+  "inviteWhoTitle": "Did a friend invite you?",
+  "inviteWhoBody": "Open their link again and tap \"Open the app\". Then you get {days, plural, =1{1 day} other{{days} days}} of Premium free.",
+  "@inviteWhoBody": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteWhoNo": "No, go on",
+  "challengeTitle": "Share my result",
+  "challengeBody": "Ask your friends to beat it",
+  "challengeScore": "{correct} of {total}",
+  "@challengeScore": {
+    "placeholders": {
+      "correct": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "challengeIn": "in {exam}",
+  "@challengeIn": {
+    "placeholders": {
+      "exam": {
+        "type": "String"
+      }
+    }
+  },
+  "challengeAsk": "Can you beat me?",
+  "shareExamText": "{exam} on Dugsi Sare: all the questions, with the steps to every answer. {link}",
+  "@shareExamText": {
+    "placeholders": {
+      "exam": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "shareExam": "Share this exam"
 }
