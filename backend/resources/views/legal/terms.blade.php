@@ -21,7 +21,7 @@
 </ul>
 
 <h2>Content</h2>
-<p>We try to make the past papers, textbooks and quizzes correct and complete, but we cannot promise there are no mistakes. Check with your teacher when unsure. Textbooks and papers belong to their owners.</p>
+<p>We try to make the past papers, textbooks and quizzes correct and complete, but we cannot promise there are no mistakes. If you find a mistake in a question, report it in the app. Textbooks and papers belong to their owners.</p>
 
 <h2>Changes</h2>
 <p>We may update the app, prices or these terms. If a change is important, we will tell you in the app.</p>
