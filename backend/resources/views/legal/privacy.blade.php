@@ -39,7 +39,7 @@
 
 <h2>Your choices</h2>
 <ul>
-    <li>Delete your account in the app: <strong>Profile → Delete account</strong>, or see <a href="{{ url('/delete-account') }}">this page</a>.</li>
+    <li>Delete your account in the app: <strong>Profile → Account → Delete account</strong>, or see <a href="{{ url('/delete-account') }}">this page</a>.</li>
     <li>Uninstall the app, or clear its data in your phone's settings, to stop the counting and drop the random number.</li>
     <li>Ask us for a copy of your data, or to correct it, using the contact below.</li>
 </ul>

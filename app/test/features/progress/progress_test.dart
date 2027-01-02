@@ -371,7 +371,7 @@ void main() {
         t,
         prefs: signedInPrefs,
         api: fake,
-        location: '/profile',
+        location: '/notifications/settings',
         push: push,
       );
       await scrollToCenter(t, find.byKey(const Key('notify-quizzes')));
@@ -383,6 +383,9 @@ void main() {
       expect((put.data as Map)['new_quizzes'], false);
       expect(push.subscribed, isNot(contains('new_quizzes')));
       expect(c.read(notificationSettingsProvider).newQuizzes, isFalse);
+      c.read(routerProvider).go('/profile');
+      await settle(t);
+      expect(find.text(l.notificationsSomeOn(3, 4)), findsOneWidget);
     });
 
     testWidgets('a failed save puts the switch back', (t) async {
@@ -392,7 +395,7 @@ void main() {
         t,
         prefs: signedInPrefs,
         api: fake,
-        location: '/profile',
+        location: '/notifications/settings',
       );
       await scrollToCenter(t, find.byKey(const Key('notify-streak')));
       await t.tap(find.byKey(const Key('notify-streak')));

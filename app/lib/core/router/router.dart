@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth/sign_in_screen.dart';
 import '../../features/gate/feature_gate.dart';
+import '../../features/notifications/notification_settings_section.dart';
 import '../../features/notifications/notifications_screen.dart';
 import '../../features/premium/payment_history_screen.dart';
 import '../../features/premium/payments.dart';
@@ -24,6 +25,8 @@ import '../content/models.dart';
 import '../../features/downloads/downloads_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/onboarding/welcome_screen.dart';
+import '../../features/profile/account_screen.dart';
+import '../../features/profile/help_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/shell/app_shell.dart';
 import '../settings/theme_mode.dart';
@@ -87,6 +90,22 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/notifications',
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: '/notifications/settings',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) =>
+            const SignedInPage(child: NotificationSettingsScreen()),
+      ),
+      GoRoute(
+        path: '/help',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const HelpScreen(),
+      ),
+      GoRoute(
+        path: '/account',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const SignedInPage(child: AccountScreen()),
       ),
       GoRoute(
         path: '/payments',

@@ -100,15 +100,21 @@ void main() {
     expect(find.byKey(const Key('streak-chip')), findsNothing);
     c.read(routerProvider).go('/profile');
     await settle(t);
-    expect(find.text(l.badgesLabel), findsNothing);
-    await t.scrollUntilVisible(find.text(l.rateApp), 200);
+    expect(find.byKey(const Key('badges-row')), findsNothing);
+    // The three types that are left are all on.
+    expect(find.text(l.settingOn), findsOneWidget);
+    c.read(routerProvider).go('/help');
+    await settle(t);
+    expect(find.text(l.rateApp), findsOneWidget);
     expect(find.text(l.shareApp), findsNothing);
+    c.read(routerProvider).go('/notifications/settings');
+    await settle(t);
     // Streak warnings depend on streaks, so that switch is hidden too.
     expect(find.byKey(const Key('notify-streak')), findsNothing);
     expect(find.byKey(const Key('notify-content')), findsOneWidget);
   });
 
-  testWidgets('all notifications off: the section is gone', (t) async {
+  testWidgets('all notifications off: the row is gone', (t) async {
     final (_, c) = await pumpApp(
       t,
       prefs: signedInPrefs,
@@ -121,8 +127,8 @@ void main() {
     );
     c.read(routerProvider).go('/profile');
     await settle(t);
-    await t.scrollUntilVisible(find.text(l.rateApp), 200);
-    expect(find.text(l.notificationsLabel), findsNothing);
+    expect(find.byKey(const Key('region-row')), findsOneWidget);
+    expect(find.byKey(const Key('notifications-row')), findsNothing);
   });
 
   testWidgets(

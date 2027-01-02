@@ -116,7 +116,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subjects => 'SUBJECTS';
 
   @override
-  String get gradeLabel => 'GRADE';
+  String get gradeLabel => 'Grade';
 
   @override
   String get gradePick => 'Pick your grade';
@@ -144,7 +144,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your grade is not in the list? It will be here when it has exams.';
 
   @override
-  String get regionLabel => 'REGION';
+  String get regionLabel => 'Region';
 
   @override
   String get regionPick => 'Pick your region';
@@ -165,7 +165,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signOut => 'Sign out';
 
   @override
-  String get appearance => 'APPEARANCE';
+  String get themeLabel => 'Theme';
+
+  @override
+  String get helpTitle => 'Help and about';
+
+  @override
+  String get accountTitle => 'Account';
+
+  @override
+  String get settingOn => 'On';
+
+  @override
+  String get settingOff => 'Off';
+
+  @override
+  String notificationsSomeOn(int on, int total) {
+    return '$on of $total on';
+  }
+
+  @override
+  String premiumFrom(String price) {
+    return 'From $price';
+  }
 
   @override
   String get themeSystem => 'System';
@@ -614,11 +636,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get getPremium => 'Get Premium';
 
   @override
-  String getPremiumSub(String monthly, String yearly) {
-    return '$monthly a month or $yearly a year';
-  }
-
-  @override
   String premiumEndsInDays(int days) {
     String _temp0 = intl.Intl.pluralLogic(
       days,
@@ -703,9 +720,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateRestart => 'Restart';
-
-  @override
-  String get helpSection => 'HELP';
 
   @override
   String get supportWhatsapp => 'Chat on WhatsApp';
@@ -804,9 +818,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String streakSemantics(int count) {
     return '$count week streak';
   }
-
-  @override
-  String get badgesLabel => 'BADGES';
 
   @override
   String badgeName(String badge) {
@@ -1024,12 +1035,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get badgesSeeAll => 'See all';
-
-  @override
-  String get badgesNone => 'Finish a quiz to earn your first badge.';
-
-  @override
   String badgeProgress(String done, String target) {
     return '$done of $target';
   }
@@ -1165,9 +1170,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get goalSaveFailed =>
       'Could not save. Check your internet and try again.';
-
-  @override
-  String get notificationsLabel => 'NOTIFICATIONS';
 
   @override
   String get notifyNewContent => 'New exams and solutions';

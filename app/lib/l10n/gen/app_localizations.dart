@@ -292,7 +292,7 @@ abstract class AppLocalizations {
   /// No description provided for @gradeLabel.
   ///
   /// In en, this message translates to:
-  /// **'GRADE'**
+  /// **'Grade'**
   String get gradeLabel;
 
   /// No description provided for @gradePick.
@@ -340,7 +340,7 @@ abstract class AppLocalizations {
   /// No description provided for @regionLabel.
   ///
   /// In en, this message translates to:
-  /// **'REGION'**
+  /// **'Region'**
   String get regionLabel;
 
   /// No description provided for @regionPick.
@@ -379,11 +379,47 @@ abstract class AppLocalizations {
   /// **'Sign out'**
   String get signOut;
 
-  /// No description provided for @appearance.
+  /// No description provided for @themeLabel.
   ///
   /// In en, this message translates to:
-  /// **'APPEARANCE'**
-  String get appearance;
+  /// **'Theme'**
+  String get themeLabel;
+
+  /// No description provided for @helpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Help and about'**
+  String get helpTitle;
+
+  /// No description provided for @accountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get accountTitle;
+
+  /// No description provided for @settingOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get settingOn;
+
+  /// No description provided for @settingOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settingOff;
+
+  /// No description provided for @notificationsSomeOn.
+  ///
+  /// In en, this message translates to:
+  /// **'{on} of {total} on'**
+  String notificationsSomeOn(int on, int total);
+
+  /// No description provided for @premiumFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From {price}'**
+  String premiumFrom(String price);
 
   /// No description provided for @themeSystem.
   ///
@@ -1057,12 +1093,6 @@ abstract class AppLocalizations {
   /// **'Get Premium'**
   String get getPremium;
 
-  /// No description provided for @getPremiumSub.
-  ///
-  /// In en, this message translates to:
-  /// **'{monthly} a month or {yearly} a year'**
-  String getPremiumSub(String monthly, String yearly);
-
   /// No description provided for @premiumEndsInDays.
   ///
   /// In en, this message translates to:
@@ -1213,12 +1243,6 @@ abstract class AppLocalizations {
   /// **'Restart'**
   String get updateRestart;
 
-  /// No description provided for @helpSection.
-  ///
-  /// In en, this message translates to:
-  /// **'HELP'**
-  String get helpSection;
-
   /// No description provided for @supportWhatsapp.
   ///
   /// In en, this message translates to:
@@ -1363,12 +1387,6 @@ abstract class AppLocalizations {
   /// **'{count} week streak'**
   String streakSemantics(int count);
 
-  /// No description provided for @badgesLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'BADGES'**
-  String get badgesLabel;
-
   /// No description provided for @badgeName.
   ///
   /// In en, this message translates to:
@@ -1398,18 +1416,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{earned} of {total} badges'**
   String badgesCount(int earned, int total);
-
-  /// No description provided for @badgesSeeAll.
-  ///
-  /// In en, this message translates to:
-  /// **'See all'**
-  String get badgesSeeAll;
-
-  /// No description provided for @badgesNone.
-  ///
-  /// In en, this message translates to:
-  /// **'Finish a quiz to earn your first badge.'**
-  String get badgesNone;
 
   /// No description provided for @badgeProgress.
   ///
@@ -1596,12 +1602,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not save. Check your internet and try again.'**
   String get goalSaveFailed;
-
-  /// No description provided for @notificationsLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'NOTIFICATIONS'**
-  String get notificationsLabel;
 
   /// No description provided for @notifyNewContent.
   ///

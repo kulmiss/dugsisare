@@ -7,7 +7,22 @@ import '../../core/widgets/ds_widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'notification_settings.dart';
 
-/// Profile section: each notification type on or off, and the reminder time.
+/// Each notification type on or off, and the reminder time. Opened from Profile.
+class NotificationSettingsScreen extends StatelessWidget {
+  const NotificationSettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(AppLocalizations.of(context).notifications)),
+    body: PhoneWidth(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        children: const [NotificationSettingsSection()],
+      ),
+    ),
+  );
+}
+
 class NotificationSettingsSection extends ConsumerWidget {
   const NotificationSettingsSection({super.key});
 
@@ -51,7 +66,6 @@ class NotificationSettingsSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionLabel(l.notificationsLabel),
         if (f.notifyNewContent)
           toggle(
             'content',
