@@ -415,11 +415,17 @@ abstract class AppLocalizations {
   /// **'{on} of {total} on'**
   String notificationsSomeOn(int on, int total);
 
-  /// No description provided for @premiumFrom.
+  /// No description provided for @freePlan.
   ///
   /// In en, this message translates to:
-  /// **'From {price}'**
-  String premiumFrom(String price);
+  /// **'Free plan'**
+  String get freePlan;
+
+  /// No description provided for @notSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not signed in'**
+  String get notSignedIn;
 
   /// No description provided for @themeSystem.
   ///

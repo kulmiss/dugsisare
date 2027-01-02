@@ -266,6 +266,53 @@ void main() {
       expect(find.byKey(const Key('help-row')), findsOneWidget);
     });
 
+    testWidgets('the card on top shows the student and opens Account', (
+      t,
+    ) async {
+      await pumpApp(t, prefs: signedInPrefs, api: api(), location: '/profile');
+      Finder inCard(String text) => find.descendant(
+        of: find.byKey(const Key('student-card')),
+        matching: find.text(text),
+      );
+      expect(inCard('Amina Hassan'), findsOneWidget);
+      expect(inCard('amina@example.com'), findsOneWidget);
+      expect(inCard(l.freePlan), findsOneWidget);
+      await t.tap(inCard('Amina Hassan'));
+      await settle(t);
+      expect(find.text(l.deleteAccount), findsOneWidget);
+    });
+
+    testWidgets('a photo that cannot load leaves the initials', (t) async {
+      await pumpApp(
+        t,
+        prefs: const {
+          'onboarding_done': true,
+          'auth_user': '{"id":1,"name":"Amina Hassan","email":"a@x.com","avatar_url":"https://x.test/a.png"}',
+        },
+        api: api(),
+        location: '/profile',
+      );
+      expect(find.text('AH'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('signed out, the card has the Google button', (t) async {
+      await pumpApp(
+        t,
+        prefs: const {'onboarding_done': true},
+        api: api(),
+        location: '/profile',
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('sign-in-card')),
+          matching: find.text(l.continueWithGoogle),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('student-card')), findsNothing);
+    });
+
     testWidgets('the theme row shows the theme and changes it', (t) async {
       final (_, c) = await pumpApp(
         t,
