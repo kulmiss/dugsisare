@@ -89,6 +89,8 @@ class QuizAdminTest extends AdminTestCase
         [$page] = $this->open($this->question());
         // "auto" follows the letters typed: in the preview, the question, the options and the steps.
         $page->assertMountedActionModalSeeHtml('dir="auto"')->assertMountedActionModalSee('As students see it now');
+        // A poem keeps its lines in the preview, as in the app.
+        $this->assertStringContainsString('.dugsi-question p { white-space: pre-line; }', file_get_contents(public_path('css/admin-extra.css')));
     }
 
     public function test_moving_or_deleting_an_option_keeps_the_same_correct_answer(): void

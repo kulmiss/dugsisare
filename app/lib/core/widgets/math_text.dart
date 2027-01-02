@@ -86,27 +86,38 @@ String plainMath(String source) =>
 /// drawn like in the exam paper, in line with the words. Without any it is a
 /// [ContentText].
 class MathText extends StatelessWidget {
-  const MathText(this.text, {super.key, this.style, this.maxLines});
+  const MathText(
+    this.text, {
+    super.key,
+    this.style,
+    this.maxLines,
+    this.direction,
+  });
   final String text;
   final TextStyle? style;
   final int? maxLines;
+
+  /// For a sentence of the app with Arabic in it. Left out, the letters decide.
+  final TextDirection? direction;
 
   @override
   Widget build(BuildContext context) {
     final pieces = splitMath(text);
     if (pieces.every((p) => !p.isMath)) {
       final words = pieces.map((p) => p.text).join();
-      if (maxLines == null) return ContentText(words, style: style);
+      if (maxLines == null) {
+        return ContentText(words, style: style, direction: direction);
+      }
       return Text(
         words,
         style: style,
         maxLines: maxLines,
         overflow: TextOverflow.ellipsis,
-        textDirection: directionOf(words),
+        textDirection: direction ?? directionOf(words),
       );
     }
     final base = DefaultTextStyle.of(context).style.merge(style);
-    final direction = directionOf(
+    final detected = directionOf(
       pieces.where((p) => !p.isMath).map((p) => p.text).join(),
     );
     return Semantics(
@@ -122,8 +133,8 @@ class MathText extends StatelessWidget {
                 TextSpan(text: p.text),
           ],
         ),
-        style: direction == null ? base : base.copyWith(letterSpacing: 0),
-        textDirection: direction,
+        style: detected == null ? base : base.copyWith(letterSpacing: 0),
+        textDirection: direction ?? detected,
         maxLines: maxLines,
         overflow: maxLines == null ? null : TextOverflow.ellipsis,
       ),

@@ -352,6 +352,8 @@ class _AnswersPageState extends State<AnswersPage> {
                         ? l.notAnswered(right)
                         : l.youChose(keepTogether(q.options[chosen]), right),
                     style: t.bodySmall,
+                    // An English sentence, also when the answers are long and Arabic.
+                    direction: TextDirection.ltr,
                   ),
                   if (open) Explanation(q),
                 ],

@@ -11,8 +11,8 @@ import '../../helpers/sample_data.dart';
 
 /// Letters only, no real sentence: this checks the reading direction, not the language.
 const _prompt = 'ابت ثجح خدذ؟';
-const _right = 'رزس';
-const _wrong = 'شصض';
+const _right = 'رزس رزس رزس';
+const _wrong = 'شصض شصض شصض';
 const _why = 'طظع غفق.';
 
 void main() {
@@ -78,9 +78,11 @@ void main() {
     );
     expect(dir('1. $_prompt'), TextDirection.rtl);
     expect(t.getTopRight(find.text('1. $_prompt')).dx, greaterThan(340));
+    // The sentence itself is English. From right to left, "You chose" would stand
+    // next to the right answer and not next to the one that was chosen.
     expect(
-      find.text(l.youChose('\u2068$_wrong\u2069', '\u2068$_right\u2069')),
-      findsOneWidget,
+      dir(l.youChose('\u2068$_wrong\u2069', '\u2068$_right\u2069')),
+      TextDirection.ltr,
     );
   });
 }

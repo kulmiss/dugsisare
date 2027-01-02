@@ -123,18 +123,21 @@ class EmptyState extends StatelessWidget {
 
 /// Text the admin wrote, which can be Arabic: a question, an answer, an explanation.
 class ContentText extends StatelessWidget {
-  const ContentText(this.text, {super.key, this.style});
+  const ContentText(this.text, {super.key, this.style, this.direction});
   final String text;
   final TextStyle? style;
 
+  /// Left out, the letters of the text decide.
+  final TextDirection? direction;
+
   @override
   Widget build(BuildContext context) {
-    final direction = directionOf(text);
+    final detected = directionOf(text);
     return Text(
       text,
-      textDirection: direction,
+      textDirection: direction ?? detected,
       // Arabic letters join: space between them pulls the words apart.
-      style: direction == null
+      style: detected == null
           ? style
           : (style ?? const TextStyle()).copyWith(letterSpacing: 0),
     );

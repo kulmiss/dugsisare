@@ -32,6 +32,7 @@
 
 /* An exam question as students see it. */
 .dugsi-question { display: grid; gap: 0.75rem; }
+.dugsi-question p { white-space: pre-line; }
 .dugsi-question img { max-width: 100%; max-height: 18rem; background: #fff; border-radius: 0.5rem; padding: 0.5rem; }
 .dugsi-question ol { display: grid; gap: 0.35rem; }
 .dugsi-question .options { list-style: upper-alpha; padding-inline-start: 1.5rem; }
