@@ -132,18 +132,25 @@ final routerProvider = Provider<GoRouter>((ref) {
           examId: int.parse(state.pathParameters['exam']!),
         ),
       ),
-      // One topic ("?topic="), one question of My mistakes ("?question=") or all of them.
+      // One topic ("?topic="), My mistakes, or Saved questions ("?saved=1").
+      // The last two also with one question only ("?question=").
       GoRoute(
         path: '/practice/:subject',
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) {
           final query = state.uri.queryParameters;
           final topic = query['topic'];
+          final saved = query.containsKey('saved');
           return FeatureGate(
-            isOn: (f) => topic == null ? f.mistakes : f.topics,
+            isOn: (f) => saved
+                ? f.savedQuestions
+                : topic == null
+                ? f.mistakes
+                : f.topics,
             child: PracticeScreen(
               subjectId: int.parse(state.pathParameters['subject']!),
               topic: topic,
+              saved: saved,
               questionId: int.tryParse(query['question'] ?? ''),
             ),
           );

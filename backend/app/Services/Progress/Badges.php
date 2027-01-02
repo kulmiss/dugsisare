@@ -438,7 +438,10 @@ class Badges
             }
 
             if (in_array($a->mode, QuizAttempt::MIXED, true)) {
-                $n[$a->mode === 'topic' ? 'topic_sets' : 'mistake_sets']++;
+                $set = ['topic' => 'topic_sets', 'mistakes' => 'mistake_sets'][$a->mode] ?? null;
+                if ($set !== null) {
+                    $n[$set]++;
+                }
 
                 continue;
             }

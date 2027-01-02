@@ -63,6 +63,7 @@ void main() {
     String path, {
     ThemeMode mode = ThemeMode.light,
     bool premium = true,
+    List<int> saved = const [101, 103],
     Future<void> Function()? then,
   }) async {
     final (_, c) = await pumpApp(
@@ -76,6 +77,19 @@ void main() {
           'GET',
           '/quizzes/34/trial',
           (_) => (200, quiz(34, 2021, [_questions[1]], total: 55)),
+        )
+        ..on(
+          'GET',
+          '/saved-questions',
+          (_) => (
+            200,
+            {
+              'questions': [
+                for (final id in saved)
+                  {'id': id, 'quiz_id': id == 401 ? 34 : 31, 'subject_id': 1},
+              ],
+            },
+          ),
         )
         ..on(
           'GET',
@@ -167,6 +181,21 @@ void main() {
   });
   testWidgets('my mistakes', (t) async {
     await shot(t, 'mistakes_light', '/subject/1?tab=mistakes');
+  });
+  for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+    testWidgets('saved ${mode.name}', (t) async {
+      await shot(
+        t,
+        'saved_${mode.name}',
+        '/subject/1?tab=saved',
+        mode: mode,
+        premium: false,
+        saved: [104, 101, 103, 401],
+      );
+    });
+  }
+  testWidgets('nothing saved', (t) async {
+    await shot(t, 'saved_empty_light', '/subject/1?tab=saved', saved: []);
   });
   testWidgets('answers', (t) async {
     await shot(

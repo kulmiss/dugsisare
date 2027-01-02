@@ -1,14 +1,19 @@
 import 'quiz_models.dart';
 
-/// Practice and exam: one exam. Topic and mistakes: questions of several exams together.
+/// Practice and exam: one exam. Topic, mistakes and saved: questions of several exams
+/// together.
 enum QuizMode {
   practice,
   exam,
   topic,
-  mistakes;
+  mistakes,
+  saved;
 
   /// Exam mode keeps the answers hidden until the end.
   bool get showsAnswers => this != exam;
+
+  /// Questions of several exams: they have a subject and no quiz.
+  bool get isMixed => this != practice && this != exam;
 }
 
 class ResultItem {

@@ -30,6 +30,8 @@ Future<void> deleteAccount(WidgetRef ref) async {
         k.startsWith('page:') ||
         k.startsWith('quiz_') ||
         k.startsWith('progress:') ||
+        k.startsWith('saved_questions:') ||
+        k.startsWith('pending_saved:') ||
         k.startsWith('pending_attempts:')) {
       await prefs.remove(k);
     }

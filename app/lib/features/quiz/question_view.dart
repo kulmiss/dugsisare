@@ -12,12 +12,13 @@ import 'question_picture.dart';
 import 'quiz_engine.dart';
 import 'quiz_models.dart';
 import 'report_sheet.dart';
+import 'save_button.dart';
 
 /// "A", "B"… for an answer.
 String optionLetter(int i) => String.fromCharCode(65 + i);
 
 /// One question with its answers. The same page for Practice, Exam mode, the free
-/// questions, Topics and My mistakes.
+/// questions, Topics, My mistakes and Saved questions.
 class QuestionView extends ConsumerWidget {
   const QuestionView({
     super.key,
@@ -96,6 +97,8 @@ class QuestionView extends ConsumerWidget {
           Row(
             children: [
               Expanded(child: Text(label, style: t.labelSmall)),
+              // Also in Exam mode: it says nothing about the answer.
+              SaveButton(q),
               IconButton(
                 key: const Key('report'),
                 tooltip: l.reportTitle,

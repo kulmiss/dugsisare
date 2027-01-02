@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PremiumController;
 use App\Http\Controllers\Api\ProgressController;
 use App\Http\Controllers\Api\QuizController;
+use App\Http\Controllers\Api\SavedQuestionController;
 use App\Http\Controllers\Api\WaafiWebhookController;
 use App\Http\Middleware\BlockDuringMaintenance;
 use App\Http\Middleware\EnsureActiveUser;
@@ -47,6 +48,10 @@ Route::prefix('v1')->group(function () {
         Route::post('attempts', [ProgressController::class, 'storeAttempt'])->middleware([RequireFeature::class.':quizzes', 'throttle:60,1,attempts']);
         Route::get('study-plan', [ProgressController::class, 'plan'])->middleware([RequireFeature::class.':study_plan', 'throttle:60,1,plan']);
         Route::put('study-plan', [ProgressController::class, 'updatePlan'])->middleware([RequireFeature::class.':study_plan', 'throttle:30,1,plan-save']);
+        Route::middleware(RequireFeature::class.':quizzes,saved_questions')->group(function () {
+            Route::get('saved-questions', [SavedQuestionController::class, 'index'])->middleware('throttle:60,1,saved');
+            Route::put('saved-questions', [SavedQuestionController::class, 'update'])->middleware('throttle:120,1,saved-save');
+        });
         Route::get('notifications/history', [NotificationController::class, 'history'])->middleware('throttle:60,1,notify-history');
         Route::get('notifications', [NotificationController::class, 'show'])->middleware('throttle:60,1,notify');
         Route::put('notifications', [NotificationController::class, 'update'])->middleware('throttle:30,1,notify-save');

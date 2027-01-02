@@ -130,7 +130,7 @@ class ProgressRepository {
   }
 
   /// Keeps a finished quiz on the phone and tries to send it. Questions of several exams
-  /// (by topic, or My mistakes) have a subject and no quiz.
+  /// (by topic, My mistakes or Saved questions) have a subject and no quiz.
   /// Returns the keys of the badges it earned; none while it waits for internet.
   Future<List<String>> recordAttempt({
     int? quizId,
@@ -140,14 +140,13 @@ class ProgressRepository {
   }) async {
     final user = _userId;
     if (user == null || result.items.isEmpty) return const [];
-    final mixed = mode == QuizMode.topic || mode == QuizMode.mistakes;
     if (subjectId != null) {
       await MistakesController.update(_prefs, user, subjectId, result.items);
     }
     final id = const Uuid().v4();
     final attempt = {
       'client_id': id,
-      if (mixed) 'subject_id': subjectId else 'quiz_id': quizId,
+      if (mode.isMixed) 'subject_id': subjectId else 'quiz_id': quizId,
       'mode': mode.name,
       'duration_seconds': result.elapsed.inSeconds,
       'completed_at': _now().toUtc().toIso8601String(),

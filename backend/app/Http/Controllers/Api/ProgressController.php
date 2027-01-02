@@ -36,10 +36,10 @@ class ProgressController extends Controller
     {
         $data = $request->validate([
             'client_id' => ['required', 'uuid'],
-            // Practised by topic or from My mistakes: the questions come from many exams of one subject.
+            // Practised by topic, from My mistakes or from Saved questions: the questions come from many exams of one subject.
             'mode' => ['required', Rule::in(['practice', 'exam', ...QuizAttempt::MIXED])],
             'quiz_id' => ['required_if:mode,practice,exam', 'nullable', 'integer'],
-            'subject_id' => ['required_if:mode,topic,mistakes', 'nullable', 'integer'],
+            'subject_id' => ['required_if:mode,'.implode(',', QuizAttempt::MIXED), 'nullable', 'integer'],
             'duration_seconds' => ['nullable', 'integer', 'min:0'],
             'completed_at' => ['nullable', 'date'],
             'answers' => ['present', 'array', 'max:500'],
@@ -94,6 +94,7 @@ class ProgressController extends Controller
                     'quiz_title' => match ($data['mode']) {
                         'topic' => $marked[0]['topic'],
                         'mistakes' => 'My mistakes',
+                        'saved' => 'Saved questions',
                         default => $quiz->title,
                     },
                     'mode' => $data['mode'],
@@ -156,7 +157,7 @@ class ProgressController extends Controller
      */
     private function mixedQuestions(array $data, bool $hadPremium): Collection
     {
-        if (! $hadPremium && $this->access->isPremium($data['mode'] === 'topic' ? 'topics' : 'mistakes')) {
+        if (! $hadPremium && $this->access->isPremium(['topic' => 'topics', 'saved' => 'saved_questions'][$data['mode']] ?? 'mistakes')) {
             throw new ApiError('premium_required', 'This is for Premium members.', 402);
         }
         $quizzes = Quiz::where('subject_id', $data['subject_id'])->whereNotNull('exam_id')->whereNotNull('approved_at')->get()

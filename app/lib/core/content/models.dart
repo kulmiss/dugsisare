@@ -376,6 +376,7 @@ class AppFeatures {
   bool get quizzes => on('quizzes');
   bool get topics => quizzes && on('topics');
   bool get mistakes => quizzes && on('mistakes');
+  bool get savedQuestions => quizzes && on('saved_questions');
   bool get offlineQuizzes => quizzes && on('offline_quizzes');
   bool get seasonPlan => on('season_plan');
   bool get downloads => on('downloads');
@@ -432,6 +433,7 @@ class AppAccess {
   };
   bool get topicsPremium => _premium('topics', fallback: true);
   bool get mistakesPremium => _premium('mistakes', fallback: true);
+  bool get savedPremium => _premium('saved_questions', fallback: false);
   bool get offlinePremium => _premium('offline_quizzes', fallback: true);
   bool get progressPremium => _premium('progress', fallback: false);
   bool get studyPlanPremium => _premium('study_plan', fallback: true);

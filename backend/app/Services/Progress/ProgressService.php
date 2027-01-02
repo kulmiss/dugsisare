@@ -167,7 +167,7 @@ class ProgressService
     {
         $bySubject = QuizAttempt::where('user_id', $user->id)->whereNotNull('subject_id')
             ->groupBy('subject_id')
-            ->selectRaw("subject_id, sum(case when mode in ('topic', 'mistakes') then 0 else 1 end) as n, sum(correct) as c, sum(total) as t")
+            ->selectRaw("subject_id, sum(case when mode in ('topic', 'mistakes', 'saved') then 0 else 1 end) as n, sum(correct) as c, sum(total) as t")
             ->get()->keyBy('subject_id');
         if ($bySubject->isEmpty()) {
             return [];

@@ -1326,6 +1326,67 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabMistakes => 'My mistakes';
 
   @override
+  String get tabSaved => 'Saved';
+
+  @override
+  String get saveQuestion => 'Save question';
+
+  @override
+  String get unsaveQuestion => 'Remove from Saved';
+
+  @override
+  String get savedFirst => 'Saved. Find it in the Saved tab of this subject.';
+
+  @override
+  String get savedRemoved => 'Removed from Saved';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get savedHelp => 'Questions stay here until you take them out.';
+
+  @override
+  String get savedEmpty => 'No saved questions';
+
+  @override
+  String get savedEmptyBody =>
+      'Tap the bookmark on a question to study it again later.';
+
+  @override
+  String get signInToSaved =>
+      'Sign in to save questions and study them again later.';
+
+  @override
+  String get savedGateTitle => 'Keep questions for later';
+
+  @override
+  String get savedGateBody =>
+      'Save any question with the bookmark, and practise your saved questions before the exam.';
+
+  @override
+  String savedLocked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count saved questions are in Premium exams',
+      one: '1 saved question is in a Premium exam',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String savedOffline(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more need internet the first time',
+      one: '1 more needs internet the first time',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String countQuestions(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

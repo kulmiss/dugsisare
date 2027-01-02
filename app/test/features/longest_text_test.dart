@@ -110,7 +110,12 @@ void main() {
 
           await scroll();
           if (path == '/subject/1') {
-            for (final tab in [l.tabTopics, l.tabMistakes, l.tabTextbooks]) {
+            for (final tab in [
+              l.tabTopics,
+              l.tabMistakes,
+              l.tabSaved,
+              l.tabTextbooks,
+            ]) {
               await t.scrollUntilVisible(
                 find.text(tab),
                 -300,

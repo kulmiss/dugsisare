@@ -11,7 +11,7 @@
     <li><strong>Your grade and region:</strong> the ones you pick in the app. They stay on your phone until you sign in, then they are saved in your account.</li>
     <li><strong>Your phones:</strong> the phone model and when it was last used, so you can see your signed-in phones and we can stop misuse.</li>
     <li><strong>Payments:</strong> the wallet number you pay with, the plan, the amount, the date and the WaafiPay reference.</li>
-    <li><strong>Your quizzes:</strong> when you are signed in, the quizzes you finish, your answers, your score and the time you took. This is how we show your progress, streak and study plan, also on a new phone.</li>
+    <li><strong>Your quizzes:</strong> when you are signed in, the quizzes you finish, your answers, your score, the time you took and the questions you save. This is how we show your progress, streak, study plan and saved questions, also on a new phone.</li>
     <li><strong>How the app is used:</strong> Google Analytics for Firebase counts which pages are opened, which papers and quizzes are used, which Premium plan is picked, and whether a payment worked. It also gets the phone model, Android version, language, and the country or city guessed from the internet address. It uses a random number for the app on your phone. We do not send it your name, email, phone number, grade, region or quiz scores, and we do not use it for ads. The advertising ID is turned off.</li>
     <li><strong>Downloads:</strong> how many times each file is downloaded (not who downloaded it in the stats).</li>
     <li><strong>Crash reports:</strong> if the app crashes, Firebase Crashlytics sends technical details about the crash and your phone. It does not include your files.</li>
