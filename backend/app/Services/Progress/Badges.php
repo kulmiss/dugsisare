@@ -437,7 +437,7 @@ class Badges
                 $sets['premiumDays'][$day] = true;
             }
 
-            if (in_array($a->mode, QuizAttempt::MIXED, true)) {
+            if (in_array($a->mode, QuizAttempt::PRACTISED, true)) {
                 $set = ['topic' => 'topic_sets', 'mistakes' => 'mistake_sets'][$a->mode] ?? null;
                 if ($set !== null) {
                     $n[$set]++;
@@ -447,7 +447,9 @@ class Badges
             }
 
             // A whole exam. The same one counts once a day, so repeating it quickly earns nothing.
-            $exam = $a->quiz_id ?? 'title:'.$a->quiz_title;
+            // The mixed exams of one subject are one exam here.
+            $mixed = $a->mode === QuizAttempt::MIXED_EXAM;
+            $exam = $mixed ? "mixed:$a->subject_id" : $a->quiz_id ?? 'title:'.$a->quiz_title;
             $sets['exams']["$exam $day"] = true;
             if ($a->total >= self::SCORE_MIN_QUESTIONS) {
                 $n['best_score'] = max($n['best_score'], (int) floor($percent));
@@ -455,7 +457,7 @@ class Badges
                     $sets['perfect'][$exam] = true;
                 }
             }
-            if ($a->mode === 'exam') {
+            if ($a->mode === 'exam' || $mixed) {
                 $sets['timed']["$exam $day"] = true;
                 if ($percent >= 50) {
                     $sets['timed50']["$exam $day"] = true;
@@ -470,8 +472,11 @@ class Badges
             if ($premium && $percent >= 80) {
                 $sets['premiumExams80'][$exam] = true;
             }
-            $first[$exam] ??= $percent;
-            $n['better_by'] = max($n['better_by'], (int) floor($percent - $first[$exam] + 0.0001));
+            // Two mixed exams have different questions, so one cannot be better than the other.
+            if (! $mixed) {
+                $first[$exam] ??= $percent;
+                $n['better_by'] = max($n['better_by'], (int) floor($percent - $first[$exam] + 0.0001));
+            }
         }
 
         return $n + [

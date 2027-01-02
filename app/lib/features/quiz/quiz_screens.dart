@@ -32,6 +32,55 @@ import 'quiz_models.dart';
 import 'quiz_store.dart';
 import 'result_view.dart';
 
+/// Sends a finished quiz or mixed exam, or keeps it for later. "sent" is true when the server has it.
+Future<({bool sent, List<String> badges})> saveAttempt(
+  ProviderContainer container,
+  QuizSession s,
+  QuizResult r,
+) async {
+  final repo = container.read(progressRepositoryProvider);
+  var badges = const <String>[];
+  try {
+    badges = await repo.recordAttempt(
+      quizId: s.quiz.id,
+      subjectId: s.quiz.subjectId > 0 ? s.quiz.subjectId : null,
+      mode: s.mode,
+      result: r,
+    );
+  } catch (_) {
+    // Never block the result screen.
+  }
+  container.invalidate(mistakesProvider(s.quiz.subjectId));
+  container.invalidate(progressProvider);
+  container.invalidate(studyPlanProvider);
+  return (sent: repo.pending().isEmpty, badges: badges);
+}
+
+/// "Leave this quiz?" An exam that is left is not saved.
+Future<bool> confirmLeaveExam(BuildContext context) async {
+  final l = AppLocalizations.of(context);
+  final leave =
+      await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(l.quitQuizTitle),
+          content: Text(l.quitQuizBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: Text(l.stay),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: Text(l.leave),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+  return leave;
+}
+
 /// How the page of an exam opens its quiz.
 enum QuizStart { practice, exam, trial }
 
@@ -183,7 +232,7 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
     container.read(ratingPromptProvider).quizFinished();
     // Saved on the server for progress and streaks. Offline: kept and sent later.
     unawaited(
-      _saveAttempt(container, s, r).then((saved) {
+      saveAttempt(container, s, r).then((saved) {
         if (!mounted) return;
         setState(() {
           _waiting = !saved.sent;
@@ -200,30 +249,6 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
     });
   }
 
-  /// "sent" is true when the server has it.
-  static Future<({bool sent, List<String> badges})> _saveAttempt(
-    ProviderContainer container,
-    QuizSession s,
-    QuizResult r,
-  ) async {
-    final repo = container.read(progressRepositoryProvider);
-    var badges = const <String>[];
-    try {
-      badges = await repo.recordAttempt(
-        quizId: s.quiz.id,
-        subjectId: s.quiz.subjectId > 0 ? s.quiz.subjectId : null,
-        mode: s.mode,
-        result: r,
-      );
-    } catch (_) {
-      // Never block the result screen.
-    }
-    container.invalidate(mistakesProvider(s.quiz.subjectId));
-    container.invalidate(progressProvider);
-    container.invalidate(studyPlanProvider);
-    return (sent: repo.pending().isEmpty, badges: badges);
-  }
-
   /// Only Exam mode loses something: Practice goes on from the same question later.
   bool get _mayLeave =>
       _session == null || _result != null || _session!.mode != QuizMode.exam;
@@ -238,27 +263,7 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
 
   Future<bool> _confirmLeave() async {
     if (_mayLeave) return true;
-    final l = AppLocalizations.of(context);
-    final leave =
-        await showDialog<bool>(
-          context: context,
-          builder: (c) => AlertDialog(
-            title: Text(l.quitQuizTitle),
-            content: Text(l.quitQuizBody),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(c, false),
-                child: Text(l.stay),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(c, true),
-                child: Text(l.leave),
-              ),
-            ],
-          ),
-        ) ??
-        false;
-    return leave;
+    return confirmLeaveExam(context);
   }
 
   @override

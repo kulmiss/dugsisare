@@ -82,7 +82,18 @@ void main() {
     testWidgets('profile with premium $m', (t) async {
       await open(t, '/profile', mode: mode, until: '2027-12-14T09:00:00Z');
       await shot(t, 'profile_premium_$m');
+      await t.tap(find.byKey(const Key('theme-row')));
+      await settle(t);
+      await shot(t, 'profile_theme_$m');
     });
+
+    for (final page in ['account', 'help', 'notifications/settings']) {
+      final name = page.replaceAll('/', '_');
+      testWidgets('$name $m', (t) async {
+        await open(t, '/$page', mode: mode);
+        await shot(t, '${name}_$m');
+      });
+    }
   }
 
   testWidgets('profile without premium light', (t) async {

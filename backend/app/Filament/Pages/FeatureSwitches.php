@@ -37,7 +37,7 @@ class FeatureSwitches extends Page
 
     /** Sections on the page: title => feature keys. */
     public const GROUPS = [
-        'Content' => ['exams', 'quizzes', 'solutions', 'textbooks', 'topics', 'mistakes', 'saved_questions', 'offline_quizzes', 'downloads'],
+        'Content' => ['exams', 'quizzes', 'solutions', 'textbooks', 'topics', 'mistakes', 'saved_questions', 'mixed_exam', 'offline_quizzes', 'downloads'],
         'Premium' => ['premium_purchase', 'season_plan'],
         'Progress' => ['progress', 'study_plan', 'streaks', 'exam_countdown'],
         'Notifications' => ['notify_new_content', 'notify_new_quizzes', 'notify_daily_reminder', 'notify_streak'],

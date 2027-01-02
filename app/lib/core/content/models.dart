@@ -377,6 +377,7 @@ class AppFeatures {
   bool get topics => quizzes && on('topics');
   bool get mistakes => quizzes && on('mistakes');
   bool get savedQuestions => quizzes && on('saved_questions');
+  bool get mixedExam => quizzes && on('mixed_exam');
   bool get offlineQuizzes => quizzes && on('offline_quizzes');
   bool get seasonPlan => on('season_plan');
   bool get downloads => on('downloads');
@@ -434,6 +435,10 @@ class AppAccess {
   bool get topicsPremium => _premium('topics', fallback: true);
   bool get mistakesPremium => _premium('mistakes', fallback: true);
   bool get savedPremium => _premium('saved_questions', fallback: false);
+  bool get mixedExamPremium => _premium('mixed_exam', fallback: true);
+
+  /// False on a server from before the mixed exam: it would refuse the score.
+  bool get knowsMixedExam => _values.containsKey('mixed_exam');
   bool get offlinePremium => _premium('offline_quizzes', fallback: true);
   bool get progressPremium => _premium('progress', fallback: false);
   bool get studyPlanPremium => _premium('study_plan', fallback: true);

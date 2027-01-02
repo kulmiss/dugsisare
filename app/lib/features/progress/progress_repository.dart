@@ -130,7 +130,7 @@ class ProgressRepository {
   }
 
   /// Keeps a finished quiz on the phone and tries to send it. Questions of several exams
-  /// (by topic, My mistakes or Saved questions) have a subject and no quiz.
+  /// (by topic, My mistakes, Saved questions or a mixed exam) have a subject and no quiz.
   /// Returns the keys of the badges it earned; none while it waits for internet.
   Future<List<String>> recordAttempt({
     int? quizId,

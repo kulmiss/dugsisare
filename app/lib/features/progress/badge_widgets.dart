@@ -6,8 +6,6 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_rows.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../notifications/push_bridge.dart' show rootMessengerKey;
-import 'progress_models.dart';
-import 'progress_widgets.dart';
 
 /// "1,000". The app's numbers are in English, like its words.
 String formatCount(int n) => NumberFormat.decimalPattern('en').format(n);
@@ -214,57 +212,6 @@ class BadgeStrip extends StatelessWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-/// Profile: "12 of 100 badges", the newest ones and the way to all of them.
-class BadgesCard extends StatelessWidget {
-  const BadgesCard({super.key, required this.badges});
-  final BadgeSummary badges;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final t = Theme.of(context).textTheme;
-    final c = context.ds;
-    // A newer server can have badges this app has no name for.
-    final latest = knownBadges(l, badges.latest);
-    return Hairline(
-      key: const Key('badges-card'),
-      onTap: () => context.open('/badges'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l.badgesCount(badges.earned, badges.total),
-                  style: t.titleMedium,
-                ),
-              ),
-              Text(
-                l.badgesSeeAll,
-                style: t.bodyMedium!.copyWith(
-                  color: c.accent,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              Icon(Icons.chevron_right, size: 18, color: c.accent),
-            ],
-          ),
-          const SizedBox(height: 10),
-          GoalBar(
-            fraction: badges.total == 0 ? 0 : badges.earned / badges.total,
-          ),
-          const SizedBox(height: 14),
-          if (latest.isEmpty)
-            Text(l.badgesNone, style: t.bodySmall)
-          else
-            BadgeStrip(latest),
-        ],
-      ),
     );
   }
 }

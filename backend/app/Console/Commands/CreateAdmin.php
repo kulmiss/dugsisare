@@ -29,7 +29,7 @@ class CreateAdmin extends Command
 
         if (User::where('email', $email)->exists()) {
             $this->error('This email is already used by a student account in the app. Use another email for the admin.');
-            $this->line('Or delete that student account first: in the app, Profile > Delete account.');
+            $this->line('Or delete that student account first: in the app, Profile > Account > Delete account.');
 
             return self::FAILURE;
         }

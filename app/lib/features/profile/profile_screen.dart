@@ -1,29 +1,29 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/api/api_client.dart';
 import '../../core/app_info.dart';
 import '../../core/content/content_repository.dart';
-import '../../core/external/external_actions.dart';
 import '../../core/content/models.dart';
 import '../../core/router/router.dart';
 import '../../core/settings/theme_mode.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/choice_list.dart';
+import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
+import '../../core/widgets/format.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../auth/sign_in_screen.dart';
 import '../grade/grade_picker.dart';
-import '../notifications/notification_settings_section.dart';
+import '../notifications/notification_settings.dart';
 import '../premium/premium_access.dart';
 import '../progress/badge_widgets.dart';
 import '../progress/progress_repository.dart';
 import '../region/region_controller.dart';
 import '../region/region_sheet.dart';
-import 'account_actions.dart';
 import '../shell/app_shell.dart';
-import '../../core/widgets/format.dart';
 
+/// Who is signed in, and one short list. Each row shows its setting; a tap opens it.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -34,6 +34,8 @@ class ProfileScreen extends ConsumerWidget {
     final t = Theme.of(context).textTheme;
     final c = context.ds;
     final f = ref.watch(featuresProvider);
+    final badges = ref.watch(gradeProgressProvider)?.badges;
+    final catalog = ref.watch(visibleCatalogProvider).value;
     return SafeArea(
       child: PhoneWidth(
         child: ListView(
@@ -73,53 +75,84 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
-              const Divider(),
-              if (f.premiumPurchase || ref.watch(premiumActiveProvider)) ...[
-                const PremiumRow(),
-                const Divider(),
-              ],
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(l.paymentHistory),
-                trailing: Icon(Icons.chevron_right, color: c.muted),
-                onTap: () => context.open('/payments'),
-              ),
-              const Divider(),
-              if (f.streaks)
-                if (ref.watch(gradeProgressProvider)?.badges
-                    case final badges?) ...[
-                  SectionLabel(l.badgesLabel),
-                  BadgesCard(badges: badges),
-                ],
-              const NotificationSettingsSection(),
             ] else ...[
               PageTitle(l.profileTitle),
               Text(l.signInBody, style: t.bodyMedium!.copyWith(color: c.muted)),
               const SizedBox(height: 16),
               const GoogleButton(),
             ],
-            const _GradeRow(),
-            const _RegionRow(),
-            SectionLabel(l.appearance),
-            const ThemePicker(),
-            const HelpLinks(),
-            if (auth is SignedIn) ...[
-              const SizedBox(height: 16),
-              const Divider(),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(l.signOut),
-                onTap: () =>
-                    ref.read(authControllerProvider.notifier).signOut(),
-              ),
-              const Divider(),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(l.deleteAccount, style: TextStyle(color: c.danger)),
-                onTap: () => _confirmDelete(context, ref),
-              ),
-            ],
+            const SizedBox(height: 20),
+            RowsCard(
+              rows: [
+                if (auth is SignedIn) ...[
+                  if (f.premiumPurchase || ref.watch(premiumActiveProvider))
+                    const _PremiumRow(),
+                  if (f.streaks && badges != null)
+                    SettingRow(
+                      key: const Key('badges-row'),
+                      icon: Icons.military_tech_outlined,
+                      title: l.badgesTitle,
+                      value: l.badgeProgress(
+                        formatCount(badges.earned),
+                        formatCount(badges.total),
+                      ),
+                      onTap: () => context.open('/badges'),
+                    ),
+                  // Hidden while the admin has every type switched off.
+                  if (f.anyNotification)
+                    SettingRow(
+                      key: const Key('notifications-row'),
+                      icon: Icons.notifications_outlined,
+                      title: l.notifications,
+                      value: _notificationsText(
+                        l,
+                        f,
+                        ref.watch(notificationSettingsProvider),
+                      ),
+                      onTap: () => context.open('/notifications/settings'),
+                    ),
+                ],
+                // Hidden while there is only one grade.
+                if (catalog != null && catalog.grades.length > 1)
+                  SettingRow(
+                    key: const Key('grade-row'),
+                    icon: Icons.school_outlined,
+                    title: l.gradeLabel,
+                    value: catalog.needsGrade
+                        ? l.gradePick
+                        : catalog.grade!.name,
+                    onTap: () => showGradeSheet(context),
+                  ),
+                SettingRow(
+                  key: const Key('region-row'),
+                  icon: Icons.place_outlined,
+                  title: l.regionLabel,
+                  value:
+                      regions[ref.watch(regionChoiceProvider)] ?? l.regionPick,
+                  onTap: () => showRegionSheet(context),
+                ),
+                SettingRow(
+                  key: const Key('theme-row'),
+                  icon: Icons.contrast,
+                  title: l.themeLabel,
+                  value: _themeText(l, ref.watch(themeModeProvider)),
+                  onTap: () => showThemeSheet(context),
+                ),
+                SettingRow(
+                  key: const Key('help-row'),
+                  icon: Icons.help_outline,
+                  title: l.helpTitle,
+                  onTap: () => context.open('/help'),
+                ),
+                if (auth is SignedIn)
+                  SettingRow(
+                    key: const Key('account-row'),
+                    icon: Icons.person_outline,
+                    title: l.accountTitle,
+                    onTap: () => context.open('/account'),
+                  ),
+              ],
+            ),
             const SizedBox(height: 24),
             if (ref.watch(appVersionProvider) case final v when v.isNotEmpty)
               Center(
@@ -136,244 +169,92 @@ class ProfileScreen extends ConsumerWidget {
   }
 }
 
-/// "Grade  ·  Grade 9". Hidden while there is only one grade.
-class _GradeRow extends ConsumerWidget {
-  const _GradeRow();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final catalog = ref.watch(visibleCatalogProvider).value;
-    if (catalog == null || catalog.grades.length < 2) return const SizedBox();
-    final l = AppLocalizations.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionLabel(l.gradeLabel),
-        ListTile(
-          key: const Key('grade-row'),
-          contentPadding: EdgeInsets.zero,
-          title: Text(catalog.needsGrade ? l.gradePick : catalog.grade!.name),
-          trailing: Icon(Icons.chevron_right, color: context.ds.muted),
-          onTap: () => showGradeSheet(context),
-        ),
-      ],
-    );
-  }
+/// "On", "Off" or "3 of 4 on", counting only the types the admin has not switched off.
+String _notificationsText(
+  AppLocalizations l,
+  AppFeatures f,
+  NotificationSettings s,
+) {
+  final types = [
+    if (f.notifyNewContent) s.newContent,
+    if (f.notifyNewQuizzes) s.newQuizzes,
+    if (f.notifyDailyReminder) s.dailyReminder,
+    if (f.notifyStreak && f.streaks) s.streak,
+  ];
+  final on = types.where((v) => v).length;
+  if (on == 0) return l.settingOff;
+  return on == types.length
+      ? l.settingOn
+      : l.notificationsSomeOn(on, types.length);
 }
 
-/// "Region  ·  Banaadir".
-class _RegionRow extends ConsumerWidget {
-  const _RegionRow();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = AppLocalizations.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionLabel(l.regionLabel),
-        ListTile(
-          key: const Key('region-row'),
-          contentPadding: EdgeInsets.zero,
-          title: Text(regions[ref.watch(regionChoiceProvider)] ?? l.regionPick),
-          trailing: Icon(Icons.chevron_right, color: context.ds.muted),
-          onTap: () => showRegionSheet(context),
-        ),
-      ],
-    );
-  }
-}
-
-Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
-  final l = AppLocalizations.of(context);
-  final messenger = ScaffoldMessenger.of(context);
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(l.deleteAccountTitle),
-      content: Text(l.deleteAccountBody),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(false),
-          child: Text(l.cancel),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(true),
-          style: TextButton.styleFrom(foregroundColor: ctx.ds.danger),
-          child: Text(l.deleteAccountConfirm),
-        ),
-      ],
-    ),
-  );
-  if (ok != true || !context.mounted) return;
-  try {
-    await deleteAccount(ref);
-  } on ApiException {
-    messenger.showSnackBar(SnackBar(content: Text(l.deleteAccountFailed)));
-  }
-}
-
-/// Support, share, rating and the legal pages.
-class HelpLinks extends ConsumerWidget {
-  const HelpLinks({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = AppLocalizations.of(context);
-    final c = context.ds;
-    final ext = ref.read(externalActionsProvider);
-    final config = ref.watch(configProvider).value ?? AppConfig.fallback;
-    final wa = config.supportWhatsapp?.replaceAll(RegExp(r'\D'), '') ?? '';
-    final email = config.supportEmail?.trim() ?? '';
-    Widget row(String text, IconData icon, VoidCallback onTap) => ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, size: 20, color: c.muted),
-      title: Text(text),
-      onTap: onTap,
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionLabel(l.helpSection),
-        if (wa.isNotEmpty)
-          row(
-            l.supportWhatsapp,
-            Icons.chat_outlined,
-            () => ext.openUrl(Uri.parse('https://wa.me/$wa')),
-          ),
-        if (email.isNotEmpty)
-          row(
-            l.supportEmail,
-            Icons.mail_outline,
-            () => ext.openUrl(
-              Uri(
-                scheme: 'mailto',
-                path: email,
-                query: 'subject=${Uri.encodeComponent('Dugsi Sare')}',
-              ),
-            ),
-          ),
-        if (ref.watch(featuresProvider).shareApp)
-          row(
-            l.shareApp,
-            Icons.share_outlined,
-            () => ext.share(l.shareText(playStoreUrl.toString())),
-          ),
-        row(l.rateApp, Icons.star_outline, () => ext.openUrl(playStoreUrl)),
-        row(
-          l.privacyPolicy,
-          Icons.shield_outlined,
-          () => context.open(
-            '/web',
-            extra: (url: webPage('/privacy'), title: l.privacyPolicy),
-          ),
-        ),
-        row(
-          l.termsOfUse,
-          Icons.description_outlined,
-          () => context.open(
-            '/web',
-            extra: (url: webPage('/terms'), title: l.termsOfUse),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// System / Light / Dark segmented control.
-class ThemePicker extends ConsumerWidget {
-  const ThemePicker({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = AppLocalizations.of(context);
-    final mode = ref.watch(themeModeProvider);
-    final c = context.ds;
-    final items = [
-      (ThemeMode.system, l.themeSystem),
-      (ThemeMode.light, l.themeLight),
-      (ThemeMode.dark, l.themeDark),
-    ];
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: c.hairline),
-      ),
-      child: Row(
-        children: [
-          for (final (m, label) in items)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: m == mode,
-                child: GestureDetector(
-                  onTap: () => ref.read(themeModeProvider.notifier).set(m),
-                  child: Container(
-                    height: 36,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: m == mode ? c.background : Colors.transparent,
-                      borderRadius: BorderRadius.circular(9),
-                      border: m == mode ? Border.all(color: c.hairline) : null,
-                    ),
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: m == mode
-                            ? FontWeight.w600
-                            : FontWeight.w500,
-                        color: m == mode ? c.text : c.muted,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
+String _themeText(AppLocalizations l, ThemeMode mode) => switch (mode) {
+  ThemeMode.system => l.themeSystem,
+  ThemeMode.light => l.themeLight,
+  ThemeMode.dark => l.themeDark,
+};
 
 /// "Premium · Ends 14 Dec 2027", or an offer to get Premium.
-class PremiumRow extends ConsumerWidget {
-  const PremiumRow({super.key});
+class _PremiumRow extends ConsumerWidget {
+  const _PremiumRow();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final c = context.ds;
-    final t = Theme.of(context).textTheme;
     final active = ref.watch(premiumActiveProvider);
     final until = ref.watch(premiumControllerProvider)?.until;
     final config = ref.watch(configProvider).value ?? AppConfig.fallback;
-    String usd(String v) => formatUsd(double.tryParse(v) ?? 0);
-    return ListTile(
+    return SettingRow(
       key: const Key('premium-row'),
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(
-        active ? Icons.workspace_premium : Icons.workspace_premium_outlined,
-        color: c.accent,
-      ),
-      title: Text(
-        active ? l.premiumActive : l.getPremium,
-        style: t.titleMedium!.copyWith(fontWeight: FontWeight.w600),
-      ),
-      subtitle: Text(
-        active && until != null
-            ? l.premiumEnds(formatDate(until))
-            : l.getPremiumSub(
-                usd(config.priceMonthly),
-                usd(config.priceYearly),
-              ),
-        style: t.bodySmall!.copyWith(color: c.muted),
-      ),
-      trailing: Icon(Icons.chevron_right, color: c.muted),
+      icon: active ? Icons.workspace_premium : Icons.workspace_premium_outlined,
+      accent: true,
+      title: active ? l.premiumActive : l.getPremium,
+      value: !active
+          ? l.premiumFrom(formatUsd(double.tryParse(config.priceMonthly) ?? 0))
+          : until == null
+          ? null
+          : l.premiumEnds(formatDate(until)),
       onTap: () => context.open('/premium'),
+    );
+  }
+}
+
+/// System, Light or Dark in a sheet, the current one ticked.
+Future<void> showThemeSheet(BuildContext context) => showModalBottomSheet<void>(
+  context: context,
+  useRootNavigator: true,
+  isScrollControlled: true,
+  useSafeArea: true,
+  backgroundColor: context.ds.background,
+  builder: (_) => const _ThemeSheet(),
+);
+
+class _ThemeSheet extends ConsumerWidget {
+  const _ThemeSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final picked = ref.watch(themeModeProvider);
+    return SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
+        children: [
+          Text(l.themeLabel, style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 8),
+          for (final mode in ThemeMode.values)
+            ChoiceRow(
+              key: Key('theme-option-${mode.name}'),
+              label: _themeText(l, mode),
+              selected: mode == picked,
+              onTap: () {
+                ref.read(themeModeProvider.notifier).set(mode);
+                Navigator.of(context).pop();
+              },
+            ),
+        ],
+      ),
     );
   }
 }

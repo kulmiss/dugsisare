@@ -27,6 +27,7 @@ class Access
         'topics' => self::PREMIUM,
         'mistakes' => self::PREMIUM,
         'saved_questions' => self::FREE,
+        'mixed_exam' => self::PREMIUM,
         'offline_quizzes' => self::PREMIUM,
         'progress' => self::FREE,
         'study_plan' => self::PREMIUM,

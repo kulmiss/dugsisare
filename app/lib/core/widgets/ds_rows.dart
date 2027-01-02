@@ -277,3 +277,111 @@ class LoadError extends StatelessWidget {
     ),
   );
 }
+
+/// Tappable rows in one card, with a line between them.
+class RowsCard extends StatelessWidget {
+  const RowsCard({super.key, required this.rows});
+  final List<Widget> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ds;
+    return Material(
+      color: c.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: c.hairline),
+      ),
+      child: Column(
+        children: [
+          for (final (i, row) in rows.indexed) ...[
+            if (i > 0) const Divider(indent: 50),
+            row,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// "Region      Banaadir >": what it is, how it is set now, and a tap to open it.
+class SettingRow extends StatelessWidget {
+  const SettingRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.value,
+    this.accent = false,
+    this.danger = false,
+    this.opensPage = true,
+  });
+  final IconData icon;
+  final String title;
+  final String? value;
+  final bool accent;
+  final bool danger;
+
+  /// False for a row that does something at once or leaves the app: no arrow.
+  final bool opensPage;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ds;
+    final t = Theme.of(context).textTheme;
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 56),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+              child: Row(
+                children: [
+                  Icon(
+                    icon,
+                    size: 20,
+                    color: danger
+                        ? c.danger
+                        : accent
+                        ? c.accent
+                        : c.muted,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    // With large text or a long value, the value goes under the title.
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 12,
+                      children: [
+                        Text(
+                          title,
+                          style: t.bodyLarge!.copyWith(
+                            fontWeight: accent ? FontWeight.w600 : null,
+                            color: danger ? c.danger : null,
+                          ),
+                        ),
+                        if (value case final v?)
+                          Text(
+                            v,
+                            style: t.bodyMedium!.copyWith(color: c.muted),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (opensPage)
+                    Icon(Icons.chevron_right, size: 20, color: c.muted),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
