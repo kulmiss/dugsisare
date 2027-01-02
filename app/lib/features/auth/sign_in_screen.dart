@@ -10,6 +10,7 @@ import '../../core/router/router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_widgets.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../invite/invites.dart';
 import '../premium/premium_access.dart';
 import 'auth_controller.dart';
 import 'google_auth.dart';
@@ -156,6 +157,8 @@ class _GoogleButtonState extends ConsumerState<GoogleButton> {
     try {
       await app.read(authControllerProvider.notifier).signInWithGoogle();
       widget.onSignedIn?.call();
+      // Came with a friend's link: the free days come before any offer.
+      if (await app.read(invitesProvider).afterSignIn()) return;
       // Show the Premium offer once after sign-in, unless they already have it.
       await app.read(premiumControllerProvider.notifier).refresh();
       final router = app.read(routerProvider);

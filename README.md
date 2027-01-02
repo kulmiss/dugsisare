@@ -29,6 +29,7 @@ Past national exam papers, textbooks and short quizzes. Works offline. No ads.
 - [Release signing (keystore)](docs/release-signing.md)
 - [WaafiPay setup](docs/waafipay.md)
 - [Push notifications (Firebase)](docs/push-notifications.md)
+- [Invite friends](docs/invite-friends.md)
 - [Analytics (Google Analytics for Firebase)](docs/analytics.md)
 - [Google Play update popup](docs/in-app-updates.md)
 - [Launch checklist (Google Play)](docs/play-launch.md)

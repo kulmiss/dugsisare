@@ -6,6 +6,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth/sign_in_screen.dart';
 import '../../features/gate/feature_gate.dart';
+import '../../features/invite/invite_pictures_screen.dart';
+import '../../features/invite/invite_screen.dart';
+import '../../features/invite/invited_screens.dart';
+import '../../features/invite/invites.dart';
 import '../../features/notifications/notification_settings_section.dart';
 import '../../features/notifications/notifications_screen.dart';
 import '../../features/premium/payment_history_screen.dart';
@@ -60,7 +64,9 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final done = ref.read(onboardingDoneProvider);
       final atWelcome = state.matchedLocation == '/welcome';
-      if (!done && !atWelcome) return '/welcome';
+      // A friend's link comes before the welcome pages.
+      final invited = state.matchedLocation.startsWith('/invite');
+      if (!done && !atWelcome && !invited) return '/welcome';
       if (done && atWelcome) return '/home';
       return null;
     },
@@ -71,7 +77,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           onDone: () async {
             await ref.read(onboardingDoneProvider.notifier).finish();
             ref.read(analyticsProvider).event('tutorial_complete');
-            if (context.mounted) context.go('/home');
+            if (!context.mounted) return;
+            context.go('/home');
+            ref.read(invitesProvider).openExam();
           },
         ),
       ),
@@ -86,6 +94,31 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: rootNavigatorKey,
         pageBuilder: (context, state) =>
             const MaterialPage(fullscreenDialog: true, child: PremiumScreen()),
+      ),
+      GoRoute(
+        path: '/invite',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const InviteGate(child: InviteScreen()),
+      ),
+      GoRoute(
+        path: '/invite/pictures',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => InviteGate(
+          child: InvitePicturesScreen(score: state.extra as QuizScore?),
+        ),
+      ),
+      GoRoute(
+        path: '/invited',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => const InvitedScreen(),
+      ),
+      GoRoute(
+        path: '/invite-answer',
+        parentNavigatorKey: rootNavigatorKey,
+        redirect: (context, state) =>
+            state.extra is InviteAnswer ? null : '/home',
+        builder: (context, state) =>
+            InviteAnswerScreen(answer: state.extra! as InviteAnswer),
       ),
       GoRoute(
         path: '/notifications',

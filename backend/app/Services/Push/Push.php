@@ -52,8 +52,11 @@ class Push
         return $sent;
     }
 
-    /** Returns how many phones got it. Tokens Firebase no longer knows are removed. */
-    public function toUser(User $user, string $title, string $body, array $data = []): int
+    /**
+     * Returns how many phones got it. Tokens Firebase no longer knows are removed.
+     * $keep: also in the app's list when no phone got it.
+     */
+    public function toUser(User $user, string $title, string $body, array $data = [], bool $keep = false): int
     {
         $saved = $this->save($title, $body, $data, $data['type'] ?? '', userId: $user->id);
         $sent = 0;
@@ -67,7 +70,7 @@ class Push
             }
         }
 
-        if ($sent === 0) {
+        if ($sent === 0 && ! $keep) {
             $saved->delete();
         }
 

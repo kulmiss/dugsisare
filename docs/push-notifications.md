@@ -43,6 +43,8 @@ students only.
 
 Weeks for streaks run Saturday to Friday, Somalia time.
 
+When a friend joins with an invite link, the student who invited gets "A friend joined with your link". It is always in the list behind the bell, also when phone notifications are off.
+
 A new badge is not sent to the phone. It is only in the list behind the bell in the app.
 
 ## Where sent notifications are kept
