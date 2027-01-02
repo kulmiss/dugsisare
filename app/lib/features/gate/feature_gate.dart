@@ -68,13 +68,14 @@ class FeatureOffView extends StatelessWidget {
   }
 }
 
-/// "4 exams · 1 book" on the Home grid, without what the admin switched off.
+/// "4 exams · 1 book" on the Home grid, without what the admin switched off
+/// and without what the subject does not have yet.
 String subjectCardMetaText(
   AppLocalizations l,
   AppFeatures f, {
   required int exams,
   required int books,
 }) => [
-  if (f.exams || f.quizzes) l.countExams(exams),
-  if (f.textbooks) l.countBooks(books),
+  if ((f.exams || f.quizzes) && exams > 0) l.countExams(exams),
+  if (f.textbooks && books > 0) l.countBooks(books),
 ].join(' · ');

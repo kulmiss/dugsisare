@@ -76,7 +76,48 @@ Future<void> shot(WidgetTester t, String name) => expectLater(
   matchesGoldenFile('phase3/$name.png'),
 );
 
+/// Grade 12 as it is on the server: one exam each, no textbooks.
+final grade12Json = {
+  'grades': [
+    {
+      'id': 5,
+      'name': 'Grade 12',
+      'subjects': [
+        for (final (i, (name, icon)) in const [
+          ('Mathematics', 'math'),
+          ('Physics', 'physics'),
+          ('Chemistry', 'chemistry'),
+          ('Biology', 'biology'),
+          ('English', 'language'),
+          ('Arabic', 'language'),
+          ('Islamic Studies', 'islamic'),
+          ('History', 'history'),
+          ('Geography', 'geography'),
+        ].indexed)
+          {
+            'id': 41 + i,
+            'name': name,
+            'icon': icon,
+            'exam_count': 1,
+            'book_count': 0,
+            'quiz_count': 1,
+          },
+      ],
+    },
+  ],
+};
+
 void main() {
+  testWidgets('home, every Grade 12 subject', (t) async {
+    await pumpApp(
+      t,
+      prefs: signedInPrefs,
+      api: api()..on('GET', '/catalog', (_) => (200, grade12Json)),
+      screen: const Size(390, 1100),
+    );
+    await shot(t, 'home_grade12_light');
+  });
+
   for (final mode in [ThemeMode.light, ThemeMode.dark]) {
     final m = mode.name;
 

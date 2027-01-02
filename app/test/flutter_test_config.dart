@@ -14,6 +14,9 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
     jakarta.addFont(_load('assets/fonts/PlusJakartaSans-$w.ttf'));
   }
   await jakarta.load();
+  await (FontLoader(
+    'SubjectIcons',
+  )..addFont(_load('assets/fonts/SubjectIcons.ttf'))).load();
 
   final root = Platform.environment['FLUTTER_ROOT'];
   if (root != null) {

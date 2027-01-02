@@ -159,6 +159,16 @@ void main() {
         ...signedInPrefs,
         'downloads_index': jsonEncode({
           'solution:11': {'item': item, 'bytes': 4, 'saved_at': '2026-12-01'},
+          'textbook:21': {
+            'item': {
+              ...item,
+              'kind': 'textbook',
+              'id': 21,
+              'title': 'Mathematics Student Book 4',
+            },
+            'bytes': 4,
+            'saved_at': '2026-12-01',
+          },
         }),
       },
       api: api(),

@@ -384,7 +384,7 @@ class SubjectGrid extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(subjectIcon(s.icon), size: 18, color: context.ds.text),
+            Icon(subjectIcon(s.icon, s.name), size: 18, color: context.ds.text),
             const SizedBox(height: 18),
             Text(
               s.name,

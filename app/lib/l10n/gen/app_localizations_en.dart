@@ -1639,7 +1639,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportOther => 'Something else';
 
   @override
-  String get reportThanks => 'Thank you. A teacher will check this question.';
+  String get reportThanks => 'Thank you. We will check this question.';
 
   @override
   String get reportLater => 'Saved. We send it when you have internet.';

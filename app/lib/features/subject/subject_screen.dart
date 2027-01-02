@@ -142,7 +142,7 @@ class _SubjectScreenState extends ConsumerState<SubjectScreen> {
       alignment: Alignment.centerLeft,
       child: icon == null
           ? const SizedBox(height: 22)
-          : Icon(subjectIcon(icon), size: 22, color: context.ds.text),
+          : Icon(subjectIcon(icon, name), size: 22, color: context.ds.text),
     ),
     const SizedBox(height: 10),
     Text(
@@ -162,16 +162,24 @@ class _SubjectScreenState extends ConsumerState<SubjectScreen> {
     final f = ref.watch(featuresProvider);
     final exams = s.examsFor(f);
     final hasQuizzes = f.quizzes && s.quizzes.isNotEmpty;
-    // Only what the admin has switched on gets a tab. Topics and My mistakes come from
-    // the exam questions, so a subject without any has neither.
+    final hasBooks = f.textbooks && s.textbooks.isNotEmpty;
+    final examsOn = f.exams || f.quizzes;
+    // Only what the admin has switched on, and the subject has, gets a tab. Topics and My mistakes come from
+    // the exam questions, so a subject without any has neither. An empty subject keeps
+    // one tab, which says that there is nothing yet.
     final tabs = [
-      if (f.exams || f.quizzes) SubjectTab.exams,
+      if (examsOn && (exams.isNotEmpty || !hasBooks)) SubjectTab.exams,
       if (f.topics && hasQuizzes) SubjectTab.topics,
       if (f.mistakes && hasQuizzes) SubjectTab.mistakes,
-      if (f.textbooks) SubjectTab.textbooks,
+      if (hasBooks || f.textbooks && !examsOn) SubjectTab.textbooks,
     ];
     if (tabs.isEmpty) return const FeatureOffView(showBack: true);
     final tab = tabs.contains(_tab) ? _tab! : tabs.first;
+    final counts = [
+      if (exams.isNotEmpty) l.countExams(exams.length),
+      if (hasQuizzes) l.countQuestions(s.questionCount),
+      if (hasBooks) l.countBooks(s.textbooks.length),
+    ];
     final list = RefreshIndicator(
       onRefresh: () =>
           ref.read(subjectProvider(widget.subjectId).notifier).reload(),
@@ -179,15 +187,10 @@ class _SubjectScreenState extends ConsumerState<SubjectScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         children: [
           ..._header(context, name: s.name, icon: s.icon),
-          const SizedBox(height: 6),
-          Text(
-            [
-              if (f.exams || f.quizzes) l.countExams(exams.length),
-              if (hasQuizzes) l.countQuestions(s.questionCount),
-              if (f.textbooks) l.countBooks(s.textbooks.length),
-            ].join(' · '),
-            style: t.bodySmall,
-          ),
+          if (counts.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(counts.join(' · '), style: t.bodySmall),
+          ],
           if (f.offlineQuizzes && hasQuizzes) ...[
             const SizedBox(height: 14),
             OfflineCard(subject: s),
