@@ -74,14 +74,8 @@
       }
     }
   },
-  "premiumFrom": "From {price}",
-  "@premiumFrom": {
-    "placeholders": {
-      "price": {
-        "type": "String"
-      }
-    }
-  },
+  "freePlan": "Free plan",
+  "notSignedIn": "You are not signed in",
   "themeSystem": "System",
   "themeLight": "Light",
   "themeDark": "Dark",

@@ -87,6 +87,17 @@ void main() {
       await shot(t, 'profile_theme_$m');
     });
 
+    testWidgets('profile signed out $m', (t) async {
+      await pumpApp(
+        t,
+        prefs: const {'onboarding_done': true},
+        api: api(),
+        themeMode: mode,
+        location: '/profile',
+      );
+      await shot(t, 'profile_signed_out_$m');
+    });
+
     for (final page in ['account', 'help', 'notifications/settings']) {
       final name = page.replaceAll('/', '_');
       testWidgets('$name $m', (t) async {

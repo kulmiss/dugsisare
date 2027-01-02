@@ -280,8 +280,11 @@ class LoadError extends StatelessWidget {
 
 /// Tappable rows in one card, with a line between them.
 class RowsCard extends StatelessWidget {
-  const RowsCard({super.key, required this.rows});
+  const RowsCard({super.key, required this.rows, this.indent = 50});
   final List<Widget> rows;
+
+  /// Where the lines start: under the titles, past the icons.
+  final double indent;
 
   @override
   Widget build(BuildContext context) {
@@ -296,7 +299,7 @@ class RowsCard extends StatelessWidget {
       child: Column(
         children: [
           for (final (i, row) in rows.indexed) ...[
-            if (i > 0) const Divider(indent: 50),
+            if (i > 0) Divider(indent: indent),
             row,
           ],
         ],
@@ -369,7 +372,9 @@ class SettingRow extends StatelessWidget {
                         if (value case final v?)
                           Text(
                             v,
-                            style: t.bodyMedium!.copyWith(color: c.muted),
+                            style: t.bodyMedium!.copyWith(
+                              color: accent ? c.accent : c.muted,
+                            ),
                           ),
                       ],
                     ),

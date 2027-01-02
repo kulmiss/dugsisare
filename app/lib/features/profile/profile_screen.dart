@@ -13,6 +13,7 @@ import '../../core/widgets/ds_widgets.dart';
 import '../../core/widgets/format.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../auth/auth_controller.dart';
+import '../auth/auth_models.dart';
 import '../auth/sign_in_screen.dart';
 import '../grade/grade_picker.dart';
 import '../invite/invites.dart';
@@ -24,7 +25,7 @@ import '../region/region_controller.dart';
 import '../region/region_sheet.dart';
 import '../shell/app_shell.dart';
 
-/// Who is signed in, and one short list. Each row shows its setting; a tap opens it.
+/// A card for the student, and one short list. Each row shows its setting; a tap opens it.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -42,53 +43,15 @@ class ProfileScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           children: [
-            if (auth is SignedIn) ...[
-              const SizedBox(height: 24),
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 24,
-                    backgroundColor: c.surface,
-                    child: Text(
-                      auth.user.initials,
-                      style: t.titleSmall!.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          auth.user.name,
-                          // Already big: larger still would split a long name.
-                          textScaler: MediaQuery.textScalerOf(context)
-                              .clamp(maxScaleFactor: 1.5),
-                          style: t.titleLarge!.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        Text(auth.user.email, style: t.bodySmall),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ] else ...[
-              PageTitle(l.profileTitle),
-              Text(l.signInBody, style: t.bodyMedium!.copyWith(color: c.muted)),
-              const SizedBox(height: 16),
-              const GoogleButton(),
-            ],
-            const SizedBox(height: 20),
+            PageTitle(l.profileTitle),
+            const SizedBox(height: 8),
+            if (auth is SignedIn)
+              _StudentCard(user: auth.user)
+            else
+              const _SignInCard(),
+            const SizedBox(height: 16),
             RowsCard(
               rows: [
-                if (auth is SignedIn) ...[
-                  if (f.premiumPurchase || ref.watch(premiumActiveProvider))
-                    const _PremiumRow(),
-                ],
                 if (ref.watch(inviteTermsProvider) != null)
                   SettingRow(
                     key: const Key('invite-row'),
@@ -205,27 +168,158 @@ String _themeText(AppLocalizations l, ThemeMode mode) => switch (mode) {
   ThemeMode.dark => l.themeDark,
 };
 
-/// "Premium · Ends 14 Dec 2027", or an offer to get Premium.
-class _PremiumRow extends ConsumerWidget {
-  const _PremiumRow();
+/// The round picture of the student, with the initials until it is there or offline.
+class _Avatar extends StatelessWidget {
+  const _Avatar({this.photo, required this.child});
+  final String? photo;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = photo ?? '';
+    return CircleAvatar(
+      radius: 30,
+      backgroundColor: context.ds.accentSoft,
+      foregroundImage: url.isEmpty ? null : NetworkImage(url),
+      onForegroundImageError: url.isEmpty ? null : (_, _) {},
+      child: child,
+    );
+  }
+}
+
+/// Who is signed in, which opens Account, and the plan, which opens Premium.
+class _StudentCard extends ConsumerWidget {
+  const _StudentCard({required this.user});
+  final AppUser user;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.ds;
+    final t = Theme.of(context).textTheme;
+    final showPlan =
+        ref.watch(featuresProvider).premiumPurchase ||
+        ref.watch(premiumActiveProvider);
+    return RowsCard(
+      key: const Key('student-card'),
+      indent: 0,
+      rows: [
+        MergeSemantics(
+          child: Semantics(
+            button: true,
+            child: InkWell(
+              key: const Key('student-card-account'),
+              onTap: () => context.open('/account'),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 18, 12, 18),
+                child: Row(
+                  children: [
+                    _Avatar(
+                      photo: user.avatarUrl,
+                      child: Text(
+                        user.initials,
+                        style: t.titleLarge!.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: c.accent,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            user.name,
+                            // Already big: larger still would split a long name.
+                            textScaler: MediaQuery.textScalerOf(context)
+                                .clamp(maxScaleFactor: 1.2),
+                            style: t.titleLarge!.copyWith(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(user.email, style: t.bodySmall),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, size: 20, color: c.muted),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (showPlan) const _PlanRow(),
+      ],
+    );
+  }
+}
+
+/// "Premium · Ends 14 Dec 2027", or "Free plan · Get Premium".
+class _PlanRow extends ConsumerWidget {
+  const _PlanRow();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final active = ref.watch(premiumActiveProvider);
     final until = ref.watch(premiumControllerProvider)?.until;
-    final config = ref.watch(configProvider).value ?? AppConfig.fallback;
-    return SettingRow(
-      key: const Key('premium-row'),
-      icon: active ? Icons.workspace_premium : Icons.workspace_premium_outlined,
-      accent: true,
-      title: active ? l.premiumActive : l.getPremium,
-      value: !active
-          ? l.premiumFrom(formatUsd(double.tryParse(config.priceMonthly) ?? 0))
-          : until == null
-          ? null
-          : l.premiumEnds(formatDate(until)),
-      onTap: () => context.open('/premium'),
+    return Material(
+      color: context.ds.accentSoft,
+      child: SettingRow(
+        key: const Key('premium-row'),
+        icon: active
+            ? Icons.workspace_premium
+            : Icons.workspace_premium_outlined,
+        accent: true,
+        title: active ? l.premiumActive : l.freePlan,
+        value: !active
+            ? l.getPremium
+            : until == null
+            ? null
+            : l.premiumEnds(formatDate(until)),
+        onTap: () => context.open('/premium'),
+      ),
+    );
+  }
+}
+
+/// The same card before sign-in: what it is for, and the Google button.
+class _SignInCard extends StatelessWidget {
+  const _SignInCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    final c = context.ds;
+    return Hairline(
+      key: const Key('sign-in-card'),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              _Avatar(
+                child: Icon(Icons.person_outline, size: 28, color: c.accent),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l.notSignedIn, style: t.titleMedium),
+                    const SizedBox(height: 2),
+                    Text(l.signInBody, style: t.bodySmall),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const GoogleButton(),
+        ],
+      ),
     );
   }
 }

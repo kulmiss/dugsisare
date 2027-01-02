@@ -185,9 +185,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String premiumFrom(String price) {
-    return 'From $price';
-  }
+  String get freePlan => 'Free plan';
+
+  @override
+  String get notSignedIn => 'You are not signed in';
 
   @override
   String get themeSystem => 'System';
