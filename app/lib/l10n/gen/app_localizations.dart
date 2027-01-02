@@ -1831,6 +1831,90 @@ abstract class AppLocalizations {
   /// **'My mistakes'**
   String get tabMistakes;
 
+  /// No description provided for @tabSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get tabSaved;
+
+  /// No description provided for @saveQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Save question'**
+  String get saveQuestion;
+
+  /// No description provided for @unsaveQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from Saved'**
+  String get unsaveQuestion;
+
+  /// No description provided for @savedFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Find it in the Saved tab of this subject.'**
+  String get savedFirst;
+
+  /// No description provided for @savedRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from Saved'**
+  String get savedRemoved;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @savedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions stay here until you take them out.'**
+  String get savedHelp;
+
+  /// No description provided for @savedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved questions'**
+  String get savedEmpty;
+
+  /// No description provided for @savedEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the bookmark on a question to study it again later.'**
+  String get savedEmptyBody;
+
+  /// No description provided for @signInToSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to save questions and study them again later.'**
+  String get signInToSaved;
+
+  /// No description provided for @savedGateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep questions for later'**
+  String get savedGateTitle;
+
+  /// No description provided for @savedGateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Save any question with the bookmark, and practise your saved questions before the exam.'**
+  String get savedGateBody;
+
+  /// No description provided for @savedLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 saved question is in a Premium exam} other{{count} saved questions are in Premium exams}}'**
+  String savedLocked(int count);
+
+  /// No description provided for @savedOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more needs internet the first time} other{{count} more need internet the first time}}'**
+  String savedOffline(int count);
+
   /// No description provided for @countQuestions.
   ///
   /// In en, this message translates to:

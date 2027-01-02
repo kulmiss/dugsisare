@@ -36,7 +36,7 @@ class ProgressController extends Controller
     {
         $data = $request->validate([
             'client_id' => ['required', 'uuid'],
-            // By topic, from My mistakes or a mixed exam: the questions come from many exams of one subject.
+            // By topic, from My mistakes, from Saved questions or a mixed exam: the questions come from many exams of one subject.
             'mode' => ['required', Rule::in(['practice', 'exam', ...QuizAttempt::MIXED])],
             'quiz_id' => ['required_if:mode,practice,exam', 'nullable', 'integer'],
             'subject_id' => ['required_if:mode,'.implode(',', QuizAttempt::MIXED), 'nullable', 'integer'],
@@ -94,6 +94,7 @@ class ProgressController extends Controller
                     'quiz_title' => match ($data['mode']) {
                         'topic' => $marked[0]['topic'],
                         'mistakes' => 'My mistakes',
+                        'saved' => 'Saved questions',
                         QuizAttempt::MIXED_EXAM => 'Mixed exam',
                         default => $quiz->title,
                     },
@@ -157,7 +158,7 @@ class ProgressController extends Controller
      */
     private function mixedQuestions(array $data, bool $hadPremium): Collection
     {
-        $section = ['topic' => 'topics', 'mistakes' => 'mistakes', QuizAttempt::MIXED_EXAM => 'mixed_exam'][$data['mode']];
+        $section = ['topic' => 'topics', 'mistakes' => 'mistakes', 'saved' => 'saved_questions', QuizAttempt::MIXED_EXAM => 'mixed_exam'][$data['mode']];
         if (! $hadPremium && $this->access->isPremium($section)) {
             throw new ApiError('premium_required', 'This is for Premium members.', 402);
         }

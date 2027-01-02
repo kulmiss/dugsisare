@@ -46,7 +46,7 @@ class QuizAttemptsTable
                 TextColumn::make('completed_at')->label('Done')->dateTime('d M Y H:i', config('dugsi.timezone'))->sortable(),
             ])
             ->filters([
-                SelectFilter::make('mode')->options(['practice' => 'Practice', 'exam' => 'Exam', 'topic' => 'Topic', 'mistakes' => 'My mistakes', 'mixed' => 'Mixed exam']),
+                SelectFilter::make('mode')->options(['practice' => 'Practice', 'exam' => 'Exam', 'topic' => 'Topic', 'mistakes' => 'My mistakes', 'saved' => 'Saved questions', 'mixed' => 'Mixed exam']),
             ]);
     }
 }

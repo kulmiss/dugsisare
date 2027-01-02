@@ -1,12 +1,13 @@
 import 'quiz_models.dart';
 
-/// Practice and exam: one exam. Topic, mistakes and mixed (a timed exam): questions of
-/// several exams together.
+/// Practice and exam: one exam. Topic, mistakes, saved and mixed (a timed exam): questions
+/// of several exams together.
 enum QuizMode {
   practice,
   exam,
   topic,
   mistakes,
+  saved,
   mixed;
 
   /// Exam mode keeps the answers hidden until the end.

@@ -41,6 +41,8 @@ class QuizQuestion {
     this.topic,
     this.image,
     this.year,
+    this.quizId = 0,
+    this.subjectId = 0,
   });
   final int id;
   final String prompt;
@@ -59,22 +61,32 @@ class QuizQuestion {
   /// The year of its exam, for questions of several exams together.
   final int? year;
 
-  factory QuizQuestion.fromJson(Map<String, dynamic> j, {int? year}) =>
-      QuizQuestion(
-        id: j['id'] as int,
-        prompt: j['prompt'] as String,
-        options: (j['options'] as List).map((e) => e.toString()).toList(),
-        correctIndex: j['correct_index'] as int,
-        explanation: j['explanation'] as String?,
-        steps: ((j['steps'] as List?) ?? const []).map((e) => '$e').toList(),
-        number: (j['number'] as num?)?.toInt(),
-        topic: switch (j['topic']) {
-          final String t when t.isNotEmpty => t,
-          _ => null,
-        },
-        image: QuizImage.fromJson(j['image']),
-        year: year,
-      );
+  /// Where it comes from, to find it again once it is saved.
+  final int quizId;
+  final int subjectId;
+
+  factory QuizQuestion.fromJson(
+    Map<String, dynamic> j, {
+    int? year,
+    int quizId = 0,
+    int subjectId = 0,
+  }) => QuizQuestion(
+    id: j['id'] as int,
+    prompt: j['prompt'] as String,
+    options: (j['options'] as List).map((e) => e.toString()).toList(),
+    correctIndex: j['correct_index'] as int,
+    explanation: j['explanation'] as String?,
+    steps: ((j['steps'] as List?) ?? const []).map((e) => '$e').toList(),
+    number: (j['number'] as num?)?.toInt(),
+    topic: switch (j['topic']) {
+      final String t when t.isNotEmpty => t,
+      _ => null,
+    },
+    image: QuizImage.fromJson(j['image']),
+    year: year,
+    quizId: quizId,
+    subjectId: subjectId,
+  );
 }
 
 class QuizData {
@@ -103,9 +115,11 @@ class QuizData {
 
   factory QuizData.fromJson(Map<String, dynamic> j) {
     final year = (j['year'] as num?)?.toInt();
+    final id = j['id'] as int;
+    final subjectId = (j['subject_id'] as int?) ?? 0;
     return QuizData(
-      id: j['id'] as int,
-      subjectId: (j['subject_id'] as int?) ?? 0,
+      id: id,
+      subjectId: subjectId,
       examId: j['exam_id'] as int?,
       title: j['title'] as String,
       year: year,
@@ -114,7 +128,14 @@ class QuizData {
       total: (j['total'] as num?)?.toInt(),
       questions: (j['questions'] as List)
           .cast<Map<String, dynamic>>()
-          .map((q) => QuizQuestion.fromJson(q, year: year))
+          .map(
+            (q) => QuizQuestion.fromJson(
+              q,
+              year: year,
+              quizId: id,
+              subjectId: subjectId,
+            ),
+          )
           .toList(),
     );
   }

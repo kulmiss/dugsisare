@@ -115,6 +115,27 @@ class SubjectQuestions {
   }
 }
 
+/// A quiz from the phone, or else from the server. Null when neither has it.
+Future<QuizData?> loadQuiz(ContentRepository repo, String path) async {
+  final copy = repo.saved(path);
+  if (copy != null) {
+    try {
+      final data = QuizData.fromJson(copy.data);
+      // A corrected question is there the next time.
+      unawaited(repo.fetch(path).then((_) {}, onError: (_) {}));
+      return data;
+    } catch (_) {
+      // A damaged copy: ask the server.
+    }
+  }
+  try {
+    final fresh = await repo.fetch(path, ignoreCopy: true);
+    return QuizData.fromJson(fresh.data);
+  } on ApiException {
+    return null;
+  }
+}
+
 final subjectQuestionsProvider = FutureProvider.autoDispose
     .family<SubjectQuestions, int>((ref, subjectId) async {
       final repo = ref.watch(contentRepositoryProvider);
@@ -124,29 +145,10 @@ final subjectQuestionsProvider = FutureProvider.autoDispose
       );
       final open = subject.openQuizzes(premium: premium);
 
-      Future<QuizData?> load(QuizSummary q) async {
-        final path = '/quizzes/${q.id}';
-        final copy = repo.saved(path);
-        if (copy != null) {
-          try {
-            final data = QuizData.fromJson(copy.data);
-            // A corrected question is there the next time.
-            unawaited(repo.fetch(path).then((_) {}, onError: (_) {}));
-            return data;
-          } catch (_) {
-            // A damaged copy: ask the server.
-          }
-        }
-        try {
-          final fresh = await repo.fetch(path, ignoreCopy: true);
-          return QuizData.fromJson(fresh.data);
-        } on ApiException {
-          return null;
-        }
-      }
-
       // All at once: waiting for them one by one is slow on a slow connection.
-      final loaded = await Future.wait(open.map(load));
+      final loaded = await Future.wait(
+        open.map((q) => loadQuiz(repo, '/quizzes/${q.id}')),
+      );
       return SubjectQuestions(
         questions: [for (final q in loaded) ...?q?.questions],
         missing: loaded.where((q) => q == null).length,

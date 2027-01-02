@@ -10,6 +10,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../progress/badge_widgets.dart';
 import 'question_view.dart';
 import 'quiz_engine.dart';
+import 'save_button.dart';
 
 /// Score, time, topics and what to fix, after an exam quiz.
 class ResultView extends StatelessWidget {
@@ -379,10 +380,15 @@ class _AnswersPageState extends State<AnswersPage> {
               ),
             ),
             const SizedBox(width: 8),
-            Icon(
-              open ? Icons.expand_less : Icons.expand_more,
-              size: 18,
-              color: c.muted,
+            Column(
+              children: [
+                Icon(
+                  open ? Icons.expand_less : Icons.expand_more,
+                  size: 18,
+                  color: c.muted,
+                ),
+                SaveButton(q),
+              ],
             ),
           ],
         ),

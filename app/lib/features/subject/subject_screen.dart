@@ -17,11 +17,13 @@ import '../gate/no_internet.dart';
 import '../premium/premium_access.dart';
 import '../quiz/mistakes.dart';
 import '../quiz/offline_subjects.dart';
+import '../quiz/saved_questions.dart';
+import 'saved_tab.dart';
 import 'item_row.dart';
 import 'subject_tabs.dart';
 
 /// The tabs of a subject. The name is also what "?tab=" in the address says.
-enum SubjectTab { exams, topics, mistakes, textbooks }
+enum SubjectTab { exams, topics, mistakes, saved, textbooks }
 
 class SubjectScreen extends ConsumerStatefulWidget {
   const SubjectScreen({super.key, required this.subjectId, this.tab});
@@ -164,13 +166,14 @@ class _SubjectScreenState extends ConsumerState<SubjectScreen> {
     final hasQuizzes = f.quizzes && s.quizzes.isNotEmpty;
     final hasBooks = f.textbooks && s.textbooks.isNotEmpty;
     final examsOn = f.exams || f.quizzes;
-    // Only what the admin has switched on, and the subject has, gets a tab. Topics and My mistakes come from
-    // the exam questions, so a subject without any has neither. An empty subject keeps
+    // Only what the admin has switched on, and the subject has, gets a tab. Topics, My mistakes
+    // and Saved come from the exam questions, so a subject without any has none of them. An empty subject keeps
     // one tab, which says that there is nothing yet.
     final tabs = [
       if (examsOn && (exams.isNotEmpty || !hasBooks)) SubjectTab.exams,
       if (f.topics && hasQuizzes) SubjectTab.topics,
       if (f.mistakes && hasQuizzes) SubjectTab.mistakes,
+      if (f.savedQuestions && hasQuizzes) SubjectTab.saved,
       if (hasBooks || f.textbooks && !examsOn) SubjectTab.textbooks,
     ];
     if (tabs.isEmpty) return const FeatureOffView(showBack: true);
@@ -204,6 +207,7 @@ class _SubjectScreenState extends ConsumerState<SubjectScreen> {
                     SubjectTab.exams => l.tabExams,
                     SubjectTab.topics => l.tabTopics,
                     SubjectTab.mistakes => l.tabMistakes,
+                    SubjectTab.saved => l.tabSaved,
                     SubjectTab.textbooks => l.tabTextbooks,
                   },
               ],
@@ -211,6 +215,9 @@ class _SubjectScreenState extends ConsumerState<SubjectScreen> {
               onChanged: (i) {
                 setState(() => _tab = tabs[i]);
                 if (tabs[i] == SubjectTab.mistakes) _refreshMistakes();
+                if (tabs[i] == SubjectTab.saved) {
+                  ref.read(savedQuestionsProvider.notifier).sync();
+                }
               },
             ),
           const SizedBox(height: 8),
@@ -218,6 +225,7 @@ class _SubjectScreenState extends ConsumerState<SubjectScreen> {
             SubjectTab.exams => _exams(l, f, s, exams),
             SubjectTab.topics => [TopicsTab(subject: s)],
             SubjectTab.mistakes => [MistakesTab(subject: s)],
+            SubjectTab.saved => [SavedTab(subject: s)],
             SubjectTab.textbooks => _textbooks(l, s),
           },
           const SizedBox(height: 24),
@@ -228,6 +236,7 @@ class _SubjectScreenState extends ConsumerState<SubjectScreen> {
       children: [
         Expanded(child: list),
         if (tab == SubjectTab.mistakes) PractiseMistakesButton(subject: s),
+        if (tab == SubjectTab.saved) PractiseSavedButton(subject: s),
       ],
     );
   }

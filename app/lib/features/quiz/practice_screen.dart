@@ -23,22 +23,27 @@ import 'question_view.dart';
 import 'quiz_content.dart';
 import 'quiz_engine.dart';
 import 'quiz_models.dart';
+import 'saved_questions.dart';
 
-/// Questions of one topic, or from My mistakes, from the exams of every year.
+/// Questions of one topic, My mistakes or Saved questions, from the exams of every year.
 /// There is no score at the end: each answer counts when the student leaves.
 class PracticeScreen extends ConsumerStatefulWidget {
   const PracticeScreen({
     super.key,
     required this.subjectId,
     this.topic,
+    this.saved = false,
     this.questionId,
   });
   final int subjectId;
 
-  /// Null for My mistakes.
+  /// Null for My mistakes and Saved questions.
   final String? topic;
 
-  /// Only this question of My mistakes.
+  /// Saved questions.
+  final bool saved;
+
+  /// Only this question of My mistakes or Saved questions.
   final int? questionId;
 
   @override
@@ -55,6 +60,12 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
   bool _saved = false;
 
   bool get _isTopic => widget.topic != null;
+
+  QuizMode get _mode => widget.saved
+      ? QuizMode.saved
+      : _isTopic
+      ? QuizMode.topic
+      : QuizMode.mistakes;
 
   @override
   void didChangeDependencies() {
@@ -97,17 +108,9 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
   void _leave() => context.canPop() ? context.pop() : context.go('/home');
 
   /// The questions are picked once: getting one right must not change the list half way.
-  void _start(SubjectQuestions all) {
-    final list = _isTopic
-        ? all.ofTopic(widget.topic!)
-        : all.withIds([
-            if (widget.questionId case final id?)
-              id
-            else
-              ...ref.read(mistakesProvider(widget.subjectId)),
-          ]);
+  void _start(List<QuizQuestion> list) {
     if (list.isEmpty) return;
-    final mode = _isTopic ? QuizMode.topic : QuizMode.mistakes;
+    final mode = _mode;
     final questions = list.take(_most).toList();
     _session = QuizSession(
       QuizData(
@@ -147,7 +150,10 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
     ];
     return QuestionView(
       session: s,
-      label: [widget.topic ?? l.tabMistakes, ...source].join(' · '),
+      label: [
+        widget.topic ?? (widget.saved ? l.tabSaved : l.tabMistakes),
+        ...source,
+      ].join(' · '),
       lastLabel: l.done,
       onChoose: (i) => setState(() => s.choose(i)),
       onNext: () {
@@ -174,23 +180,26 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
       ]);
     }
     final access = ref.watch(accessProvider);
-    final needsPremium = _isTopic
-        ? access.topicsPremium
-        : access.mistakesPremium;
+    final needsPremium = switch (_mode) {
+      QuizMode.saved => access.savedPremium,
+      QuizMode.topic => access.topicsPremium,
+      _ => access.mistakesPremium,
+    };
     if (needsPremium && !ref.watch(premiumActiveProvider)) return _gate(l);
-    switch (ref.watch(subjectQuestionsProvider(widget.subjectId))) {
+    switch (_questions()) {
       case AsyncData(:final value):
-        _start(value);
+        _start(value.questions);
         if (_session case final s?) return _question(l, s);
         if (value.missing > 0) return NoInternetView(onRetry: _retry);
         // Every question of this topic is in an exam for Premium students.
         if (value.locked > 0) return _gate(l);
+        final (title, body) = switch (_mode) {
+          QuizMode.saved => (l.savedEmpty, l.savedEmptyBody),
+          QuizMode.topic => (l.itemsEmpty, l.nothingYetBody),
+          _ => (l.mistakesEmpty, l.mistakesEmptyBody),
+        };
         return _page([
-          EmptyState(
-            icon: Icons.inbox_outlined,
-            title: _isTopic ? l.itemsEmpty : l.mistakesEmpty,
-            body: _isTopic ? l.nothingYetBody : l.mistakesEmptyBody,
-          ),
+          EmptyState(icon: Icons.inbox_outlined, title: title, body: body),
         ]);
       case AsyncError():
         return NoInternetView(onRetry: _retry);
@@ -199,17 +208,55 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
     }
   }
 
+  /// What to practise, and how many exams or questions are missing or locked.
+  AsyncValue<({List<QuizQuestion> questions, int missing, int locked})>
+  _questions() {
+    final only = widget.questionId;
+    if (widget.saved) {
+      return ref
+          .watch(savedListProvider(widget.subjectId))
+          .whenData(
+            (s) => (
+              questions: [
+                for (final q in s.questions)
+                  if (only == null || q.id == only) q,
+              ],
+              missing: s.missing,
+              locked: s.locked,
+            ),
+          );
+    }
+    return ref
+        .watch(subjectQuestionsProvider(widget.subjectId))
+        .whenData(
+          (all) => (
+            questions: _isTopic
+                ? all.ofTopic(widget.topic!)
+                : all.withIds(
+                    only == null
+                        ? ref.read(mistakesProvider(widget.subjectId))
+                        : [only],
+                  ),
+            missing: all.missing,
+            locked: all.locked,
+          ),
+        );
+  }
+
   void _retry() {
     ref.invalidate(subjectProvider(widget.subjectId));
     ref.invalidate(subjectQuestionsProvider(widget.subjectId));
+    retrySaved(ref, widget.subjectId);
   }
 
-  Widget _gate(AppLocalizations l) => _page([
-    PremiumGate(
-      title: _isTopic ? l.topicsGateTitle : l.mistakesGateTitle,
-      body: _isTopic ? l.topicsGateBody : l.mistakesGateBody,
-    ),
-  ]);
+  Widget _gate(AppLocalizations l) {
+    final (title, body) = switch (_mode) {
+      QuizMode.saved => (l.savedGateTitle, l.savedGateBody),
+      QuizMode.topic => (l.topicsGateTitle, l.topicsGateBody),
+      _ => (l.mistakesGateTitle, l.mistakesGateBody),
+    };
+    return _page([PremiumGate(title: title, body: body)]);
+  }
 
   Widget _page(List<Widget> children) => ListView(
     padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),

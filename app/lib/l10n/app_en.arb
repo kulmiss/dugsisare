@@ -685,6 +685,34 @@
   },
   "tabTopics": "Topics",
   "tabMistakes": "My mistakes",
+  "tabSaved": "Saved",
+  "saveQuestion": "Save question",
+  "unsaveQuestion": "Remove from Saved",
+  "savedFirst": "Saved. Find it in the Saved tab of this subject.",
+  "savedRemoved": "Removed from Saved",
+  "undo": "Undo",
+  "savedHelp": "Questions stay here until you take them out.",
+  "savedEmpty": "No saved questions",
+  "savedEmptyBody": "Tap the bookmark on a question to study it again later.",
+  "signInToSaved": "Sign in to save questions and study them again later.",
+  "savedGateTitle": "Keep questions for later",
+  "savedGateBody": "Save any question with the bookmark, and practise your saved questions before the exam.",
+  "savedLocked": "{count, plural, =1{1 saved question is in a Premium exam} other{{count} saved questions are in Premium exams}}",
+  "@savedLocked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "savedOffline": "{count, plural, =1{1 more needs internet the first time} other{{count} more need internet the first time}}",
+  "@savedOffline": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "countQuestions": "{count, plural, =1{1 question} other{{count} questions}}",
   "@countQuestions": {
     "placeholders": {

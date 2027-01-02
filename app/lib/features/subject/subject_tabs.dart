@@ -543,42 +543,11 @@ class MistakesTab extends ConsumerWidget {
         ),
         for (final (i, q) in questions.take(_shown).indexed) ...[
           if (i > 0) const Divider(),
-          InkWell(
+          QuestionRow(
+            question: q,
             onTap: () =>
                 context.open('/practice/${subject.id}?question=${q.id}'),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        MathText(
-                          q.prompt,
-                          maxLines: 3,
-                          style: t.bodyMedium!.copyWith(
-                            fontWeight: FontWeight.w500,
-                            height: 1.5,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          [
-                            ?q.topic,
-                            if (q.year != null && q.number != null)
-                              l.questionSource('${q.year}', q.number!),
-                          ].join(' · '),
-                          style: t.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Icon(Icons.chevron_right, size: 18, color: c.muted),
-                ],
-              ),
-            ),
+            trailing: Icon(Icons.chevron_right, size: 18, color: c.muted),
           ),
         ],
         if (questions.length > _shown)
@@ -590,6 +559,62 @@ class MistakesTab extends ConsumerWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// One question in My mistakes or Saved: its text, topic and exam.
+class QuestionRow extends StatelessWidget {
+  const QuestionRow({
+    super.key,
+    required this.question,
+    required this.onTap,
+    required this.trailing,
+  });
+  final QuizQuestion question;
+  final VoidCallback onTap;
+  final Widget trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    final q = question;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  MathText(
+                    q.prompt,
+                    maxLines: 3,
+                    style: t.bodyMedium!.copyWith(
+                      fontWeight: FontWeight.w500,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    [
+                      ?q.topic,
+                      if (q.year != null && q.number != null)
+                        l.questionSource('${q.year}', q.number!),
+                    ].join(' · '),
+                    style: t.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            trailing,
+          ],
+        ),
+      ),
     );
   }
 }
