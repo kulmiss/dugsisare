@@ -13,13 +13,14 @@ import 'quiz_engine.dart';
 import 'quiz_models.dart';
 import 'report_sheet.dart';
 import 'save_button.dart';
+import 'your_answers.dart';
 
 /// "A", "B"… for an answer.
 String optionLetter(int i) => String.fromCharCode(65 + i);
 
 /// One question with its answers. The same page for Practice, Exam mode, the free
 /// questions, Topics, My mistakes and Saved questions.
-class QuestionView extends ConsumerWidget {
+class QuestionView extends ConsumerStatefulWidget {
   const QuestionView({
     super.key,
     required this.session,
@@ -27,7 +28,8 @@ class QuestionView extends ConsumerWidget {
     required this.onChoose,
     required this.onNext,
     required this.onClose,
-    this.onBack,
+    required this.onBack,
+    required this.onOpen,
     this.timeLeft,
     this.tag,
     this.lastLabel,
@@ -39,7 +41,10 @@ class QuestionView extends ConsumerWidget {
   final ValueChanged<int> onChoose;
   final VoidCallback onNext;
   final VoidCallback onClose;
-  final VoidCallback? onBack;
+  final VoidCallback onBack;
+
+  /// Another question, picked from the list of answers.
+  final ValueChanged<int> onOpen;
   final Duration? timeLeft;
 
   /// "Free question 3 of 10".
@@ -49,11 +54,53 @@ class QuestionView extends ConsumerWidget {
   final String? lastLabel;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<QuestionView> createState() => _QuestionViewState();
+}
+
+class _QuestionViewState extends ConsumerState<QuestionView> {
+  /// The open list of answers.
+  Route<int>? _list;
+
+  Future<void> _openList() async {
+    if (_list != null) return;
+    final route = _list = MaterialPageRoute<int>(
+      builder: (_) => YourAnswersPage(
+        session: widget.session,
+        timeLeft: () => widget.timeLeft,
+      ),
+    );
+    final picked = await Navigator.of(context).push(route);
+    _list = null;
+    if (mounted && picked != null) widget.onOpen(picked);
+  }
+
+  @override
+  void dispose() {
+    // Time is up: the result must not stay behind the list.
+    if (_list case final route?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (route.isActive) route.navigator?.removeRoute(route);
+      });
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final QuestionView(
+      :label,
+      :onChoose,
+      :onNext,
+      :onClose,
+      :onBack,
+      :timeLeft,
+      :tag,
+      :lastLabel,
+    ) = widget;
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
     final c = context.ds;
-    final s = session;
+    final s = widget.session;
     final q = s.current;
     final chosen = s.answers[s.index];
     final strong = t.bodyMedium!.copyWith(fontWeight: FontWeight.w600);
@@ -65,23 +112,31 @@ class QuestionView extends ConsumerWidget {
         children: [
           Row(
             children: [
-              SquareIconButton(icon: Icons.close, onTap: onClose),
               Expanded(
-                child: Center(
-                  child: Text(
-                    '${s.index + 1} / ${s.quiz.total}',
-                    style: strong,
-                  ),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: SquareIconButton(icon: Icons.close, onTap: onClose),
                 ),
               ),
-              ConstrainedBox(
-                // As wide as the close button, and wider for "2:59:59" or large text.
-                constraints: const BoxConstraints(minWidth: 40),
-                child: Text(
-                  timeLeft == null ? '' : formatClock(timeLeft!),
-                  textAlign: TextAlign.right,
-                  softWrap: false,
-                  style: strong,
+              const SizedBox(width: 8),
+              Column(
+                children: [
+                  Text('${s.index + 1} / ${s.quiz.total}', style: strong),
+                  if (timeLeft != null)
+                    Text(
+                      formatClock(timeLeft),
+                      style: t.bodySmall!.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                ],
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  // Nothing to look back at in a single question.
+                  child: s.answers.length > 1
+                      ? _AnswersButton(onTap: _openList)
+                      : const SizedBox(height: 40),
                 ),
               ),
             ],
@@ -182,7 +237,7 @@ class QuestionView extends ConsumerWidget {
           ),
           Row(
             children: [
-              if (s.canGoBack && onBack != null) ...[
+              if (s.canGoBack) ...[
                 Expanded(
                   child: OutlinedButton(onPressed: onBack, child: Text(l.back)),
                 ),
@@ -200,6 +255,49 @@ class QuestionView extends ConsumerWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Opens the list of answers.
+class _AnswersButton extends StatelessWidget {
+  const _AnswersButton({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ds;
+    return Semantics(
+      container: true,
+      button: true,
+      child: GestureDetector(
+        key: const Key('your-answers'),
+        onTap: onTap,
+        child: Container(
+          height: 40,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: c.hairline),
+            color: c.surface,
+          ),
+          // Large text: smaller, not cut off.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              children: [
+                Icon(Icons.grid_view_outlined, size: 16, color: c.text),
+                const SizedBox(width: 6),
+                Text(
+                  AppLocalizations.of(context).answersButton,
+                  style: Theme.of(context).textTheme.bodySmall!
+                      .copyWith(color: c.text, fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

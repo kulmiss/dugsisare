@@ -241,6 +241,7 @@ class _MixedExamScreenState extends ConsumerState<MixedExamScreen> {
       }
     },
     onBack: () => setState(s.back),
+    onOpen: (i) => setState(() => s.goTo(i)),
     onClose: _close,
   );
 

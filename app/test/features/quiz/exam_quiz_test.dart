@@ -110,11 +110,15 @@ Future<(FakeApi, ProviderContainer)> open(
   bool premium = true,
   FakeApi? api,
   Map<String, Object> prefs = signedInPrefs,
+  Size screen = phoneSize,
+  double textScale = 1,
 }) async {
   final (a, c) = await pumpApp(
     t,
     prefs: prefs,
     api: api ?? server(),
+    screen: screen,
+    textScale: textScale,
     overrides: [premiumActiveProvider.overrideWithValue(premium)],
   );
   unawaited(c.read(routerProvider).push(path));

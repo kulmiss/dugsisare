@@ -2281,6 +2281,72 @@ abstract class AppLocalizations {
   /// **'Back'**
   String get back;
 
+  /// No description provided for @answersButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers'**
+  String get answersButton;
+
+  /// No description provided for @yourAnswers.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answers'**
+  String get yourAnswers;
+
+  /// No description provided for @rightWrongLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{right} right · {wrong} wrong · {left} left'**
+  String rightWrongLeft(int right, int wrong, int left);
+
+  /// No description provided for @answeredLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{answered} answered · {left} left'**
+  String answeredLeft(int answered, int left);
+
+  /// No description provided for @yourAnswersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a question to see it again.'**
+  String get yourAnswersHint;
+
+  /// No description provided for @yourAnswersExamHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a question to see or change your answer. Right and wrong show at the end.'**
+  String get yourAnswersExamHint;
+
+  /// No description provided for @goToQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to question {number}'**
+  String goToQuestion(int number);
+
+  /// No description provided for @cellChose.
+  ///
+  /// In en, this message translates to:
+  /// **'Question {number}. You chose {letter}.'**
+  String cellChose(int number, String letter);
+
+  /// No description provided for @cellRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right.'**
+  String get cellRight;
+
+  /// No description provided for @cellWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong.'**
+  String get cellWrong;
+
+  /// No description provided for @cellOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Question {number}. Not answered.'**
+  String cellOpen(int number);
+
   /// No description provided for @correctDot.
   ///
   /// In en, this message translates to:

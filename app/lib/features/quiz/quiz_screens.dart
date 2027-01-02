@@ -561,6 +561,7 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
         }
       },
       onBack: () => setState(s.back),
+      onOpen: (i) => setState(() => s.goTo(i)),
       onClose: () async {
         if (await _confirmLeave() && context.mounted) _leave(context);
       },

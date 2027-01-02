@@ -949,6 +949,64 @@
     }
   },
   "back": "Back",
+  "answersButton": "Answers",
+  "yourAnswers": "Your answers",
+  "rightWrongLeft": "{right} right · {wrong} wrong · {left} left",
+  "@rightWrongLeft": {
+    "placeholders": {
+      "right": {
+        "type": "int"
+      },
+      "wrong": {
+        "type": "int"
+      },
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "answeredLeft": "{answered} answered · {left} left",
+  "@answeredLeft": {
+    "placeholders": {
+      "answered": {
+        "type": "int"
+      },
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "yourAnswersHint": "Tap a question to see it again.",
+  "yourAnswersExamHint": "Tap a question to see or change your answer. Right and wrong show at the end.",
+  "goToQuestion": "Go to question {number}",
+  "@goToQuestion": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "cellChose": "Question {number}. You chose {letter}.",
+  "@cellChose": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "letter": {
+        "type": "String"
+      }
+    }
+  },
+  "cellRight": "Right.",
+  "cellWrong": "Wrong.",
+  "cellOpen": "Question {number}. Not answered.",
+  "@cellOpen": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "correctDot": "Correct.",
   "notQuiteAnswer": "Not quite. The answer is {letter}.",
   "@notQuiteAnswer": {
