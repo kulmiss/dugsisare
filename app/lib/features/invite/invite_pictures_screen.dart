@@ -207,10 +207,10 @@ class ScorePicture extends StatelessWidget {
         child: Stack(
           children: [
             Positioned(
-              left: -60,
-              right: -60,
-              bottom: -150,
-              child: SvgPicture.asset('assets/logo/mark.svg', height: 480),
+              left: -100,
+              right: -100,
+              bottom: -200,
+              child: SvgPicture.asset('assets/logo/mark.svg', height: 560),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(28, 64, 28, 0),
