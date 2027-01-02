@@ -45,7 +45,7 @@ class ExamForm
                 ->relationship('quiz')
                 ->schema([PremiumToggle::make('is_premium', 'quizzes')]),
             Section::make('Solutions (optional)')
-                ->description('The same exam with the answers worked out. Students see a Solutions button only when there is a file here. Have a teacher check it first.')
+                ->description('The same exam with the answers worked out. Students see a Solutions button only when there is a file here.')
                 ->columnSpanFull()
                 // Removing the sample data removes sample exams, and a real solution would go with them.
                 ->visible(fn (?Exam $record) => ! $record?->is_demo)

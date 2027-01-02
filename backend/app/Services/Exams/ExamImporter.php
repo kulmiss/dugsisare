@@ -23,12 +23,13 @@ class ExamImporter
     /**
      * @param  ?Exam  $into  only load it if it is this exam (the import button on an exam's page)
      * @param  bool  $premium  for a quiz that is new; one that is there keeps its own
+     * @param  list<int>  $loaded  exams that came from the same big zip: a second file for one must not replace the first
      *
      * @throws InvalidExamFile when something is wrong; then nothing has changed
      */
-    public function import(string $path, ?Exam $into = null, bool $premium = false): ImportResult
+    public function import(string|ExamSource $source, ?Exam $into = null, bool $premium = false, array $loaded = []): ImportResult
     {
-        $source = ExamSource::open($path);
+        $source = is_string($source) ? ExamSource::open($source) : $source;
         $data = json_decode(preg_replace('/^\xEF\xBB\xBF/', '', $source->json()), true);
         if (! is_array($data)) {
             throw new InvalidExamFile(['quiz.json is not valid JSON ('.json_last_error_msg().').']);
@@ -56,6 +57,9 @@ class ExamImporter
         }
 
         $exam = $this->exam($data, $into);
+        if (in_array($exam->id, $loaded, true)) {
+            throw new InvalidExamFile(["{$exam->title()} is in this zip twice. Only the first one was loaded."]);
+        }
         $written = [];
         try {
             return DB::transaction(function () use ($source, $exam, $questions, $minutes, $pdfs, $premium, &$written) {

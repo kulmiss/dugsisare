@@ -20,6 +20,7 @@ use App\Models\QuizQuestion;
 use App\Models\Subject;
 use App\Models\Textbook;
 use App\Models\User;
+use App\Support\Access;
 use App\Support\Stats;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
@@ -126,14 +127,8 @@ class AdminTablesTest extends AdminTestCase
         $this->assertSame(0, Quiz::visible()->count());
     }
 
-    public function test_bulk_premium_and_free_on_exams_books_and_quizzes(): void
+    public function test_bulk_premium_and_free_on_books_and_quizzes(): void
     {
-        $exams = Exam::factory()->count(2)->create(['is_premium' => false]);
-        Livewire::test(ListExams::class)->callTableBulkAction('makePremium', $exams)->assertNotified('2 changed');
-        $this->assertTrue($exams[0]->fresh()->is_premium && $exams[1]->fresh()->is_premium);
-        Livewire::test(ListExams::class)->callTableBulkAction('makeFree', [$exams[0]]);
-        $this->assertFalse($exams[0]->fresh()->is_premium);
-
         $books = Textbook::factory()->count(2)->create(['is_premium' => true]);
         Livewire::test(ListTextbooks::class)->callTableBulkAction('makeFree', $books);
         $this->assertSame(0, Textbook::where('is_premium', true)->count());
@@ -141,6 +136,72 @@ class AdminTablesTest extends AdminTestCase
         $quiz = Quiz::factory()->create(['is_premium' => false]);
         Livewire::test(ListQuizzes::class)->callTableBulkAction('makePremium', [$quiz]);
         $this->assertTrue($quiz->fresh()->is_premium);
+    }
+
+    /** @return array{Exam, Exam} one with a PDF, a quiz and solutions, and one with only a quiz */
+    private function twoExams(): array
+    {
+        $full = Exam::factory()->create(['year' => 2024, 'is_premium' => false, 'solution_path' => 'solutions/a.pdf', 'solution_is_premium' => true]);
+        $quizOnly = Exam::factory()->create(['year' => 2023, 'is_premium' => false, 'file_path' => null]);
+        foreach ([$full, $quizOnly] as $e) {
+            Quiz::factory()->create(['exam_id' => $e->id, 'subject_id' => $e->subject_id, 'is_premium' => false, 'status' => Quiz::APPROVED]);
+        }
+
+        return [$full, $quizOnly];
+    }
+
+    /** @return array{bool, bool, bool} exam PDF, quiz, solutions */
+    private function access(Exam $e): array
+    {
+        $e = $e->fresh();
+
+        return [$e->is_premium, $e->quiz->is_premium, $e->solution_is_premium];
+    }
+
+    public function test_free_or_premium_is_changed_in_the_exams_table(): void
+    {
+        [$full, $quizOnly] = $this->twoExams();
+        $none = Exam::factory()->create(['year' => 2022]);
+        $set = fn (string $column, Exam $e, string $to) => Livewire::test(ListExams::class)->call('updateTableColumnState', $column, (string) $e->id, $to);
+
+        $set('exam_access', $full, 'premium')->assertNotified($full->title().', Exam PDF: now Premium');
+        $this->assertSame([true, false, true], $this->access($full));
+        $set('quiz_access', $full, 'premium');
+        $this->assertSame([true, true, true], $this->access($full));
+        $set('solution_access', $full, 'free');
+        $this->assertSame([true, true, false], $this->access($full));
+        $set('exam_access', $full, 'free');
+        $this->assertSame([false, true, false], $this->access($full));
+
+        // Nothing there to change, and a value that is not a choice.
+        $before = $this->access($quizOnly);
+        $set('exam_access', $quizOnly, 'premium');
+        $set('solution_access', $quizOnly, 'free');
+        $set('quiz_access', $quizOnly, 'nonsense');
+        $set('quiz_access', $none, 'premium');
+        $this->assertSame($before, $this->access($quizOnly));
+        $this->assertSame(2, Quiz::count());
+
+        // The Features page decides for all: say so, and change nothing here.
+        app(Access::class)->set(['quizzes' => 'free']);
+        $set('quiz_access', $quizOnly, 'premium')->assertSee('for all, see Features');
+        $this->assertSame($before, $this->access($quizOnly));
+    }
+
+    public function test_free_or_premium_for_several_exams_at_once(): void
+    {
+        [$full, $quizOnly] = $this->twoExams();
+        $before = $this->access($quizOnly);
+        Livewire::test(ListExams::class)
+            ->callTableBulkAction('changeAccess', [$full, $quizOnly], ['exams' => 'premium', 'quizzes' => 'premium', 'solutions' => 'free'])
+            ->assertHasNoTableBulkActionErrors()->assertNotified('Saved');
+        $this->assertSame([true, true, false], $this->access($full));
+        $this->assertSame([$before[0], true, $before[2]], $this->access($quizOnly));
+
+        Livewire::test(ListExams::class)->callTableBulkAction('changeAccess', [$full], ['quizzes' => 'free']);
+        $this->assertSame([true, false, false], $this->access($full));
+        Livewire::test(ListExams::class)->callTableBulkAction('changeAccess', [$full], [])->assertNotified('Nothing was changed');
+        $this->assertSame([true, false, false], $this->access($full));
     }
 
     public function test_bulk_ban_signs_out_and_unban(): void

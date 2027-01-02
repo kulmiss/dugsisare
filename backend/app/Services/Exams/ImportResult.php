@@ -36,6 +36,14 @@ class ImportResult
         };
     }
 
+    /** "updated (1 corrected). 55 questions, exam PDF." */
+    public function summary(): string
+    {
+        $changes = $this->status() === 'updated' ? $this->changes() : '';
+
+        return $this->status().($changes ? " ($changes)" : '').". {$this->has()}.";
+    }
+
     /** "55 questions, exam PDF, solutions PDF" */
     public function has(): string
     {

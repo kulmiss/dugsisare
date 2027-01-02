@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Quizzes\Tables;
 use App\Filament\Resources\Subjects\RelationManagers\QuizzesRelationManager;
 use App\Filament\Support\BulkPremium;
 use App\Filament\Support\DateRangeFilter;
+use App\Filament\Support\PremiumColumn;
 use App\Filament\Support\SubjectFields;
 use App\Models\Quiz;
 use Filament\Actions\Action;
@@ -14,7 +15,6 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Notifications\Notification;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
@@ -36,8 +36,7 @@ class QuizzesTable
                 SubjectFields::gradeColumn()->hiddenOn(QuizzesRelationManager::class),
                 TextColumn::make('subject.name')->sortable()->searchable()->hiddenOn(QuizzesRelationManager::class),
                 TextColumn::make('questions_count')->counts('questions')->label('Questions')->sortable(),
-                IconColumn::make('is_premium')->label('Premium')->boolean()
-                    ->trueIcon('heroicon-o-lock-closed')->falseIcon('heroicon-o-lock-open'),
+                PremiumColumn::for('access', 'quizzes')->label('Free or Premium'),
                 TextColumn::make('time_limit_minutes')->label('Time')->suffix(' min')->placeholder('No limit')->sortable()->toggleable(),
                 TextColumn::make('status')->label('In the app')->badge()
                     ->formatStateUsing(fn (Quiz $record) => $record->isLive() ? 'Live' : 'Hidden')
