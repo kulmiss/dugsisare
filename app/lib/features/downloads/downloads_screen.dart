@@ -112,7 +112,12 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     final savedHere = saved
         .where((d) => f.showsKind(d.item.kind) && !other(d.item.subjectId))
         .toList();
-    final shown = switch (_filter) {
+    // "Textbooks" is a choice only once a textbook is here.
+    final hasFilter =
+        f.exams &&
+        f.textbooks &&
+        all.any((i) => i.kind == ContentKind.textbook);
+    final shown = switch (hasFilter ? _filter : 0) {
       1 => all.where((i) => i.isExam).toList(),
       2 => all.where((i) => i.kind == ContentKind.textbook).toList(),
       _ => all,
@@ -200,7 +205,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                 ),
               ),
               const Divider(),
-              if (f.exams && f.textbooks)
+              if (hasFilter)
                 Wrap(
                   children: [
                     for (final (i, label) in [
@@ -289,7 +294,7 @@ class _SubjectRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
           children: [
-            LeadBox(icon: subjectIcon(subject.icon)),
+            LeadBox(icon: subjectIcon(subject.icon, subject.name)),
             const SizedBox(width: 14),
             Expanded(
               child: Column(

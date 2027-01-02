@@ -2272,7 +2272,7 @@ abstract class AppLocalizations {
   /// No description provided for @reportThanks.
   ///
   /// In en, this message translates to:
-  /// **'Thank you. A teacher will check this question.'**
+  /// **'Thank you. We will check this question.'**
   String get reportThanks;
 
   /// No description provided for @reportLater.

@@ -97,3 +97,7 @@ flutter:
           weight: 600
         - asset: assets/fonts/PlusJakartaSans-Bold.ttf
           weight: 700
+    # English and Arabic, drawn by tool/subject_icons_font.py.
+    - family: SubjectIcons
+      fonts:
+        - asset: assets/fonts/SubjectIcons.ttf
