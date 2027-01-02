@@ -67,7 +67,8 @@ On hosts where `php` is an older version, give the full path: `/opt/alt/php84/us
 - Free or Premium stays as you set it in the admin. New solutions start as Premium, new quizzes as free (add `--premium` for Premium).
 - A zip without a PDF keeps the PDF that is there.
 - One exam, or another folder: `php artisan dugsi:seed-exams ~/uploads/maths-2025.zip`.
-- Without the Terminal: admin, **Exams**, **Load exam file**.
+- Without the Terminal: admin, **Exams**, **Load exam file**. It takes the zip of one exam, or one big zip with many exam zips
+  in it. Each exam is loaded on its own, and a list shows what happened with each.
 
 ### Demo data (optional)
 To see the app and the admin full before you have real content:

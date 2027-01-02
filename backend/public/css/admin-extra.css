@@ -39,3 +39,32 @@
 .dugsi-question .steps { list-style: decimal; padding-inline-start: 1.5rem; }
 .dugsi-question .right { font-weight: 700; color: var(--primary-600); }
 .dark .dugsi-question .right { color: var(--primary-400); }
+
+/* Free or Premium in a table: words to choose from, green for Free and amber for Premium. */
+.dugsi-access-cell { display: grid; gap: 0.25rem; justify-items: start; padding: 0.5rem 0.75rem; }
+.dugsi-access-cell .dugsi-access.fi-ta-select { padding: 0; width: 7.5rem; min-width: 0; }
+.dugsi-access .fi-input-wrp, .dugsi-access .fi-select-input { min-width: 0; width: 100%; }
+.dugsi-access select { font-weight: 600; }
+.dugsi-access[data-access="free"] select, .dugsi-access-fixed[data-access="free"] { color: #047857; }
+.dugsi-access[data-access="premium"] select, .dugsi-access-fixed[data-access="premium"] { color: #b45309; }
+.dark .dugsi-access[data-access="free"] select, .dark .dugsi-access-fixed[data-access="free"] { color: #6ee7b7; }
+.dark .dugsi-access[data-access="premium"] select, .dark .dugsi-access-fixed[data-access="premium"] { color: #fcd34d; }
+.dugsi-access select option { color: initial; }
+.dark .dugsi-access select option { color: #fff; }
+.dugsi-access-fixed { font-size: 0.875rem; font-weight: 600; }
+.dugsi-access-note { font-size: 0.75rem; color: var(--gray-500); }
+.dark .dugsi-access-note { color: var(--gray-400); }
+/* On a phone each exam is a card: the name and its value on one line, so that a card is not taller than the screen. */
+@media (max-width: 639px) {
+    .fi-ta-table-stacked-on-mobile .fi-ta-cell:has(> .fi-ta-cell-label):not([class*=":fi-visible"]) { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 0.25rem; }
+    .fi-ta-table-stacked-on-mobile .fi-ta-selection-cell + .fi-ta-cell { padding-inline-end: 3rem; } /* the box to tick is there */
+    .fi-ta-table-stacked-on-mobile .fi-ta-cell-label { margin: 0; padding: 0; }
+    .fi-ta-table-stacked-on-mobile .fi-ta-cell-content { text-align: end; }
+    .fi-ta-table-stacked-on-mobile .dugsi-access-cell { padding: 0; justify-items: end; }
+}
+
+/* What happened with each exam of a zip. */
+.dugsi-results { display: grid; gap: 0.75rem; }
+.dugsi-results li { display: grid; gap: 0.125rem; overflow-wrap: anywhere; }
+.dugsi-results .bad { color: #b3412f; }
+.dark .dugsi-results .bad { color: #fca5a5; }

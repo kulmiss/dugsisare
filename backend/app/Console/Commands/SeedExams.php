@@ -2,7 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Exams\ExamBundle;
 use App\Services\Exams\ExamImporter;
+use App\Services\Exams\ExamSource;
 use App\Services\Exams\InvalidExamFile;
 use Illuminate\Console\Command;
 use Symfony\Component\Finder\Finder;
@@ -12,12 +14,12 @@ use Throwable;
 class SeedExams extends Command
 {
     protected $signature = 'dugsi:seed-exams
-        {path? : One exam zip, or a folder with exam zips. Without it: the exams folder of the repository}
+        {path? : One exam zip, a big zip with several of them, or a folder with exam zips. Without it: the exams folder of the repository}
         {--premium : Make quizzes that are new Premium. Quizzes already there keep what the admin chose}';
 
     protected $description = 'Load exams from their zip files: questions, exam PDF and solutions PDF. Run it again after a correction; it makes no copies.';
 
-    public function handle(ExamImporter $importer): int
+    public function handle(ExamImporter $importer, ExamBundle $bundle): int
     {
         $path = rtrim($this->argument('path') ?: config('dugsi.exams_folder'), '/');
         if (! file_exists($path)) {
@@ -40,18 +42,23 @@ class SeedExams extends Command
         foreach ($files as $file) {
             $name = basename($file) === 'quiz.json' ? basename(dirname($file)) : basename($file);
             try {
+                if ($several = ExamSource::several($file)) {
+                    foreach ($bundle->import($several, (bool) $this->option('premium'))['rows'] as $row) {
+                        if ($row['ok']) {
+                            $this->info("{$row['name']}: {$row['text']}");
+                        } else {
+                            $failed++;
+                            $this->problems("$name, {$row['name']}", $row['problems']);
+                        }
+                    }
+
+                    continue;
+                }
                 $r = $importer->import(basename($file) === 'quiz.json' ? dirname($file) : $file, premium: (bool) $this->option('premium'));
-                $changes = $r->status() === 'updated' ? $r->changes() : '';
-                $this->info("{$r->exam->title()} ({$r->exam->subject->grade->name}): {$r->status()}".($changes ? " ($changes)" : '').". {$r->has()}.");
+                $this->info("{$r->exam->title()} ({$r->exam->subject->grade->name}): {$r->summary()}");
             } catch (InvalidExamFile $e) {
                 $failed++;
-                $this->error("$name: not loaded.");
-                foreach (array_slice($e->problems, 0, 20) as $problem) {
-                    $this->line("  - $problem");
-                }
-                if (count($e->problems) > 20) {
-                    $this->line('  - and '.(count($e->problems) - 20).' more.');
-                }
+                $this->problems($name, $e->problems);
             } catch (Throwable $e) {
                 report($e);
                 $failed++;
@@ -64,6 +71,18 @@ class SeedExams extends Command
         }
 
         return $failed ? self::FAILURE : self::SUCCESS;
+    }
+
+    /** @param list<string> $problems */
+    private function problems(string $name, array $problems): void
+    {
+        $this->error("$name: not loaded.");
+        foreach (array_slice($problems, 0, 20) as $problem) {
+            $this->line("  - $problem");
+        }
+        if (count($problems) > 20) {
+            $this->line('  - and '.(count($problems) - 20).' more.');
+        }
     }
 
     /**

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\Exams\Pages\EditExam;
 use App\Filament\Resources\Exams\Pages\ListExams;
+use App\Filament\Resources\Quizzes\Pages\ListQuizzes;
 use App\Models\Exam;
 use App\Models\Grade;
 use App\Models\Quiz;
@@ -11,6 +12,7 @@ use App\Models\QuizAttempt;
 use App\Models\QuizQuestion;
 use App\Models\Subject;
 use App\Models\User;
+use App\Services\Exams\ExamBundle;
 use App\Services\Exams\ExamSource;
 use App\Support\UploadLimit;
 use Filament\Facades\Filament;
@@ -251,6 +253,81 @@ class SeedExamsTest extends TestCase
         $subject->update(['name' => 'Physics']);
         $page->callMountedAction()->assertNotified('Physics 2024: created');
         $this->assertSame(2, Exam::sole()->quiz->questions()->count());
+    }
+
+    /** One good zip, a bad one, a broken one, an exam as a folder, the same exam twice, and what a Mac adds. */
+    private function bigZip(): string
+    {
+        foreach (['Chemistry', 'Biology'] as $name) {
+            Subject::factory()->create(['name' => $name, 'grade_id' => Grade::sole()->id]);
+        }
+        $bad = $this->data(['subject' => 'Chemistry']);
+        $bad['questions'][0]['correct'] = 9;
+        $zip = new ZipArchive;
+        $zip->open("$this->dir/big.zip", ZipArchive::CREATE);
+        $zip->addFromString('exams/a-physics.zip', file_get_contents($this->zip('one.tmp', $this->data(), ['exam.pdf' => '%PDF-1.4 exam'])));
+        $zip->addFromString('exams/b-chemistry.zip', file_get_contents($this->zip('two.tmp', $bad)));
+        $zip->addFromString('exams/c-broken.zip', "PK\x03\x04 cut off");
+        $zip->addFromString('exams/d-biology/quiz.json', json_encode($this->data(['subject' => 'Biology'])));
+        $zip->addFromString('exams/d-biology/images/q1.png', $this->png());
+        $again = $this->data();
+        $again['questions'][0]['correct'] = 0;
+        $zip->addFromString('exams/e-physics (1).zip', file_get_contents($this->zip('three.tmp', $again)));
+        $zip->addFromString('__MACOSX/exams/._a-physics.zip', 'x');
+        $zip->addFromString('exams/._a-physics.zip', 'x');
+        $zip->close();
+        array_map(unlink(...), glob("$this->dir/*.tmp"));
+
+        return "$this->dir/big.zip";
+    }
+
+    public function test_one_big_zip_loads_the_good_exams_and_explains_the_others(): void
+    {
+        $this->bigZip();
+        $out = $this->seedExams(exit: 1);
+        $this->assertStringContainsString('Physics 2024 (Grade 12): created. 2 questions, exam PDF.', $out);
+        $this->assertStringContainsString("big.zip, exams/b-chemistry.zip: not loaded.\n  - Question 1:", $out);
+        $this->assertStringContainsString("big.zip, exams/c-broken.zip: not loaded.\n  - This zip is damaged.", $out);
+        $this->assertStringContainsString('Biology 2024 (Grade 12): created. 2 questions, no PDF.', $out);
+        $this->assertStringContainsString('Physics 2024 is in this zip twice. Only the first one was loaded.', $out);
+        $this->assertStringContainsString('3 files were not loaded.', $out);
+        $this->assertSame(2, Exam::count());
+        $this->assertSame(2, QuizQuestion::where('quiz_id', Exam::whereNotNull('file_path')->sole()->quiz->id)->firstWhere('number', 1)->correct_index);
+    }
+
+    public function test_the_admin_loads_a_big_zip_and_sees_each_exam(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $big = file_get_contents($this->bigZip());
+        $file = fn () => UploadedFile::fake()->createWithContent('all.zip', $big);
+
+        Livewire::test(ListExams::class)->callAction('loadExamFile', ['file' => $file(), 'premium' => true])
+            ->assertActionMounted('examFileResult')
+            ->assertMountedActionModalSee(['2 exams loaded, 3 not loaded', 'Physics 2024 (Grade 12)', 'Created. 2 questions, exam PDF.', 'exams/c-broken.zip', 'This zip is damaged.']);
+        $this->assertSame([true, true], Quiz::pluck('is_premium')->all());
+
+        // Again: what the admin chose stays.
+        Quiz::query()->update(['is_premium' => false]);
+        Exam::query()->update(['is_premium' => true, 'solution_is_premium' => false]);
+        Livewire::test(ListQuizzes::class)->callAction('loadExamFile', ['file' => $file(), 'premium' => true])
+            ->assertMountedActionModalSee('Unchanged. 2 questions, exam PDF.');
+        $this->assertSame([false, false], Quiz::pluck('is_premium')->all());
+        $this->assertSame(2, Exam::where(['is_premium' => true, 'solution_is_premium' => false])->count());
+
+        // The page of one exam takes one exam.
+        Livewire::test(EditExam::class, ['record' => Exam::first()->id])->callAction('loadExamFile', ['file' => $file()])
+            ->assertNotified('The file was not loaded. Nothing has changed.');
+    }
+
+    public function test_a_big_zip_stops_in_time_and_goes_on_the_next_time(): void
+    {
+        $exams = ExamSource::several($this->bigZip());
+        $r = app(ExamBundle::class)->import($exams, seconds: 0);
+        $this->assertSame([1, 4], [count($r['rows']), $r['left']]); // always at least one
+        $this->assertSame(1, Exam::count());
+        $this->assertSame(0, app(ExamBundle::class)->import($exams, seconds: 60)['left']);
+        $this->assertNull(ExamSource::several($this->zip('one.zip', $this->data(), inside: 'physics-2024/')));
     }
 
     public function test_the_upload_limit_is_the_smallest_of_ours_and_the_servers(): void

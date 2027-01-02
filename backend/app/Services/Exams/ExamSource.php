@@ -2,12 +2,13 @@
 
 namespace App\Services\Exams;
 
+use Closure;
 use RuntimeException;
 use ZipArchive;
 
 /**
  * The files of one exam: quiz.json, images/, exam.pdf and solutions.pdf, in a zip, in a folder, or a quiz.json alone.
- * Files are read by name and never unpacked, so a zip cannot write anything on the server.
+ * Files are read by name and never unpacked into a folder, so a zip cannot write anything on the server.
  */
 class ExamSource
 {
@@ -17,7 +18,13 @@ class ExamSource
 
     public const MAX_PDF = 50 * 1024 * 1024;
 
+    /** One exam zip inside a big zip. */
+    public const MAX_ZIP = 120 * 1024 * 1024;
+
     private ?ZipArchive $zip = null;
+
+    /** @var ?resource the exam zip taken out of a big zip. PHP deletes the file when this source is gone. */
+    private $unpacked = null;
 
     /** Where quiz.json is: "" or "maths-2025/", because phones often zip the folder itself. */
     private string $base = '';
@@ -37,12 +44,12 @@ class ExamSource
         }
         $start = (string) @file_get_contents($path, length: 4);
         if (str_starts_with($start, "PK\x03\x04")) {
-            $zip = new ZipArchive;
-            if ($zip->open($path, ZipArchive::RDONLY) !== true) {
-                throw new InvalidExamFile(['This zip is damaged. Upload it again.']);
+            $s->zip = self::openZip($path);
+            [$exams, $zips] = $s->inside();
+            if (count($exams) + count($zips) > 1) {
+                throw new InvalidExamFile(['There are '.(count($exams) + count($zips)).' exams in this zip. Load it by itself, from the list of exams.']);
             }
-            $s->zip = $zip;
-            $s->base = $s->findQuizJson() ?? throw new InvalidExamFile(['There is no quiz.json in this zip.']);
+            $s->base = $exams[0] ?? throw new InvalidExamFile(['There is no quiz.json in this zip.']);
 
             return $s;
         }
@@ -54,19 +61,86 @@ class ExamSource
         throw new InvalidExamFile(['This is not a zip or a quiz.json file.']);
     }
 
-    /** The one nearest to the top. Macs add copies under __MACOSX. */
-    private function findQuizJson(): ?string
+    /**
+     * The exams of one big zip, as zips or as folders, by name. Each is opened only when it is its turn, so one
+     * that is damaged does not stop the others. Null when the file is not such a zip: then it is one exam.
+     *
+     * @return ?array<string, Closure(): self>
+     */
+    public static function several(string $path): ?array
     {
-        $found = [];
+        if (! is_file($path) || file_get_contents($path, length: 4) !== "PK\x03\x04") {
+            return null;
+        }
+        $big = new self;
+        $big->zip = self::openZip($path);
+        [$exams, $zips] = $big->inside();
+        if ($zips === [] && count($exams) < 2) {
+            return null;
+        }
+        $all = [];
+        foreach ($exams as $base) {
+            $all[rtrim($base, '/')] = function () use ($big, $base) {
+                $s = new self;
+                $s->zip = $big->zip;
+                $s->base = $base;
+
+                return $s;
+            };
+        }
+        foreach ($zips as $name) {
+            $all[$name] = function () use ($big, $name) {
+                $file = $big->stream($name, self::MAX_ZIP);
+                $s = self::open(stream_get_meta_data($file)['uri']);
+                $s->unpacked = $file;
+
+                return $s;
+            };
+        }
+        uksort($all, strnatcasecmp(...));
+
+        return $all;
+    }
+
+    private static function openZip(string $path): ZipArchive
+    {
+        $zip = new ZipArchive;
+        if ($zip->open($path, ZipArchive::RDONLY) !== true) {
+            throw new InvalidExamFile(['This zip is damaged. Upload it again.']);
+        }
+
+        return $zip;
+    }
+
+    /**
+     * The folders with a quiz.json ("" is the top) and the zips. What is inside the folder of an exam belongs to
+     * that exam. Macs add copies under __MACOSX.
+     *
+     * @return array{list<string>, list<string>}
+     */
+    private function inside(): array
+    {
+        $exams = $zips = [];
         for ($i = 0; $i < min($this->zip->numFiles, 5000); $i++) {
             $name = (string) $this->zip->getNameIndex($i);
-            if (basename($name) === 'quiz.json' && ! str_starts_with($name, '__MACOSX/')) {
-                $found[] = substr($name, 0, -strlen('quiz.json'));
+            if (str_starts_with($name, '__MACOSX/') || str_starts_with(basename($name), '._')) {
+                continue;
+            }
+            if (basename($name) === 'quiz.json') {
+                $exams[] = substr($name, 0, -strlen('quiz.json'));
+            } elseif (str_ends_with(strtolower($name), '.zip')) {
+                $zips[] = $name;
             }
         }
-        usort($found, fn ($a, $b) => substr_count($a, '/') <=> substr_count($b, '/'));
+        usort($exams, fn ($a, $b) => substr_count($a, '/') <=> substr_count($b, '/'));
+        $top = [];
+        foreach ($exams as $base) {
+            if (array_filter($top, fn ($t) => str_starts_with($base, $t)) === []) {
+                $top[] = $base;
+            }
+        }
 
-        return $found[0] ?? null;
+        return [$top, array_values(array_filter($zips, fn ($z) => array_filter($top, fn ($t) => str_starts_with($z, $t)) === []))];
     }
 
     public function json(): string

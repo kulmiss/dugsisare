@@ -3,6 +3,8 @@
 One zip for each exam, for example `maths-2025.zip`. `php artisan dugsi:seed-exams` loads them all into the app
 (see "Load the exams" in [docs/deploy-cpanel.md](../docs/deploy-cpanel.md)). Running it again corrects what changed.
 
+To load many at once in the admin, put the exam zips together in one big zip and upload that with **Load exam file**.
+
 **Keep this repository private.** These are the real questions, answers and solutions that students pay for,
 and git keeps every file it was ever given, also after it is deleted. So this repository must never be made public again.
 
