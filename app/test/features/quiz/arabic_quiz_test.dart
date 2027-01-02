@@ -77,7 +77,10 @@ void main() {
       scrollable: find.byType(Scrollable).last,
     );
     expect(dir('1. $_prompt'), TextDirection.rtl);
-    expect(t.getTopRight(find.text('1. $_prompt')).dx, greaterThan(340));
+    expect(
+      t.getTopRight(find.text('1. $_prompt')).dx,
+      closeTo(t.getTopLeft(find.byKey(const Key('save-1'))).dx - 8, 1),
+    );
     // The sentence itself is English. From right to left, "You chose" would stand
     // next to the right answer and not next to the one that was chosen.
     expect(
