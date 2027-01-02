@@ -21,21 +21,21 @@ void main() {
     expect(c.read(authControllerProvider), isA<SignedOut>());
   });
 
-  testWidgets('signed out while the reminder time is being picked: OK only '
-      'closes the clock', (t) async {
+  testWidgets('signed out while the reminder time is being picked: the '
+      'clock closes and Profile opens', (t) async {
     final (api, c) = await pumpApp(
       t,
       prefs: signedInPrefs,
-      location: '/profile',
+      location: '/notifications/settings',
     );
     await scrollToCenter(t, find.byKey(const Key('reminder-time')));
     await t.tap(find.byKey(const Key('reminder-time')));
     await settle(t);
     await t.runAsync(c.read(authControllerProvider.notifier).forceSignedOut);
     await settle(t);
-    await t.tap(find.text('OK'));
-    await settle(t);
     expect(find.text('OK'), findsNothing);
+    expect(find.byKey(const Key('reminder-time')), findsNothing);
+    expect(find.byKey(const Key('region-row')), findsOneWidget);
     expect(api.requests.where((r) => r.method == 'PUT'), isEmpty);
   });
 }

@@ -147,10 +147,4 @@ void main() {
     await open(t, '/progress', premium: true);
     await shot(t, 'progress_premium_light');
   });
-
-  testWidgets('profile badges and notifications light', (t) async {
-    await open(t, '/profile');
-    await scrollToCenter(t, find.text('NOTIFICATIONS'));
-    await shot(t, 'profile_notifications_light');
-  });
 }

@@ -133,6 +133,9 @@ void main() {
       '/premium',
       '/study-plan',
       '/payments',
+      '/notifications/settings',
+      '/help',
+      '/account',
     ]) {
       testWidgets('$path fits ($name)', (t) => open(t, path));
     }

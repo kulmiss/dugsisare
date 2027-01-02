@@ -5,7 +5,7 @@
 <h2>In the app (fastest)</h2>
 <ol>
     <li>Open Dugsi Sare and sign in.</li>
-    <li>Go to <strong>Profile</strong>.</li>
+    <li>Go to <strong>Profile</strong>, then <strong>Account</strong>. In older versions of the app, Delete account is at the bottom of Profile.</li>
     <li>Tap <strong>Delete account</strong>, then confirm.</li>
 </ol>
 

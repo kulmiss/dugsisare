@@ -34,7 +34,7 @@ void main() {
       api: FakeApi()
         ..on('GET', '/catalog', (_) => (200, catalogJson))
         ..on('GET', '/config', (_) => (200, configJson)),
-      location: '/profile',
+      location: '/help',
       themeMode: themeMode,
       overrides: [externalActionsProvider.overrideWithValue(ext)],
     );

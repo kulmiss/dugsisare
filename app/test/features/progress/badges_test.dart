@@ -69,9 +69,8 @@ void main() {
 
   testWidgets('profile shows the number and opens the page', (t) async {
     await pumpApp(t, prefs: signedInPrefs, api: api(), location: '/profile');
-    expect(find.text(l.badgesCount(5, 100)), findsOneWidget);
-    expect(find.text('Steady Month'), findsOneWidget);
-    await t.tap(find.byKey(const Key('badges-card')));
+    expect(find.text(l.badgeProgress('5', '100')), findsOneWidget);
+    await t.tap(find.byKey(const Key('badges-row')));
     await settle(t);
     expect(find.text(l.badgesTitle), findsOneWidget);
     expect(find.text(l.badgeGroup('streak')), findsOneWidget);
@@ -86,7 +85,7 @@ void main() {
       api: api()..on('GET', '/progress', (_) => (200, progressJson)),
       location: '/profile',
     );
-    expect(find.text(l.badgesLabel), findsNothing);
+    expect(find.byKey(const Key('badges-row')), findsNothing);
   });
 
   testWidgets('a tap says how to earn a badge and how far it is', (t) async {

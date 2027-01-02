@@ -4,11 +4,13 @@ import 'package:dugsisare/core/app_info.dart';
 import 'package:dugsisare/core/content/models.dart';
 import 'package:dugsisare/core/external/external_actions.dart';
 import 'package:dugsisare/core/files/download_manager.dart';
+import 'package:dugsisare/core/settings/theme_mode.dart';
 import 'package:dugsisare/core/storage/prefs.dart';
 import 'package:dugsisare/features/auth/auth_controller.dart';
 import 'package:dugsisare/features/rating/rating_prompt.dart';
 import 'package:dugsisare/l10n/gen/app_localizations_en.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_api.dart';
 import '../../helpers/fake_external.dart';
@@ -76,20 +78,21 @@ void main() {
         'whatsapp': '+252 61 000 0000',
         'email': 'help@example.com',
       },
+      String location = '/help',
     }) async {
       final ext = FakeExternal();
       await pumpApp(
         t,
         prefs: signedInPrefs,
         api: api(config: {'support': support}),
-        location: '/profile',
+        location: location,
         overrides: [externalActionsProvider.overrideWithValue(ext)],
       );
       return ext;
     }
 
     testWidgets('shows the app version', (t) async {
-      await openProfile(t);
+      await openProfile(t, location: '/profile');
       await t.scrollUntilVisible(find.text(l.appVersion('1.0.0')), 200);
       expect(find.text(l.appVersion('1.0.0')), findsOneWidget);
     });
@@ -133,7 +136,7 @@ void main() {
           'notifications_seen:1': 3,
         },
         api: fake,
-        location: '/profile',
+        location: '/account',
         overrides: [externalActionsProvider.overrideWithValue(ext)],
       );
       await scrollToCenter(t, find.text(l.deleteAccount));
@@ -152,6 +155,7 @@ void main() {
       await settle(t);
       expect(fake.requests.where((r) => r.method == 'DELETE'), hasLength(1));
       expect(c.read(authControllerProvider), isA<SignedOut>());
+      expect(find.text(l.continueWithGoogle), findsOneWidget);
       final prefs = c.read(sharedPreferencesProvider);
       expect(prefs.getString('auth_user'), isNull);
       expect(prefs.getKeys().where((k) => k.contains('notification')), isEmpty);
@@ -168,7 +172,7 @@ void main() {
         t,
         prefs: signedInPrefs,
         api: fake,
-        location: '/profile',
+        location: '/account',
       );
       ContentItem file(int id) => ContentItem(
         kind: ContentKind.exam,
@@ -236,7 +240,7 @@ void main() {
         t,
         prefs: signedInPrefs,
         api: fake,
-        location: '/profile',
+        location: '/account',
       );
       await scrollToCenter(t, find.text(l.deleteAccount));
       await t.tap(find.text(l.deleteAccount));
@@ -245,6 +249,46 @@ void main() {
       await settle(t);
       expect(c.read(authControllerProvider), isA<SignedIn>());
       expect(find.text(l.deleteAccountFailed), findsOneWidget);
+    });
+
+    testWidgets('signing out on the Account page goes back to Profile', (
+      t,
+    ) async {
+      await pumpApp(t, prefs: signedInPrefs, api: api(), location: '/profile');
+      await scrollToCenter(t, find.byKey(const Key('account-row')));
+      await t.tap(find.byKey(const Key('account-row')));
+      await settle(t);
+      await t.tap(find.text(l.signOut));
+      await settle(t);
+      expect(find.text(l.deleteAccount), findsNothing);
+      expect(find.text(l.continueWithGoogle), findsOneWidget);
+      expect(find.byKey(const Key('account-row')), findsNothing);
+      expect(find.byKey(const Key('help-row')), findsOneWidget);
+    });
+
+    testWidgets('the theme row shows the theme and changes it', (t) async {
+      final (_, c) = await pumpApp(
+        t,
+        prefs: signedInPrefs,
+        api: api(),
+        location: '/profile',
+      );
+      final row = find.byKey(const Key('theme-row'));
+      await scrollToCenter(t, row);
+      expect(
+        find.descendant(of: row, matching: find.text(l.themeSystem)),
+        findsOneWidget,
+      );
+      await t.tap(row);
+      await settle(t);
+      await t.tap(find.byKey(const Key('theme-option-dark')));
+      await settle(t);
+      expect(c.read(themeModeProvider), ThemeMode.dark);
+      expect(find.text(l.themeLight), findsNothing);
+      expect(
+        find.descendant(of: row, matching: find.text(l.themeDark)),
+        findsOneWidget,
+      );
     });
   });
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dugsisare/core/router/router.dart';
 import 'package:dugsisare/l10n/gen/app_localizations_en.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../helpers/fake_api.dart';
 import '../helpers/pump_app.dart';
@@ -62,9 +63,26 @@ void main() {
 
     c.read(routerProvider).go('/profile');
     await settle(t);
-    await scrollToCenter(t, find.text(l.themeDark));
-    expect(t.getSemantics(find.text(l.themeSystem)), chosen(true));
-    expect(t.getSemantics(find.text(l.themeDark)), chosen(false));
+    final theme = find.byKey(const Key('theme-row'));
+    await scrollToCenter(t, theme);
+    expect(
+      t.getSemantics(theme),
+      isSemantics(
+        label: '${l.themeLabel}\n${l.themeSystem}',
+        isButton: true,
+        hasTapAction: true,
+      ),
+    );
+    await t.tap(theme);
+    await settle(t);
+    expect(
+      t.getSemantics(find.byKey(const Key('theme-option-system'))),
+      chosen(true),
+    );
+    expect(
+      t.getSemantics(find.byKey(const Key('theme-option-dark'))),
+      chosen(false),
+    );
     handle.dispose();
   });
 
