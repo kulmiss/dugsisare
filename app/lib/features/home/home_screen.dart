@@ -12,6 +12,7 @@ import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
 import '../../core/widgets/format.dart';
 import '../../core/widgets/subject_icon.dart';
+import '../../core/widgets/skeleton.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../gate/feature_gate.dart';
 import '../grade/grade_picker.dart';
@@ -272,12 +273,7 @@ class HomeScreen extends ConsumerWidget {
                   retryLabel: l.tryAgain,
                   onRetry: () => ref.invalidate(catalogProvider),
                 ),
-                _ => const Padding(
-                  padding: EdgeInsets.all(40),
-                  child: Center(
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                ),
+                _ => const SkeletonGrid(),
               },
               const SizedBox(height: 24),
             ],

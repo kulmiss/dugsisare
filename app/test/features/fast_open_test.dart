@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:dugsisare/core/router/router.dart';
 import 'package:dugsisare/core/theme/app_theme.dart';
+import 'package:dugsisare/core/widgets/skeleton.dart';
 import 'package:dugsisare/l10n/gen/app_localizations_en.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -77,7 +78,8 @@ void main() {
     final (_, c) = await pumpApp(t, prefs: signedInPrefs, api: server());
     unawaited(c.read(routerProvider).push('/subject/1'));
     await frames(t);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(SkeletonRows), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('Mathematics'), findsOneWidget);
     expect(find.byIcon(Icons.chevron_left), findsOneWidget);
     await settle(t);

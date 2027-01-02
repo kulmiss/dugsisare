@@ -33,9 +33,6 @@ class CacheStore {
     return _prefs.getString('cache:$path');
   }
 
-  bool has(String path) =>
-      (_file(path)?.existsSync() ?? false) || _prefs.containsKey('cache:$path');
-
   Future<void> write(String path, String raw) async {
     final file = _file(path);
     if (file == null) {

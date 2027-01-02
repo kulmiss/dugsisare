@@ -9,6 +9,7 @@ import '../../core/analytics/analytics.dart';
 import '../../core/content/content_repository.dart';
 import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
+import '../../core/widgets/skeleton.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../auth/sign_in_screen.dart';
@@ -194,12 +195,7 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
       case AsyncError():
         return NoInternetView(onRetry: _retry);
       default:
-        return _page(const [
-          Padding(
-            padding: EdgeInsets.all(40),
-            child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-          ),
-        ]);
+        return _page(const [SkeletonCards(count: 4, height: 52)]);
     }
   }
 

@@ -10,6 +10,7 @@ import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
 import '../../core/widgets/format.dart';
 import '../../core/widgets/math_text.dart';
+import '../../core/widgets/skeleton.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../auth/sign_in_screen.dart';
@@ -479,10 +480,7 @@ class MistakesTab extends ConsumerWidget {
     }
     final questions = _mistakes(ref, subject.id);
     if (questions == null) {
-      return const Padding(
-        padding: EdgeInsets.all(40),
-        child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-      );
+      return const SkeletonRows(lead: false);
     }
     if (questions.isEmpty) {
       // Some are there, but their exams are not on the phone and there is no internet.
