@@ -136,7 +136,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcome2Title.
   ///
   /// In en, this message translates to:
-  /// **'Textbooks, offline'**
+  /// **'Solutions, offline'**
   String get welcome2Title;
 
   /// No description provided for @welcome2Body.
@@ -184,13 +184,13 @@ abstract class AppLocalizations {
   /// No description provided for @signInPoint2.
   ///
   /// In en, this message translates to:
-  /// **'Textbooks'**
+  /// **'Solutions'**
   String get signInPoint2;
 
   /// No description provided for @signInPoint2Sub.
   ///
   /// In en, this message translates to:
-  /// **'Student books and guides, Grades 8 to 12'**
+  /// **'Every question solved'**
   String get signInPoint2Sub;
 
   /// No description provided for @signInPoint3.
@@ -328,13 +328,13 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeGradesSoon.
   ///
   /// In en, this message translates to:
-  /// **'Papers and books are coming soon. Tap Next, and pick your grade on Home later.'**
+  /// **'Exams are coming soon. Tap Next, and pick your grade on Home later.'**
   String get welcomeGradesSoon;
 
   /// No description provided for @welcomeGradeMissing.
   ///
   /// In en, this message translates to:
-  /// **'Your grade is not in the list? It will be here when it has papers or books.'**
+  /// **'Your grade is not in the list? It will be here when it has exams.'**
   String get welcomeGradeMissing;
 
   /// No description provided for @regionLabel.
@@ -370,7 +370,7 @@ abstract class AppLocalizations {
   /// No description provided for @nothingYetBody.
   ///
   /// In en, this message translates to:
-  /// **'New papers and books will appear here soon.'**
+  /// **'New exams will appear here soon.'**
   String get nothingYetBody;
 
   /// No description provided for @signOut.
@@ -616,7 +616,7 @@ abstract class AppLocalizations {
   /// No description provided for @nothingSavedBody.
   ///
   /// In en, this message translates to:
-  /// **'Download an exam or textbook to read it later without internet.'**
+  /// **'Download an exam to read it later without internet.'**
   String get nothingSavedBody;
 
   /// No description provided for @browseSubjects.
@@ -1240,7 +1240,7 @@ abstract class AppLocalizations {
   /// No description provided for @shareText.
   ///
   /// In en, this message translates to:
-  /// **'Past exams, textbooks and quizzes for Grades 8 to 12. Get Dugsi Sare: {link}'**
+  /// **'Past exams, quizzes and solutions for Grades 8 to 12. Get Dugsi Sare: {link}'**
   String shareText(String link);
 
   /// No description provided for @rateApp.
@@ -1606,7 +1606,7 @@ abstract class AppLocalizations {
   /// No description provided for @notifyNewContent.
   ///
   /// In en, this message translates to:
-  /// **'New exams and textbooks'**
+  /// **'New exams and solutions'**
   String get notifyNewContent;
 
   /// No description provided for @notifyNewQuizzes.

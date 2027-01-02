@@ -32,7 +32,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Exam papers for every subject in your grade, newest year first.';
 
   @override
-  String get welcome2Title => 'Textbooks, offline';
+  String get welcome2Title => 'Solutions, offline';
 
   @override
   String get welcome2Body =>
@@ -59,10 +59,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInPoint1Sub => 'Every subject in your grade';
 
   @override
-  String get signInPoint2 => 'Textbooks';
+  String get signInPoint2 => 'Solutions';
 
   @override
-  String get signInPoint2Sub => 'Student books and guides, Grades 8 to 12';
+  String get signInPoint2Sub => 'Every question solved';
 
   @override
   String get signInPoint3 => 'Exam questions';
@@ -137,11 +137,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get welcomeGradesSoon =>
-      'Papers and books are coming soon. Tap Next, and pick your grade on Home later.';
+      'Exams are coming soon. Tap Next, and pick your grade on Home later.';
 
   @override
   String get welcomeGradeMissing =>
-      'Your grade is not in the list? It will be here when it has papers or books.';
+      'Your grade is not in the list? It will be here when it has exams.';
 
   @override
   String get regionLabel => 'REGION';
@@ -159,7 +159,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nothingYet => 'Nothing here yet';
 
   @override
-  String get nothingYetBody => 'New papers and books will appear here soon.';
+  String get nothingYetBody => 'New exams will appear here soon.';
 
   @override
   String get signOut => 'Sign out';
@@ -352,7 +352,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nothingSavedBody =>
-      'Download an exam or textbook to read it later without internet.';
+      'Download an exam to read it later without internet.';
 
   @override
   String get browseSubjects => 'Browse subjects';
@@ -718,7 +718,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String shareText(String link) {
-    return 'Past exams, textbooks and quizzes for Grades 8 to 12. Get Dugsi Sare: $link';
+    return 'Past exams, quizzes and solutions for Grades 8 to 12. Get Dugsi Sare: $link';
   }
 
   @override
@@ -1170,7 +1170,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationsLabel => 'NOTIFICATIONS';
 
   @override
-  String get notifyNewContent => 'New exams and textbooks';
+  String get notifyNewContent => 'New exams and solutions';
 
   @override
   String get notifyNewQuizzes => 'New exam quizzes';
