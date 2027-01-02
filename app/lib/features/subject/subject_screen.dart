@@ -238,6 +238,7 @@ class _SubjectScreenState extends ConsumerState<SubjectScreen> {
     SubjectDetail s,
     List<ContentItem> exams,
   ) => [
+    MixedExamCard(subject: s),
     if (exams.isEmpty) _empty(l),
     for (final (i, e) in exams.indexed) ...[
       if (i > 0) const Divider(),

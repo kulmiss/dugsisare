@@ -183,6 +183,33 @@ class QuizApiTest extends TestCase
         $this->assertSame(2, QuizAttempt::count());
     }
 
+    public function test_a_mixed_exam_takes_questions_from_several_years_and_counts_as_an_exam(): void
+    {
+        $user = $this->signIn(premium: true);
+        $subject = Subject::factory()->create();
+        $one = $this->quiz(['subject_id' => $subject->id])->questions()->sole();
+        $paid = $this->quiz(['subject_id' => $subject->id, 'is_premium' => true])->questions()->sole();
+        $elsewhere = $this->quiz()->questions()->sole();
+        $with = ['subject_id' => $subject->id];
+
+        $this->attempt('mixed', [$one->id => 1, $paid->id => null, $elsewhere->id => 1], $with)->assertCreated()
+            ->assertJsonPath('attempt.total', 2)->assertJsonPath('attempt.correct', 1);
+        $this->assertSame(['Mixed exam', null, 1], [QuizAttempt::sole()->quiz_title, QuizAttempt::sole()->quiz_id, QuizAttempt::sole()->answered]);
+        $this->getJson("/api/v1/progress?grade_id=$subject->grade_id")->assertJsonPath('quizzes_done', 1)->assertJsonPath('average_percent', 50)
+            ->assertJsonPath('history.0.quiz_title', 'Mixed exam')->assertJsonPath('subjects.0.quizzes_done', 1);
+        // What was wrong or left open is in My mistakes.
+        $this->getJson("/api/v1/subjects/$subject->id/mistakes")->assertJsonPath('question_ids', [$paid->id]);
+
+        $user->update(['premium_until' => null]);
+        $this->signInAs($user);
+        $this->attempt('mixed', [$one->id => 1], $with)->assertStatus(402);
+        // Free for everyone: still no questions of a Premium exam.
+        app(Access::class)->set(['mixed_exam' => 'free']);
+        $this->attempt('mixed', [$one->id => 1, $paid->id => 1], $with)->assertCreated()->assertJsonPath('attempt.total', 1);
+        $this->attempt('mixed', [$paid->id => 1], $with)->assertStatus(422);
+        $this->attempt('mixed', [$one->id => 1], [])->assertStatus(422);
+    }
+
     public function test_a_subject_is_downloaded_for_offline_by_who_may(): void
     {
         $user = $this->signIn(premium: true);

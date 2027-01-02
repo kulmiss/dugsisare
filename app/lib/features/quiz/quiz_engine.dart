@@ -1,14 +1,19 @@
 import 'quiz_models.dart';
 
-/// Practice and exam: one exam. Topic and mistakes: questions of several exams together.
+/// Practice and exam: one exam. Topic, mistakes and mixed (a timed exam): questions of
+/// several exams together.
 enum QuizMode {
   practice,
   exam,
   topic,
-  mistakes;
+  mistakes,
+  mixed;
 
   /// Exam mode keeps the answers hidden until the end.
-  bool get showsAnswers => this != exam;
+  bool get showsAnswers => this != exam && this != mixed;
+
+  /// Questions of several exams: they have a subject and no quiz.
+  bool get isMixed => this != practice && this != exam;
 }
 
 class ResultItem {
@@ -81,7 +86,7 @@ class QuizSession {
   int get answered => answers.where((a) => a != null).length;
 
   /// Going back is for changing an answer, so only in Exam mode.
-  bool get canGoBack => mode == QuizMode.exam && index > 0 && !finished;
+  bool get canGoBack => !mode.showsAnswers && index > 0 && !finished;
 
   bool isCorrect(int option) => option == current.correctIndex;
 

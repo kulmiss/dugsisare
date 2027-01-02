@@ -13,6 +13,7 @@ import '../../features/premium/premium_screen.dart';
 import '../../features/progress/badges_screen.dart';
 import '../../features/progress/progress_screen.dart';
 import '../../features/progress/study_plan_screen.dart';
+import '../../features/quiz/mixed_exam_screen.dart';
 import '../../features/quiz/practice_screen.dart';
 import '../../features/quiz/quiz_screens.dart';
 import '../../features/reader/reader_screen.dart';
@@ -130,6 +131,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => ExamScreen(
           subjectId: int.parse(state.pathParameters['id']!),
           examId: int.parse(state.pathParameters['exam']!),
+        ),
+      ),
+      GoRoute(
+        path: '/subject/:id/mixed',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) => FeatureGate(
+          isOn: (f) => f.mixedExam,
+          child: MixedExamScreen(
+            subjectId: int.parse(state.pathParameters['id']!),
+          ),
         ),
       ),
       // One topic ("?topic="), one question of My mistakes ("?question=") or all of them.

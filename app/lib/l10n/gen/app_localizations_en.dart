@@ -1728,4 +1728,61 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notNow => 'Not now';
+
+  @override
+  String get mixedExam => 'Mixed exam';
+
+  @override
+  String get mixedExamCard => 'A new exam with questions from every year';
+
+  @override
+  String mixedExamFrom(int count, String from, String to) {
+    return 'Questions from $count exams, $from to $to';
+  }
+
+  @override
+  String get mixedLength => 'CHOOSE THE LENGTH';
+
+  @override
+  String get mixedFull => 'Full exam';
+
+  @override
+  String get mixedShort => 'Short exam';
+
+  @override
+  String mixedBody(int count, String time) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count questions',
+      one: '1 question',
+    );
+    return '$_temp0 in $time';
+  }
+
+  @override
+  String get mixedHelp =>
+      'Each try has other questions, until you have had them all. Your score comes at the end.';
+
+  @override
+  String mixedMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count exams are not on this phone, so their questions are left out.',
+      one: '1 exam is not on this phone, so its questions are left out.',
+    );
+    return '$_temp0 Connect to the internet to add them.';
+  }
+
+  @override
+  String get mixedGateTitle => 'A new exam every time';
+
+  @override
+  String get mixedGateBody =>
+      'Questions from the exams of every year, mixed into one timed exam like the real one.';
+
+  @override
+  String get mixedLabel => 'MIXED EXAM';
 }

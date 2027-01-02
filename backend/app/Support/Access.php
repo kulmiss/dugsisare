@@ -26,6 +26,7 @@ class Access
         'textbooks' => self::CHOOSE,
         'topics' => self::PREMIUM,
         'mistakes' => self::PREMIUM,
+        'mixed_exam' => self::PREMIUM,
         'offline_quizzes' => self::PREMIUM,
         'progress' => self::FREE,
         'study_plan' => self::PREMIUM,

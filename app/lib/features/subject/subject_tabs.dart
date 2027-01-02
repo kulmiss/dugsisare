@@ -19,6 +19,7 @@ import '../premium/premium_gate.dart';
 import '../progress/progress_models.dart';
 import '../progress/progress_repository.dart';
 import '../quiz/mistakes.dart';
+import '../quiz/mixed_exam.dart';
 import '../quiz/offline_subjects.dart';
 import '../quiz/quiz_content.dart';
 import '../quiz/quiz_engine.dart';
@@ -127,6 +128,37 @@ class PremiumOffer extends ConsumerWidget {
         body: l.practiseEveryYearBody,
         trailing: Icons.chevron_right,
         onTap: () => context.open('/premium'),
+      ),
+    );
+  }
+}
+
+/// "Mixed exam" above the exams: a new exam with questions of several years.
+class MixedExamCard extends ConsumerWidget {
+  const MixedExamCard({super.key, required this.subject});
+  final SubjectDetail subject;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final access = ref.watch(accessProvider);
+    if (!hasMixedExam(subject, ref.watch(featuresProvider), access)) {
+      return const SizedBox.shrink();
+    }
+    final l = AppLocalizations.of(context);
+    final locked = mixedExamLocked(
+      subject,
+      access,
+      premium: ref.watch(premiumActiveProvider),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 6, bottom: 8),
+      child: _ActionCard(
+        key: const Key('mixed-exam'),
+        icon: Icons.shuffle,
+        title: l.mixedExam,
+        body: locked ? l.premium : l.mixedExamCard,
+        trailing: locked ? Icons.lock_outline : Icons.chevron_right,
+        onTap: () => context.open('/subject/${subject.id}/mixed'),
       ),
     );
   }
