@@ -49,9 +49,9 @@ class LoadExamFile
                     report($e);
                     Notification::make()->danger()->persistent()->title('The file was not loaded. Nothing has changed.')->body('The server could not save it. Try again.')->send();
                     $action->halt();
-                } finally {
-                    $file->delete();
                 }
+                // Only now: after an error the form still has the file, and Load can be pressed again. Livewire removes old uploads.
+                $file->delete();
                 $changes = $r->status() === 'updated' ? $r->changes() : '';
                 Notification::make()->success()->title(e("{$r->exam->title()}: {$r->status()}".($changes ? " ($changes)" : '')))->body(e($r->has()).'.')->send();
                 $action->redirect(ExamResource::getUrl('edit', ['record' => $r->exam]));

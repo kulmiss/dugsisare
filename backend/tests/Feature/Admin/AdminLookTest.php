@@ -42,6 +42,11 @@ class AdminLookTest extends TestCase
         $this->assertStringNotContainsString('ui-avatars.com', $avatar);
     }
 
+    public function test_a_server_error_says_what_to_do(): void
+    {
+        $this->assertStringContainsString('App > Update', Filament::getPanel('admin')->getErrorNotifications()[500]['body']);
+    }
+
     public function test_font_does_not_turn_2x_into_a_times_sign(): void
     {
         // Plus Jakarta Sans swaps an "x" between digits for "×", which changes maths.

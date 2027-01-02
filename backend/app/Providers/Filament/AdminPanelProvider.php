@@ -64,6 +64,8 @@ class AdminPanelProvider extends PanelProvider
             ->pages([Dashboard::class])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([])
+            // When the server stops on an error that no page could catch, such as too little memory.
+            ->registerErrorNotification('The server had an error', 'It stopped before it finished. Try again. If it happens again, open App > Update and install the newest version.', 500)
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn (): string => '<link rel="stylesheet" href="'.e(PublicFile::url('css/admin-extra.css')).'">')
             // Formulas in exam questions.
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): string => '<link rel="stylesheet" href="'.e(PublicFile::url('vendor/katex/katex.min.css')).'">'
