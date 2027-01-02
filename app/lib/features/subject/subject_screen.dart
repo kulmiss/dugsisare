@@ -10,6 +10,7 @@ import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
 import '../../core/widgets/fade_in.dart';
 import '../../core/widgets/subject_icon.dart';
+import '../../core/widgets/skeleton.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../gate/feature_gate.dart';
 import '../gate/no_internet.dart';
@@ -116,10 +117,7 @@ class _SubjectScreenState extends ConsumerState<SubjectScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       children: [
         ..._header(context, name: known?.name ?? '', icon: known?.icon),
-        const Padding(
-          padding: EdgeInsets.all(40),
-          child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-        ),
+        const Padding(padding: EdgeInsets.only(top: 32), child: SkeletonRows()),
       ],
     );
   }

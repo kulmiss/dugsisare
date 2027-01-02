@@ -6,6 +6,7 @@ import '../../core/content/content_repository.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/choice_list.dart';
 import '../../core/widgets/ds_widgets.dart';
+import '../../core/widgets/skeleton.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../grade/grade_controller.dart';
 import '../region/region_controller.dart';
@@ -175,10 +176,7 @@ class _GradePage extends ConsumerWidget {
           ),
         if (grades.isEmpty)
           if (catalog == null && !answer.hasError)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Center(child: CircularProgressIndicator()),
-            )
+            const SkeletonRows(count: 3, lead: false)
           else
             Text(
               catalog == null ? l.welcomeGradesOffline : l.welcomeGradesSoon,

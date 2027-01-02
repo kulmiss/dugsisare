@@ -6,6 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
 import '../../core/widgets/format.dart';
+import '../../core/widgets/skeleton.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'payments.dart';
 
@@ -37,7 +38,10 @@ class PaymentHistoryScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l.paymentHistory)),
       body: PhoneWidth(
         child: history.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const SingleChildScrollView(
+            padding: EdgeInsets.symmetric(horizontal: 20),
+            child: SkeletonRows(lead: false),
+          ),
           error: (e, _) => LoadError(
             message: l.couldNotLoad,
             retryLabel: l.tryAgain,

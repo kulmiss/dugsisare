@@ -11,6 +11,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
 import '../../core/widgets/fade_in.dart';
+import '../../core/widgets/skeleton.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../gate/no_internet.dart';
 import '../premium/premium_access.dart';
@@ -54,10 +55,8 @@ class ExamScreen extends ConsumerWidget {
               ]),
               _ => _page(context, const [
                 Padding(
-                  padding: EdgeInsets.all(40),
-                  child: Center(
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
+                  padding: EdgeInsets.only(top: 24),
+                  child: SkeletonCards(),
                 ),
               ]),
             },

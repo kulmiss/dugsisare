@@ -7,6 +7,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
 import '../../core/widgets/format.dart';
+import '../../core/widgets/skeleton.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../auth/sign_in_screen.dart';
@@ -88,14 +89,7 @@ class _BadgesScreenState extends ConsumerState<BadgesScreen> {
                     onRetry: () => ref.invalidate(badgesProvider),
                   ),
                 ],
-                _ => const [
-                  Padding(
-                    padding: EdgeInsets.all(40),
-                    child: Center(
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  ),
-                ],
+                _ => const [SkeletonCards()],
               },
             const SizedBox(height: 32),
           ],

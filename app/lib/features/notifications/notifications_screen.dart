@@ -7,6 +7,7 @@ import '../../core/router/router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
+import '../../core/widgets/skeleton.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'notification_history.dart';
 import 'push_bridge.dart';
@@ -99,7 +100,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             retryLabel: l.tryAgain,
             onRetry: () => ref.invalidate(notificationHistoryProvider),
           ),
-          null => const Center(child: CircularProgressIndicator()),
+          null => const SingleChildScrollView(
+            padding: EdgeInsets.symmetric(horizontal: 20),
+            child: SkeletonRows(lead: false),
+          ),
           _ => RefreshIndicator(
             onRefresh: _reload,
             child: ListView.separated(

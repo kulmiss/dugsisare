@@ -43,18 +43,20 @@ class ContentRepository {
 
   Map<String, dynamic>? _saved(String path) => saved(path)?.data;
 
-  /// The last copy kept on the phone, or null if there is none or it is damaged.
+  /// Exams, books and quizzes made by "dugsi:demo-data" say so at the end of their title.
+  static final _sample = RegExp(r'"title":"[^"]*\(sample\)');
+
+  /// The last copy kept on the phone, or null if there is none or it is damaged. A copy
+  /// with sample exams is from before the real ones came: nothing in it is worth showing.
   ({Map<String, dynamic> data, String raw})? saved(String path) {
     final raw = store.read(path);
-    if (raw == null) return null;
+    if (raw == null || _sample.hasMatch(raw)) return null;
     try {
       return (data: jsonDecode(raw) as Map<String, dynamic>, raw: raw);
     } catch (_) {
       return null;
     }
   }
-
-  bool hasSaved(String path) => store.has(path);
 
   /// Always asks the server, then keeps the answer as the new copy.
   /// Sends the ETag of the saved copy; "304 Not Modified" means the copy is still right,
@@ -85,7 +87,10 @@ class ContentRepository {
       await store.setEtag(path, res.headers.value('etag'));
       return (data: data, raw: raw);
     } on DioException catch (e) {
-      throw toApiException(e);
+      final error = toApiException(e);
+      // Removed on the server: without this the copy would show first every time.
+      if (error.refused && error.status == 404) await store.remove(path);
+      throw error;
     }
   }
 
@@ -249,6 +254,8 @@ class SubjectController extends CachedController<SubjectDetail> {
   @override
   String get path => '/subjects/$id';
   @override
+  bool get refusalReplacesCopy => true;
+  @override
   SubjectDetail parse(Map<String, dynamic> json) =>
       SubjectDetail.fromJson(json);
 }
@@ -350,21 +357,31 @@ final quizProvider = AsyncNotifierProvider.autoDispose
 final quizTrialProvider = AsyncNotifierProvider.autoDispose
     .family<QuizTrialController, QuizData, int>(QuizTrialController.new);
 
-/// Fetches the subject pages of the student's grade that are not on the phone yet, so
-/// the first tap on a subject opens it at once. About 1 KB each, one after another.
+/// Keeps the subject pages of the student's grade up to date on the phone, so the first
+/// tap on a subject opens it at once, with what the server has now. Runs at the start of
+/// the app and when the list of subjects or their counts change. About 1 KB for a new
+/// page and a few bytes for an unchanged one, one after another, missing pages first.
 /// Waits a moment first: what the first screen needs goes before it.
 final subjectPrefetchProvider = Provider<void>((ref) {
   final repo = ref.watch(contentRepositoryProvider);
-  final ids = ref.watch(
+  // The counts are in it only to run again when they change.
+  final subjects = ref.watch(
     visibleCatalogProvider.select(
-      (c) => c.value?.subjects.map((s) => s.id).join(','),
+      (c) => c.value?.subjects
+          .map((s) => '${s.id}:${s.allExamCount}:${s.bookCount}:${s.quizCount}')
+          .join(','),
     ),
   );
-  if (ids == null || ids.isEmpty) return;
+  if (subjects == null || subjects.isEmpty) return;
   final timer = Timer(const Duration(seconds: 1), () async {
-    for (final id in ids.split(',')) {
-      final path = '/subjects/$id';
-      if (repo.hasSaved(path)) continue;
+    final paths = [
+      for (final s in subjects.split(',')) '/subjects/${s.split(':').first}',
+    ];
+    final missing = paths.where((p) => repo.saved(p) == null).toSet();
+    for (final path in [
+      ...missing,
+      ...paths.where((p) => !missing.contains(p)),
+    ]) {
       try {
         await repo.fetch(path);
       } on ApiException catch (e) {

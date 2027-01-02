@@ -251,6 +251,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get allDownloaded => 'All downloaded';
 
   @override
+  String get loading => 'Loading';
+
+  @override
   String downloadingPercent(int percent) {
     return 'Downloading $percent%';
   }

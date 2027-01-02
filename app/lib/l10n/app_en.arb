@@ -111,6 +111,7 @@
     }
   },
   "allDownloaded": "All downloaded",
+  "loading": "Loading",
   "downloadingPercent": "Downloading {percent}%",
   "@downloadingPercent": {
     "placeholders": {

@@ -16,6 +16,7 @@ import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
 import '../../core/widgets/fade_in.dart';
 import '../../core/widgets/format.dart';
+import '../../core/widgets/skeleton.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../auth/sign_in_screen.dart';
@@ -353,7 +354,10 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
 
   Widget _spinner() => _withBack(
     const Expanded(
-      child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(20, 24, 20, 20),
+        child: SkeletonCards(count: 4, height: 52),
+      ),
     ),
   );
 

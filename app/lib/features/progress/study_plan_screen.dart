@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/ds_rows.dart';
 import '../../core/widgets/ds_widgets.dart';
 import '../../core/widgets/format.dart';
+import '../../core/widgets/skeleton.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'progress_models.dart';
 import 'progress_repository.dart';
@@ -77,12 +78,7 @@ class _StudyPlanScreenState extends ConsumerState<StudyPlanScreen> {
                     retryLabel: l.tryAgain,
                     onRetry: () => ref.invalidate(studyPlanProvider),
                   ),
-                  _ => const Padding(
-                    padding: EdgeInsets.all(40),
-                    child: Center(
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  ),
+                  _ => const SkeletonCards(),
                 },
               const SizedBox(height: 24),
             ],
