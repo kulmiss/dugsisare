@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\FileController;
+use App\Http\Controllers\Api\InviteController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PremiumController;
@@ -52,6 +53,9 @@ Route::prefix('v1')->group(function () {
             Route::get('saved-questions', [SavedQuestionController::class, 'index'])->middleware('throttle:60,1,saved');
             Route::put('saved-questions', [SavedQuestionController::class, 'update'])->middleware('throttle:120,1,saved-save');
         });
+        Route::get('invite', [InviteController::class, 'show'])->middleware('throttle:60,1,invite');
+        Route::post('invite/claim', [InviteController::class, 'claim'])->middleware('throttle:20,1,invite-claim');
+        Route::post('invite/answers', [InviteController::class, 'answers'])->middleware('throttle:60,1,invite-answers');
         Route::get('notifications/history', [NotificationController::class, 'history'])->middleware('throttle:60,1,notify-history');
         Route::get('notifications', [NotificationController::class, 'show'])->middleware('throttle:60,1,notify');
         Route::put('notifications', [NotificationController::class, 'update'])->middleware('throttle:30,1,notify-save');

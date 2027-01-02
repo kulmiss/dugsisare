@@ -18,6 +18,20 @@ class Settings
         'support_whatsapp' => null,
         'support_email' => null,
         'push_content_since' => null, // last check for new content to announce
+        // Invite friends. Off until the admin switches it on.
+        'invite_on' => '0',
+        'invite_days_inviter' => '3',
+        'invite_days_friend' => '3',
+        'invite_questions' => '0', // the friend answers this many first; 0 = signing in is enough
+        'invite_limit_on' => '1',
+        'invite_max_days' => '30',
+        'invite_message' => null, // null = our own words
+        'invite_link_picture' => null,
+        'invite_pictures' => null, // JSON list of uploaded pictures
+        'play_url' => null,
+        'app_store_url' => null,
+        'apk_url' => null,
+        'android_sha256' => null, // lets Android open our links in the app
     ];
 
     private ?array $values = null;
