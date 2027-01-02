@@ -20,6 +20,7 @@ import '../notifications/notification_history.dart';
 import '../notifications/notifications_screen.dart';
 import '../premium/premium_reminder.dart';
 import '../auth/auth_controller.dart';
+import '../auth/auth_models.dart';
 import '../progress/progress_repository.dart';
 import '../progress/progress_widgets.dart';
 import '../quiz/quiz_store.dart';
@@ -53,16 +54,6 @@ class HomeScreen extends ConsumerWidget {
     final greeting = now.hour < 12
         ? l.goodMorning
         : (now.hour < 17 ? l.goodAfternoon : l.goodEvening);
-    final title = auth is SignedIn
-        ? l.greetingName(greeting, auth.user.firstName)
-        : greeting;
-    // Large text, a small phone or a long name: the greeting gets the whole width,
-    // or its words break in the middle.
-    final media = MediaQuery.of(context);
-    final wideTitle =
-        media.textScaler.scale(10) > 11 ||
-        media.size.width < 350 ||
-        title.split(' ').any((w) => w.length > 11);
     final catalog = ref.watch(visibleCatalogProvider);
     final config = ref.watch(configProvider).value;
     final exam = ref.watch(examProvider);
@@ -99,61 +90,13 @@ class HomeScreen extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             children: [
-              const SizedBox(height: 20),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          DateFormat('EEEE, d MMMM').format(now).toUpperCase(),
-                          style: t.labelSmall,
-                        ),
-                        if (!wideTitle) ...[
-                          const SizedBox(height: 4),
-                          Text(title, style: t.headlineSmall),
-                        ],
-                      ],
-                    ),
-                  ),
-                  if (f.streaks && streak != null && streak.current > 0) ...[
-                    StreakChip(
-                      weeks: streak.current,
-                      onTap: f.progress ? () => context.go('/progress') : null,
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  if (auth is SignedIn) ...[
-                    const NotificationBell(),
-                    const SizedBox(width: 8),
-                    Semantics(
-                      button: true,
-                      label: l.navProfile,
-                      excludeSemantics: true,
-                      onTap: () => context.go('/profile'),
-                      child: GestureDetector(
-                        onTap: () => context.go('/profile'),
-                        child: CircleAvatar(
-                          radius: 18,
-                          backgroundColor: c.surface,
-                          child: Text(
-                            auth.user.initials,
-                            style: t.labelMedium!.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
+              _HomeTop(
+                greeting: greeting,
+                now: now,
+                user: auth is SignedIn ? auth.user : null,
+                streakWeeks: f.streaks ? streak?.current ?? 0 : 0,
+                onStreakTap: f.progress ? () => context.go('/progress') : null,
               ),
-              if (wideTitle) ...[
-                const SizedBox(height: 4),
-                Text(title, style: t.headlineSmall),
-              ],
               if (config?.announcement case final a? when a.isNotEmpty) ...[
                 const SizedBox(height: 18),
                 Hairline(
@@ -277,6 +220,109 @@ class HomeScreen extends ConsumerWidget {
               },
               const SizedBox(height: 24),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The date and the buttons on one line, and the greeting under them on the full width.
+class _HomeTop extends StatelessWidget {
+  const _HomeTop({
+    required this.greeting,
+    required this.now,
+    required this.user,
+    required this.streakWeeks,
+    required this.onStreakTap,
+  });
+  final String greeting;
+  final DateTime now;
+
+  /// Null when signed out: then there are no buttons.
+  final AppUser? user;
+  final int streakWeeks;
+  final VoidCallback? onStreakTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = Theme.of(context).textTheme;
+    final media = MediaQuery.of(context);
+    final user = this.user;
+    final showStreak = streakWeeks > 0;
+    final hasButtons = user != null || showStreak;
+    // Large text or a tiny phone: no room for the date beside the buttons.
+    final dateBelow =
+        hasButtons &&
+        (media.textScaler.scale(10) > 11 || media.size.width < 350);
+    // "Wednesday, 30 September" does not fit beside the buttons of a narrow phone.
+    final shortDate = hasButtons && !dateBelow && media.size.width < 380;
+    final date = Text(
+      DateFormat(shortDate ? 'EEE, d MMMM' : 'EEEE, d MMMM').format(now),
+      style: t.bodySmall,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 14),
+        if (hasButtons)
+          Row(
+            children: [
+              Expanded(child: dateBelow ? const SizedBox() : date),
+              if (showStreak) ...[
+                const SizedBox(width: 8),
+                // The chip has a fixed height.
+                MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.3,
+                  child: StreakChip(weeks: streakWeeks, onTap: onStreakTap),
+                ),
+              ],
+              if (user != null) ...[
+                const SizedBox(width: 8),
+                const NotificationBell(),
+                const SizedBox(width: 8),
+                _ProfileButton(initials: user.initials),
+              ],
+            ],
+          ),
+        if (hasButtons) const SizedBox(height: 10),
+        if (!hasButtons || dateBelow) ...[date, const SizedBox(height: 2)],
+        // Already large: any larger and a long name breaks in the middle.
+        MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.5,
+          child: Text(
+            user == null ? greeting : l.greetingName(greeting, user.firstName),
+            style: t.headlineSmall,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The initials of the student. Opens Profile.
+class _ProfileButton extends StatelessWidget {
+  const _ProfileButton({required this.initials});
+  final String initials;
+
+  @override
+  Widget build(BuildContext context) {
+    void open() => context.go('/profile');
+    return Semantics(
+      button: true,
+      label: AppLocalizations.of(context).navProfile,
+      excludeSemantics: true,
+      onTap: open,
+      child: GestureDetector(
+        onTap: open,
+        child: CircleAvatar(
+          radius: 18,
+          backgroundColor: context.ds.surface,
+          child: Text(
+            initials,
+            style: Theme.of(context).textTheme.labelMedium!
+                .copyWith(fontWeight: FontWeight.w600),
           ),
         ),
       ),
