@@ -14,6 +14,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../auth/sign_in_screen.dart';
 import '../gate/no_internet.dart';
+import '../invite/invites.dart';
 import '../premium/premium_access.dart';
 import '../premium/premium_gate.dart';
 import '../progress/badge_widgets.dart';
@@ -155,7 +156,12 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
         ...source,
       ].join(' · '),
       lastLabel: l.done,
-      onChoose: (i) => setState(() => s.choose(i)),
+      onChoose: (i) {
+        setState(() => s.choose(i));
+        unawaited(
+          ref.read(inviteAnswersProvider.notifier).answered(s.current.id),
+        );
+      },
       onNext: () {
         if (s.isLast) {
           HapticFeedback.mediumImpact();

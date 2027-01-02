@@ -1848,4 +1848,373 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mixedLabel => 'MIXED EXAM';
+
+  @override
+  String get inviteTitle => 'Invite friends';
+
+  @override
+  String get inviteRowValue => 'Get free days';
+
+  @override
+  String inviteHeroSame(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days free Premium days',
+      one: '1 free Premium day',
+    );
+    return 'You both get $_temp0';
+  }
+
+  @override
+  String inviteHeroDiffer(int days, int friendDays) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      friendDays,
+      locale: localeName,
+      other: '$friendDays days',
+      one: '1 day',
+    );
+    return 'You get $_temp0, your friend gets $_temp1';
+  }
+
+  @override
+  String get inviteBody => 'Your friend opens your link and signs in.';
+
+  @override
+  String inviteBodyQuestions(int questions) {
+    String _temp0 = intl.Intl.pluralLogic(
+      questions,
+      locale: localeName,
+      other: '$questions questions',
+      one: '1 question',
+    );
+    return 'Your friend opens your link, signs in and answers $_temp0.';
+  }
+
+  @override
+  String inviteAllEarned(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'You earned all $_temp0';
+  }
+
+  @override
+  String inviteAllEarnedBody(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'You can still share your link. Each new friend gets $_temp0 of Premium free.';
+  }
+
+  @override
+  String get inviteShare => 'Share my link';
+
+  @override
+  String get inviteCopy => 'Copy link';
+
+  @override
+  String get inviteCopied => 'Link copied';
+
+  @override
+  String get invitePictures => 'Pictures';
+
+  @override
+  String get inviteDaysEarned => 'DAYS EARNED';
+
+  @override
+  String inviteEarnedOf(int earned, int max) {
+    return '$earned of $max';
+  }
+
+  @override
+  String get inviteJoined => 'Friends joined';
+
+  @override
+  String inviteFinished(int questions) {
+    String _temp0 = intl.Intl.pluralLogic(
+      questions,
+      locale: localeName,
+      other: '$questions questions',
+      one: '1 question',
+    );
+    return 'Answered $_temp0';
+  }
+
+  @override
+  String get inviteSignIn =>
+      'Sign in first, so the free days go to your account.';
+
+  @override
+  String get inviteHow => 'How it works';
+
+  @override
+  String get inviteHow1 => 'Share your link';
+
+  @override
+  String get inviteHow1Body => 'WhatsApp, Facebook, SMS or any other app.';
+
+  @override
+  String get inviteHow2 => 'Your friend joins';
+
+  @override
+  String get inviteHow2Body =>
+      'They open your link, get the app and sign in with Google.';
+
+  @override
+  String inviteHow2BodyQuestions(int questions) {
+    String _temp0 = intl.Intl.pluralLogic(
+      questions,
+      locale: localeName,
+      other: '$questions questions',
+      one: '1 question',
+    );
+    return 'They open your link, get the app, sign in with Google and answer $_temp0.';
+  }
+
+  @override
+  String get inviteHow3 => 'Premium turns on';
+
+  @override
+  String inviteHow3Body(int days, int friendDays) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      friendDays,
+      locale: localeName,
+      other: '$friendDays days',
+      one: '1 day',
+    );
+    return '$_temp0 for you, $_temp1 for your friend.';
+  }
+
+  @override
+  String get inviteRules => 'For students who are new to Dugsi Sare.';
+
+  @override
+  String inviteRulesMax(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'For students who are new to Dugsi Sare. You can earn up to $_temp0.';
+  }
+
+  @override
+  String get inviteCardTitle => 'Invite a friend';
+
+  @override
+  String inviteCardSame(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'You both get $_temp0 of Premium free';
+  }
+
+  @override
+  String inviteCardDiffer(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'You get $_temp0 of Premium free';
+  }
+
+  @override
+  String inviteWaitingTitle(int questions, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      questions,
+      locale: localeName,
+      other: '$questions questions',
+      one: '1 question',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'Answer $_temp0 to get $_temp1 of Premium';
+  }
+
+  @override
+  String inviteWaitingCount(int done, int questions) {
+    return '$done of $questions answered';
+  }
+
+  @override
+  String get inviteStatusTitle => 'Share a picture';
+
+  @override
+  String get inviteStatusBody =>
+      'For your Status or Story. Your link is added for you.';
+
+  @override
+  String get inviteNoPictures => 'Could not load the pictures.';
+
+  @override
+  String get inviteSharePicture => 'Share this picture';
+
+  @override
+  String get invitedTitle => 'A friend invited you';
+
+  @override
+  String invitedBodySame(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'Sign in with Google. You both get $_temp0 of Premium free.';
+  }
+
+  @override
+  String invitedBodyDiffer(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'Sign in with Google. You get $_temp0 of Premium free.';
+  }
+
+  @override
+  String invitedBodyQuestions(int questions, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      questions,
+      locale: localeName,
+      other: '$questions questions',
+      one: '1 question',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'Sign in with Google and answer $_temp0. Then you get $_temp1 of Premium free.';
+  }
+
+  @override
+  String inviteRewardTitle(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'You have $_temp0 of Premium';
+  }
+
+  @override
+  String inviteRewardUntil(String date) {
+    return 'It is on now, until $date.';
+  }
+
+  @override
+  String get inviteRewardNow => 'It is on now.';
+
+  @override
+  String inviteRewardFriend(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'Your friend got $_temp0 too.';
+  }
+
+  @override
+  String get inviteStart => 'Start using Premium';
+
+  @override
+  String get inviteMyFriends => 'Invite my friends';
+
+  @override
+  String get inviteOldTitle => 'This invite is for new students';
+
+  @override
+  String get inviteOldBody =>
+      'You already have Dugsi Sare. You can invite your own friends and get free Premium days.';
+
+  @override
+  String get inviteSamePhoneBody =>
+      'Dugsi Sare was used on this phone before. You can invite your own friends and get free Premium days.';
+
+  @override
+  String get inviteOwnTitle => 'This is your own link';
+
+  @override
+  String get inviteOwnBody =>
+      'Send it to a friend. You both get free Premium days when they join.';
+
+  @override
+  String get inviteWhoTitle => 'Did a friend invite you?';
+
+  @override
+  String inviteWhoBody(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'Open their link again and tap \"Open the app\". Then you get $_temp0 of Premium free.';
+  }
+
+  @override
+  String get inviteWhoNo => 'No, go on';
+
+  @override
+  String get challengeTitle => 'Share my result';
+
+  @override
+  String get challengeBody => 'Ask your friends to beat it';
+
+  @override
+  String challengeScore(int correct, int total) {
+    return '$correct of $total';
+  }
+
+  @override
+  String challengeIn(String exam) {
+    return 'in $exam';
+  }
+
+  @override
+  String get challengeAsk => 'Can you beat me?';
+
+  @override
+  String shareExamText(String exam, String link) {
+    return '$exam on Dugsi Sare: all the questions, with the steps to every answer. $link';
+  }
+
+  @override
+  String get shareExam => 'Share this exam';
 }

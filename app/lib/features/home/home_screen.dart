@@ -16,6 +16,7 @@ import '../../core/widgets/skeleton.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../gate/feature_gate.dart';
 import '../grade/grade_picker.dart';
+import '../invite/invite_cards.dart';
 import '../notifications/notification_history.dart';
 import '../notifications/notifications_screen.dart';
 import '../premium/premium_reminder.dart';
@@ -140,6 +141,7 @@ class HomeScreen extends ConsumerWidget {
                 ExamCountdownCard(exam: e, compact: true),
               ],
               const PremiumReminder(),
+              const InviteHomeCard(),
               if (practice != null || lastItem != null)
                 SectionLabel(l.continueLabel),
               if (practice != null)

@@ -82,6 +82,17 @@ class InviteTest extends PushTestCase
         $this->assertSame('You got 3 days of Premium free. Premium ends 5 Jan 2027.', $sent->body);
     }
 
+    public function test_the_link_tapped_again_another_day_is_no_new_reward(): void
+    {
+        $code = $this->codeOf($this->amina);
+        $friend = $this->friend();
+        $this->claim($friend, $code)->assertJsonPath('status', 'rewarded');
+        Carbon::setTestNow(now()->addDays(2));
+        $this->claim($friend, $code)->assertJsonPath('status', 'old_student');
+        $this->claim($friend, $this->codeOf($friend))->assertJsonPath('status', 'own');
+        $this->assertSame('2027-01-05 10:00:00', (string) $friend->refresh()->premium_until);
+    }
+
     public function test_free_days_go_after_premium_that_was_paid(): void
     {
         $payment = Payment::create(['user_id' => $this->amina->id, 'reference_id' => 'X', 'plan' => 'monthly', 'amount' => '1.00', 'phone' => '252612345678', 'status' => Payment::PENDING]);

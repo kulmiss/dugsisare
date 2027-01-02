@@ -37,6 +37,28 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- InviteLinks.kt reads the links. Flutter must not open them as pages by itself. -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
+            <!-- "Open the app" on the web page of an invite. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="dugsisare" android:host="open"/>
+            </intent-filter>
+            <!-- The links themselves. Android opens them in the app at once when the SHA-256 in the
+                 admin (Invite friends) is the one of this app. Host and path: see build.gradle.kts. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https"/>
+                <data android:host="${linkHost}"/>
+                <data android:pathPrefix="${linkPath}/i/"/>
+                <data android:pathPrefix="${linkPath}/e/"/>
+            </intent-filter>
         </activity>
         <!-- Push notifications: small icon and colour in the status bar. -->
         <meta-data

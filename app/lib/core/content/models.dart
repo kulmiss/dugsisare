@@ -444,8 +444,49 @@ class AppAccess {
   bool get studyPlanPremium => _premium('study_plan', fallback: true);
 }
 
+/// What an invited friend and the student who invites get. The admin sets the numbers.
+class InviteTerms {
+  const InviteTerms({
+    required this.days,
+    required this.friendDays,
+    this.questions = 0,
+    this.maxDays,
+  });
+
+  /// Free Premium days for the student who invites, for each friend.
+  final int days;
+  final int friendDays;
+
+  /// How many questions the friend answers first. 0: signing in is enough.
+  final int questions;
+
+  /// The most days one student can earn. Null: no limit.
+  final int? maxDays;
+
+  static InviteTerms? fromJson(Object? j) => j is Map && j['days'] is num
+      ? InviteTerms(
+          days: (j['days'] as num).toInt(),
+          friendDays: (j['friend_days'] as num?)?.toInt() ?? 0,
+          questions: (j['questions'] as num?)?.toInt() ?? 0,
+          maxDays: (j['max_days'] as num?)?.toInt(),
+        )
+      : null;
+
+  @override
+  bool operator ==(Object other) =>
+      other is InviteTerms &&
+      other.days == days &&
+      other.friendDays == friendDays &&
+      other.questions == questions &&
+      other.maxDays == maxDays;
+
+  @override
+  int get hashCode => Object.hash(days, friendDays, questions, maxDays);
+}
+
 class AppConfig {
   const AppConfig({
+    this.invite,
     this.exam = const ExamCountdown(),
     this.features = const AppFeatures(),
     this.access = const AppAccess(),
@@ -479,6 +520,9 @@ class AppConfig {
 
   /// How many questions of a Premium exam quiz are free to try. 0: none.
   final int freeQuestions;
+
+  /// Invite friends. Null while the admin has it switched off.
+  final InviteTerms? invite;
 
   /// 3 months. Null when the plan is not for sale.
   final String? priceSeason;
@@ -514,6 +558,7 @@ class AppConfig {
       access: AppAccess.fromJson(
         (j['access'] as Map?)?.cast<String, dynamic>(),
       ),
+      invite: InviteTerms.fromJson(j['invite']),
       freeQuestions: (j['free_questions'] as num?)?.toInt() ?? 0,
       priceSeason: ((j['features'] as Map?)?['season_plan'] as bool? ?? true)
           ? p['season'] as String?

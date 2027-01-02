@@ -7,6 +7,7 @@ import '../../core/widgets/ds_widgets.dart';
 import '../../core/widgets/format.dart';
 import '../../core/widgets/math_text.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../invite/invite_cards.dart';
 import '../progress/badge_widgets.dart';
 import 'question_view.dart';
 import 'quiz_engine.dart';
@@ -22,11 +23,15 @@ class ResultView extends StatelessWidget {
     required this.previous,
     required this.waiting,
     required this.onDone,
+    this.title = '',
     this.onFix,
     this.fixLocked = false,
     this.badges = const [],
   });
   final String label;
+
+  /// The exam, for a picture of the result to share.
+  final String title;
   final QuizResult result;
   final bool isNewBest;
 
@@ -186,6 +191,12 @@ class ResultView extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (title.isNotEmpty && r.accuracyPercent >= 60)
+                  ShareResultCard((
+                    correct: r.correct,
+                    total: r.total,
+                    exam: title,
+                  )),
                 const SizedBox(height: 16),
               ],
             ),

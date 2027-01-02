@@ -19,6 +19,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../auth/sign_in_screen.dart';
 import '../gate/no_internet.dart';
+import '../invite/invites.dart';
 import '../premium/premium_access.dart';
 import '../premium/premium_gate.dart';
 import '../rating/rating_prompt.dart';
@@ -231,7 +232,12 @@ class _MixedExamScreenState extends ConsumerState<MixedExamScreen> {
     session: s,
     label: _label(s),
     timeLeft: s.timeLeft(_watch.elapsed),
-    onChoose: (i) => setState(() => s.choose(i)),
+    onChoose: (i) {
+      setState(() => s.choose(i));
+      unawaited(
+        ref.read(inviteAnswersProvider.notifier).answered(s.current.id),
+      );
+    },
     onNext: () {
       if (s.isLast) {
         s.next();
@@ -249,6 +255,7 @@ class _MixedExamScreenState extends ConsumerState<MixedExamScreen> {
     return ResultView(
       label: _label(s),
       result: r,
+      title: s.quiz.title,
       isNewBest: _newBest,
       previous: _prevLast,
       waiting: _waiting,

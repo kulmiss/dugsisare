@@ -21,6 +21,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../auth/sign_in_screen.dart';
 import '../gate/no_internet.dart';
+import '../invite/invites.dart';
 import '../premium/premium_access.dart';
 import '../progress/progress_repository.dart';
 import '../rating/rating_prompt.dart';
@@ -550,6 +551,9 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
           : null,
       onChoose: (i) {
         setState(() => s.choose(i));
+        unawaited(
+          ref.read(inviteAnswersProvider.notifier).answered(s.current.id),
+        );
         _keepPractice();
       },
       onNext: () {
@@ -575,6 +579,7 @@ class _QuizFlowScreenState extends ConsumerState<QuizFlowScreen> {
       label:
           '${quiz.title.toUpperCase()} · ${s.mode == QuizMode.practice ? l.practiceLabel : l.examLabel}',
       result: r,
+      title: quiz.title,
       isNewBest: _newBest,
       previous: _prevLast,
       waiting: _waiting,

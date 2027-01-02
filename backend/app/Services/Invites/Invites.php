@@ -165,6 +165,10 @@ class Invites
     {
         $link = InviteLink::where('code', $code)->first();
         $invite = Invite::where('friend_id', $friend->id)->first();
+        // The link tapped again some other day. Right after, the first answer may have got lost on a bad connection.
+        if ($invite?->rewarded_at?->lt(now()->subDay())) {
+            return ['status' => $link?->user_id === $friend->id ? 'own' : Invite::OLD_STUDENT];
+        }
         if (! $invite) {
             if (! $link) {
                 return ['status' => 'unknown'];
