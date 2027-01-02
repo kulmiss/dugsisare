@@ -1020,5 +1020,47 @@
   },
   "offerSeason": "Exam season plan",
   "offerYearly": "Yearly plan",
-  "notNow": "Not now"
+  "notNow": "Not now",
+  "mixedExam": "Mixed exam",
+  "mixedExamCard": "A new exam with questions from every year",
+  "mixedExamFrom": "Questions from {count} exams, {from} to {to}",
+  "@mixedExamFrom": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "mixedLength": "CHOOSE THE LENGTH",
+  "mixedFull": "Full exam",
+  "mixedShort": "Short exam",
+  "mixedBody": "{count, plural, =1{1 question} other{{count} questions}} in {time}",
+  "@mixedBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "mixedHelp": "Each try has other questions, until you have had them all. Your score comes at the end.",
+  "mixedMissing": "{count, plural, =1{1 exam is not on this phone, so its questions are left out.} other{{count} exams are not on this phone, so their questions are left out.}} Connect to the internet to add them.",
+  "@mixedMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mixedGateTitle": "A new exam every time",
+  "mixedGateBody": "Questions from the exams of every year, mixed into one timed exam like the real one.",
+  "mixedLabel": "MIXED EXAM"
 }

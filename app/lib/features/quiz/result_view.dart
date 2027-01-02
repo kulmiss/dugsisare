@@ -276,6 +276,8 @@ class _AnswersPageState extends State<AnswersPage> {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
     final items = widget.result.items;
+    // A mixed exam: each question says which exam it is from.
+    final mixed = items.map((i) => i.question.year).toSet().length > 1;
     return Scaffold(
       body: SafeArea(
         child: PhoneWidth(
@@ -305,14 +307,19 @@ class _AnswersPageState extends State<AnswersPage> {
                       ),
                     ],
                   )
-                : _row(context, items[i - 1], i),
+                : _row(context, items[i - 1], i, mixed: mixed),
           ),
         ),
       ),
     );
   }
 
-  Widget _row(BuildContext context, ResultItem item, int place) {
+  Widget _row(
+    BuildContext context,
+    ResultItem item,
+    int place, {
+    required bool mixed,
+  }) {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context).textTheme;
     final c = context.ds;
@@ -340,8 +347,20 @@ class _AnswersPageState extends State<AnswersPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (mixed && q.year != null) ...[
+                    Text(
+                      q.number == null
+                          ? '${q.year}'
+                          : l.questionSource('${q.year}', q.number!),
+                      style: t.bodySmall!.copyWith(
+                        color: c.accent,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                  ],
                   MathText(
-                    '${q.number ?? place}. ${q.prompt}',
+                    '${mixed ? place : q.number ?? place}. ${q.prompt}',
                     style: t.bodyMedium!.copyWith(height: 1.45),
                   ),
                   const SizedBox(height: 4),

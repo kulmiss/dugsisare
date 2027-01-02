@@ -134,6 +134,23 @@ class BadgesTest extends ProgressTestCase
         $this->assertLessThanOrEqual(40, max(array_map('strlen', array_keys(Badges::all()))));
     }
 
+    public function test_mixed_exams_count_as_exam_mode_once_a_day_for_each_subject(): void
+    {
+        $this->travelTo($this->at('2026-12-16 12:00'));
+        $u = User::factory()->student()->create();
+        [$a, $b] = $this->subjects(2);
+        $mixed = ['mode' => 'mixed', 'quiz_title' => 'Mixed exam', 'total' => 20, 'answered' => 20];
+        $this->rows($u, [
+            $mixed + ['subject_id' => $a, 'correct' => 4, 'completed_at' => $this->on(1)],
+            $mixed + ['subject_id' => $a, 'correct' => 16, 'completed_at' => $this->on(1, '15:00')],
+            $mixed + ['subject_id' => $b, 'correct' => 10, 'completed_at' => $this->on(1)],
+        ]);
+        $n = app(Badges::class)->counts($u);
+        $this->assertSame([2, 2, 2, 1, 80], [$n['exams'], $n['exam_mode'], $n['exam_mode_50'], $n['exam_mode_80'], $n['best_score']]);
+        // Other questions each time: a higher score is no "better than before".
+        $this->assertSame([0, 0, 0], [$n['better_by'], $n['topic_sets'], $n['mistake_sets']]);
+    }
+
     public function test_a_new_student_has_no_badge(): void
     {
         $this->assertSame([], $this->earned(User::factory()->student()->create()));

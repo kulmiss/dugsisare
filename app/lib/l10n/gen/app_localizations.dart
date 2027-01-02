@@ -2382,6 +2382,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not now'**
   String get notNow;
+
+  /// No description provided for @mixedExam.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixed exam'**
+  String get mixedExam;
+
+  /// No description provided for @mixedExamCard.
+  ///
+  /// In en, this message translates to:
+  /// **'A new exam with questions from every year'**
+  String get mixedExamCard;
+
+  /// No description provided for @mixedExamFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions from {count} exams, {from} to {to}'**
+  String mixedExamFrom(int count, String from, String to);
+
+  /// No description provided for @mixedLength.
+  ///
+  /// In en, this message translates to:
+  /// **'CHOOSE THE LENGTH'**
+  String get mixedLength;
+
+  /// No description provided for @mixedFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full exam'**
+  String get mixedFull;
+
+  /// No description provided for @mixedShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Short exam'**
+  String get mixedShort;
+
+  /// No description provided for @mixedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 question} other{{count} questions}} in {time}'**
+  String mixedBody(int count, String time);
+
+  /// No description provided for @mixedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Each try has other questions, until you have had them all. Your score comes at the end.'**
+  String get mixedHelp;
+
+  /// No description provided for @mixedMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 exam is not on this phone, so its questions are left out.} other{{count} exams are not on this phone, so their questions are left out.}} Connect to the internet to add them.'**
+  String mixedMissing(int count);
+
+  /// No description provided for @mixedGateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A new exam every time'**
+  String get mixedGateTitle;
+
+  /// No description provided for @mixedGateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions from the exams of every year, mixed into one timed exam like the real one.'**
+  String get mixedGateBody;
+
+  /// No description provided for @mixedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'MIXED EXAM'**
+  String get mixedLabel;
 }
 
 class _AppLocalizationsDelegate
