@@ -167,6 +167,8 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> {
           setState(s.next);
         }
       },
+      onBack: () => setState(s.back),
+      onOpen: (i) => setState(() => s.goTo(i)),
       onClose: _leave,
     );
   }

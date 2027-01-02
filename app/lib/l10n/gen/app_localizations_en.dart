@@ -1662,6 +1662,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get back => 'Back';
 
   @override
+  String get answersButton => 'Answers';
+
+  @override
+  String get yourAnswers => 'Your answers';
+
+  @override
+  String rightWrongLeft(int right, int wrong, int left) {
+    return '$right right · $wrong wrong · $left left';
+  }
+
+  @override
+  String answeredLeft(int answered, int left) {
+    return '$answered answered · $left left';
+  }
+
+  @override
+  String get yourAnswersHint => 'Tap a question to see it again.';
+
+  @override
+  String get yourAnswersExamHint =>
+      'Tap a question to see or change your answer. Right and wrong show at the end.';
+
+  @override
+  String goToQuestion(int number) {
+    return 'Go to question $number';
+  }
+
+  @override
+  String cellChose(int number, String letter) {
+    return 'Question $number. You chose $letter.';
+  }
+
+  @override
+  String get cellRight => 'Right.';
+
+  @override
+  String get cellWrong => 'Wrong.';
+
+  @override
+  String cellOpen(int number) {
+    return 'Question $number. Not answered.';
+  }
+
+  @override
   String get correctDot => 'Correct.';
 
   @override

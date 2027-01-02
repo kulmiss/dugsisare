@@ -140,6 +140,50 @@ void main() {
       },
     );
   });
+
+  /// 31 of 55 answered, every fifth one wrong, and question 31 open again.
+  Future<void> half(WidgetTester t) async {
+    for (var i = 0; i < 31; i++) {
+      await tap(t, find.text(i % 5 == 2 ? 'A' : 'B'));
+      await tap(t, find.text(l.nextQuestion));
+    }
+    await tap(t, find.text(l.back));
+  }
+
+  for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+    testWidgets('your answers in Practice ${mode.name}', (t) async {
+      await shot(
+        t,
+        'your_answers_practice_${mode.name}',
+        '/quiz/31?mode=practice',
+        mode: mode,
+        then: () async {
+          await half(t);
+          await tap(t, find.byKey(const Key('your-answers')));
+        },
+      );
+    });
+    testWidgets('your answers in Exam mode ${mode.name}', (t) async {
+      await shot(
+        t,
+        'your_answers_exam_${mode.name}',
+        '/quiz/31?mode=exam',
+        mode: mode,
+        then: () async {
+          await half(t);
+          await tap(t, find.byKey(const Key('your-answers')));
+        },
+      );
+    });
+  }
+  testWidgets('looking back in Practice', (t) async {
+    await shot(
+      t,
+      'look_back_light',
+      '/quiz/31?mode=practice',
+      then: () => half(t),
+    );
+  });
   testWidgets('result', (t) async {
     await shot(t, 'result_light', '/subject/1/mixed', then: () => finish(t));
   });

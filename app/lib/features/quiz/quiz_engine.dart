@@ -82,12 +82,24 @@ class QuizSession {
 
   QuizQuestion get current => quiz.questions[index];
   bool get revealed => mode.showsAnswers && answers[index] != null;
-  bool get isLast => index == quiz.questions.length - 1;
+
+  /// The question the student is at: the first one without an answer.
+  int get stoppedAt {
+    final open = answers.indexOf(null);
+    return open < 0 ? answers.length - 1 : open;
+  }
+
+  /// The last question, and nothing before it is open (a question added to the exam
+  /// since last time can be).
+  bool get isLast => index == answers.length - 1 && stoppedAt == index;
   bool get canGoNext => answers[index] != null;
   int get answered => answers.where((a) => a != null).length;
 
-  /// Going back is for changing an answer, so only in Exam mode.
-  bool get canGoBack => !mode.showsAnswers && index > 0 && !finished;
+  /// In Practice this is for reading: an answer that was shown cannot be changed.
+  bool get canGoBack => index > 0 && !finished;
+
+  /// Questions are answered in order, so the ones after [stoppedAt] stay closed.
+  bool canOpen(int i) => answers[i] != null || i == stoppedAt;
 
   bool isCorrect(int option) => option == current.correctIndex;
 
@@ -100,6 +112,8 @@ class QuizSession {
     if (!canGoNext) return;
     if (isLast) {
       finished = true;
+    } else if (index == answers.length - 1) {
+      index = stoppedAt;
     } else {
       index++;
     }
@@ -107,6 +121,10 @@ class QuizSession {
 
   void back() {
     if (canGoBack) index--;
+  }
+
+  void goTo(int i) {
+    if (!finished && canOpen(i)) index = i;
   }
 
   void finishNow() => finished = true;
@@ -118,8 +136,7 @@ class QuizSession {
       final a = saved[q.id];
       if (a != null && a < q.options.length) answers[i] = a;
     }
-    final open = answers.indexOf(null);
-    index = open < 0 ? answers.length - 1 : open;
+    index = stoppedAt;
     before = spent;
   }
 
