@@ -234,6 +234,25 @@ class SeedExamsTest extends TestCase
         $this->assertFalse(Quiz::sole()->is_premium);
     }
 
+    /** The form keeps the file after an error, so pressing Load again must not end in a page error. */
+    public function test_a_file_that_was_not_loaded_can_be_tried_again(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $data = $this->data();
+        $file = UploadedFile::fake()->createWithContent('physics.zip', file_get_contents($this->zip('p.zip', $data)));
+        $subject = Subject::sole();
+        $subject->update(['name' => 'Chemistry']);
+
+        $page = Livewire::test(ListExams::class)->mountAction('loadExamFile')->setActionData(['file' => $file])->callMountedAction()
+            ->assertNotified('The file was not loaded. Nothing has changed.');
+        $this->assertSame(0, Exam::count());
+
+        $subject->update(['name' => 'Physics']);
+        $page->callMountedAction()->assertNotified('Physics 2024: created');
+        $this->assertSame(2, Exam::sole()->quiz->questions()->count());
+    }
+
     public function test_the_upload_limit_is_the_smallest_of_ours_and_the_servers(): void
     {
         $this->assertSame(2048, UploadLimit::smallest(120 * 1024, '2M', '8M'));
